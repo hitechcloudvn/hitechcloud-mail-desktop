@@ -571,6 +571,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "upstream's signature; HiTechCloud's update key is not set yet"]
     fn a_release_signature_checks_with_the_built_in_key() {
         // Made as the release workflow makes them (`openssl pkeyutl -sign -rawin`), with
         // the real key, for version 0.0.0 of a file with checksum SHA.

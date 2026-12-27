@@ -525,6 +525,11 @@ def vouched(root: Path):
 
 
 def test_edits(root: Path):
+    # Upstream's release signature, made with its key, which is not built in.
+    edit(root, "src/update_windows.rs",
+         "    #[test]\n    fn a_release_signature_checks_with_the_built_in_key() {",
+         '    #[test]\n    #[ignore = "upstream\'s signature; HiTechCloud\'s update key is not set yet"]\n'
+         "    fn a_release_signature_checks_with_the_built_in_key() {")
     for rel in ("src/main.rs", "src/reader_keys_tests.rs", "src/shortcuts.rs"):
         # GPUI action names: the namespace is the identifier `hitechcloudmail`.
         edit(root, rel, "hitechcloud_mail::", "hitechcloudmail::")
