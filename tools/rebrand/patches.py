@@ -433,6 +433,11 @@ def desktop(root: Path):
         if "hitechcloud:keep" not in text:
             readme.write_text(banner + text, encoding="utf-8")
 
+    # 12. Tests whose upstream strings the renaming changed in two ways, or which named what
+    # is gone (the alternate icons, the release-notes pages on upstream's site).
+    test_edits(root)
+    vouched(root)
+
     # 11. NOTICE and CHANGES-HITECHCLOUD.md (kept as they are once there), and the release's
     # notes in CHANGELOG.md, which the release workflow publishes.
     files_dir = Path(__file__).resolve().parent / "files"
@@ -508,3 +513,41 @@ def ios(root: Path):
 
 def tap(root: Path):
     pass
+
+
+def vouched(root: Path):
+    """Upstream's vouch list names its contributors; this repository's is HiTechCloud's."""
+    path = root / ".github/VOUCHED.td"
+    if path.exists():
+        lines = path.read_text(encoding="utf-8").splitlines()
+        head = [line for line in lines if line.startswith("#")]
+        path.write_text("\n".join(head + ["thanhan92f1"]) + "\n", encoding="utf-8")
+
+
+def test_edits(root: Path):
+    for rel in ("src/main.rs", "src/reader_keys_tests.rs", "src/shortcuts.rs"):
+        # GPUI action names: the namespace is the identifier `hitechcloudmail`.
+        edit(root, rel, "hitechcloud_mail::", "hitechcloudmail::")
+    edit(root, "src/activation.rs", '"gnome-shell/HiTechCloud Mail/2345-0-host_TIME123456"',
+         '"gnome-shell/HiTechCloudMail/2345-0-host_TIME123456"')
+    for part in ("gmail", "yahoo", "aol"):
+        edit(root, "src/add_account.rs",
+             f'app_password_help(AppPasswordProvider::{part.capitalize() if part != "gmail" else "Google"}),\n'
+             '            "https://support.hitechcloud.vn"',
+             f'app_password_help(AppPasswordProvider::{part.capitalize() if part != "gmail" else "Google"}),\n'
+             f'            "https://support.hitechcloud.vn#{part}"')
+    edit(root, "src/app_icon.rs", 'find("full-moon").map(|c| c.key), Some("full-moon")',
+         'find("hitechcloud-mail").map(|c| c.key), Some("hitechcloud-mail")')
+    edit(root, "src/logging.rs", 'b"hitechcloud-mail: one\\nhitechcloudmail: tw"',
+         'b"hitechcloud-mail: one\\nhitechcloud-mail: tw"')
+    edit(root, "src/toast.rs", '"HiTechCloud Mail 0.1.78 is ready."', '"Mailer 0.1.78 is ready."')
+    edit(root, "src/webview/mod.rs", '"https://HITECHCLOUD_MAILPAGE.localhost/a"',
+         '"https://HITECHCLOUDMAILPAGE.localhost/a"')
+    # Release notes: this repository's releases of that version (its tags add "-hitechcloud.N").
+    notes = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q="
+    edit(root, "src/update.rs", 'const RELEASE_NOTES: &str = "https://hitechcloud.vn/";',
+         f'const RELEASE_NOTES: &str = "{notes}";')
+    edit(root, "src/update.rs", 'assert_eq!(release_notes("0.1.3"), "https://hitechcloud.vn/");',
+         f'assert_eq!(release_notes("0.1.3"), "{notes}0.1.3");')
+    edit(root, "src/update.rs", 'assert_eq!(release_notes("v0.1.3"), "https://hitechcloud.vn/");',
+         f'assert_eq!(release_notes("v0.1.3"), "{notes}0.1.3");')

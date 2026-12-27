@@ -1223,7 +1223,7 @@ mod tests {
         // Escape still closes the sheet.
         assert_eq!(
             run(&keymap, &[shortcuts::MODAL, "TextInput"], &["escape"]),
-            ["hitechcloud_mail::Dismiss"]
+            ["hitechcloudmail::Dismiss"]
         );
     }
 
@@ -1247,15 +1247,15 @@ mod tests {
         let keymap = keymap();
         assert_eq!(
             run(&keymap, &["Mail"], &["c"]),
-            ["hitechcloud_mail::Compose"]
+            ["hitechcloudmail::Compose"]
         );
         assert_eq!(
             run(&keymap, &["Mail"], &["g", "i"]),
-            ["hitechcloud_mail::GoInbox"]
+            ["hitechcloudmail::GoInbox"]
         );
         assert_eq!(
             run(&keymap, &["Composer", "TextInput"], &["cmd-enter"]),
-            ["hitechcloud_mail::SendMail"]
+            ["hitechcloudmail::SendMail"]
         );
     }
 
@@ -1289,7 +1289,7 @@ mod tests {
         }
         assert_eq!(
             run(&keymap, &["Mail"], &["cmd-backspace"]),
-            ["hitechcloud_mail::Trash"]
+            ["hitechcloudmail::Trash"]
         );
     }
 }

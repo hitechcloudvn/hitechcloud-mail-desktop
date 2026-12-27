@@ -93,7 +93,7 @@ fn translated() -> bool {
 }
 
 /// Where each version's release notes are: a page of its own, named by the version.
-const RELEASE_NOTES: &str = "https://hitechcloud.vn/";
+const RELEASE_NOTES: &str = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q=";
 
 /// The page of `version`'s release notes on the website (its number, without a "v").
 pub fn release_notes(version: &str) -> String {
@@ -884,8 +884,14 @@ mod tests {
         // Nothing kept yet: an update for someone signed in, a new install otherwise.
         assert!(first_run_after_update("", "0.1.4", true));
         assert!(!first_run_after_update("", "0.1.4", false));
-        assert_eq!(release_notes("0.1.3"), "https://hitechcloud.vn/");
-        assert_eq!(release_notes("v0.1.3"), "https://hitechcloud.vn/");
+        assert_eq!(
+            release_notes("0.1.3"),
+            "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q=0.1.3"
+        );
+        assert_eq!(
+            release_notes("v0.1.3"),
+            "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q=0.1.3"
+        );
     }
 
     #[test]

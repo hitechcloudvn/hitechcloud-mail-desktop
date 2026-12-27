@@ -373,7 +373,7 @@ mod tests {
     fn each_line_starts_with_its_time_however_it_was_cut() {
         let mut line_start = true;
         let mut out = stamped(
-            b"hitechcloud-mail: one\nhitechcloudmail: tw",
+            b"hitechcloud-mail: one\nhitechcloud-mail: tw",
             "10:00:01",
             &mut line_start,
         );

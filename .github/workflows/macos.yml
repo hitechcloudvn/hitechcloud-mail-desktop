@@ -162,5 +162,5 @@ jobs:
             gh release upload "$TAG" "${assets[@]}" -R "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" "${assets[@]}" -R "$GITHUB_REPOSITORY" \
-              --title "HiTechCloud Mail $version" --notes-file notes.md --verify-tag
+              --title "HiTechCloud Mail $version" --notes-file notes.md --verify-tag --latest
           fi

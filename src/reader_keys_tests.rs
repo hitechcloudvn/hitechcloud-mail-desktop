@@ -338,14 +338,14 @@ fn the_reader_s_keys_leave_the_others_alone() {
     // On a link: Return follows it, Space pages the message as a browser does.
     let link = &["Mail", "ReaderStop ReaderLink"][..];
     assert_eq!(bound(link, "enter")[0], "reader_keys::PressLink");
-    assert_eq!(bound(link, "space"), ["hitechcloud_mail::PageDown"]);
+    assert_eq!(bound(link, "space"), ["hitechcloudmail::PageDown"]);
     // And the list's keys are as they were, there too.
     for path in [&["Mail"][..], button, link] {
-        assert_eq!(bound(path, "j"), ["hitechcloud_mail::Next"], "{path:?}");
-        assert_eq!(bound(path, "e"), ["hitechcloud_mail::MarkDone"], "{path:?}");
+        assert_eq!(bound(path, "j"), ["hitechcloudmail::Next"], "{path:?}");
+        assert_eq!(bound(path, "e"), ["hitechcloudmail::MarkDone"], "{path:?}");
     }
-    assert_eq!(bound(&["Mail"], "enter"), ["hitechcloud_mail::Confirm"]);
-    assert_eq!(bound(&["Mail"], "space"), ["hitechcloud_mail::PageDown"]);
+    assert_eq!(bound(&["Mail"], "enter"), ["hitechcloudmail::Confirm"]);
+    assert_eq!(bound(&["Mail"], "space"), ["hitechcloudmail::PageDown"]);
 }
 
 #[test]
