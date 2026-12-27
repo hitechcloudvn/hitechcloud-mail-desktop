@@ -1,6 +1,16 @@
 # HiTechCloud Mail changelog
 
 <!-- hitechcloud:keep -->
+## [0.1.88-hitechcloud.2] - 2026-12-27
+
+### New
+
+- **Gmail qua HiTechCloud ID and Outlook qua HiTechCloud ID.** Add a Gmail or Outlook account by signing in with your HiTechCloud ID in the browser and allowing access on Google's or Microsoft's page. HiTechCloud Mail builds in no Google or Microsoft client, and keeps no provider password or long-lived provider token: HiTechCloud's IAM holds that sign-in and hands the app short-lived tokens. You see and remove connected mailboxes at iam.hitechcloud.vn › Account › Security. These sign-ins open once HiTechCloud turns them on. Until then the page says so, and IMAP/SMTP and JMAP accounts work as before.
+
+### Changed
+
+- The engine is hitechcloud-mail-core 0.1.132-hitechcloud.2.
+
 ## [0.1.88-hitechcloud.1] - 2026-12-27
 
 The first HiTechCloud Mail release: Nimbra 0.1.88 (https://github.com/nimbra-mail/desktop, commit 30fbf72), rebranded by HiTechCloud under the same license (GPL-3.0-or-later). See CHANGES-HITECHCLOUD.md.
