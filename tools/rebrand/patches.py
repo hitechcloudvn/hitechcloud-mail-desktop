@@ -516,7 +516,17 @@ def tap(root: Path):
 
 
 def vouched(root: Path):
-    """Upstream's vouch list names its contributors; this repository's is HiTechCloud's."""
+    """Upstream's vouch list names its contributors; this repository's is HiTechCloud's.
+    The labelling workflow (pull_request_target) does not start in HiTechCloud's org: gone."""
+    for rel in (".github/workflows/vouch-label.yml", ".github/vouch/unverified-pr.md",
+                ".github/vouch/denounced.md"):
+        (root / rel).unlink(missing_ok=True)
+    edit(root, ".github/vouch/status.sh",
+         "# unvouched. Used by vouch-gate.yml (whose pull requests run CI by themselves) and\n"
+         "# vouch-label.yml (whose pull requests are marked unverified), so both read the\n"
+         "# list the same way.",
+         "# unvouched. Used by vouch-gate.yml (whose pull requests run CI by themselves).",
+         optional=True)
     path = root / ".github/VOUCHED.td"
     if path.exists():
         lines = path.read_text(encoding="utf-8").splitlines()
