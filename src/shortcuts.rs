@@ -1609,7 +1609,7 @@ mod tests {
                     if action.contains("::") {
                         action.to_string()
                     } else {
-                        format!("hitechcloud_mail::{action}")
+                        format!("hitechcloudmail::{action}")
                     },
                 )
             })

@@ -537,6 +537,6 @@ mod tests {
     #[test]
     fn an_unknown_key_is_no_choice() {
         assert!(find("no-such-icon").is_none());
-        assert_eq!(find("full-moon").map(|c| c.key), Some("full-moon"));
+        assert_eq!(find("hitechcloud-mail").map(|c| c.key), Some("hitechcloud-mail"));
     }
 }

@@ -226,7 +226,7 @@ mod tests {
         let (short, long) = cx.update(|window, _| {
             let toast = |button: &str| {
                 Toast::new(
-                    "HiTechCloud Mail 0.1.78 is ready.",
+                    "Mailer 0.1.78 is ready.",
                     button,
                     2000.,
                     window.text_system(),

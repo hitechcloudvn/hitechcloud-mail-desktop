@@ -4463,15 +4463,15 @@ mod tests {
     fn the_help_opens_at_the_providers_part() {
         assert_eq!(
             app_password_help(AppPasswordProvider::Google),
-            "https://support.hitechcloud.vn"
+            "https://support.hitechcloud.vn#gmail"
         );
         assert_eq!(
             app_password_help(AppPasswordProvider::Yahoo),
-            "https://support.hitechcloud.vn"
+            "https://support.hitechcloud.vn#yahoo"
         );
         assert_eq!(
             app_password_help(AppPasswordProvider::Aol),
-            "https://support.hitechcloud.vn"
+            "https://support.hitechcloud.vn#aol"
         );
     }
 

@@ -924,7 +924,7 @@ mod tests {
             "x-apple:foo",
             "not a url",
             "https://hitechcloudmailpage.localhost/a",
-            "https://HITECHCLOUD_MAILPAGE.localhost/a",
+            "https://HITECHCLOUDMAILPAGE.localhost/a",
         ] {
             assert!(!is_external_link(bad), "{bad}");
         }

@@ -68,7 +68,7 @@ mod tests {
     fn only_a_short_printable_word_is_a_token() {
         assert!(usable("4f1c2a8e-9b0d-4c3e-8a7f-1e2d3c4b5a69"));
         assert!(usable(
-            "gnome-shell/HiTechCloud Mail/2345-0-host_TIME123456"
+            "gnome-shell/HiTechCloudMail/2345-0-host_TIME123456"
         ));
         assert!(!usable(""));
         assert!(!usable("two words"));
