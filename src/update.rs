@@ -884,8 +884,14 @@ mod tests {
         // Nothing kept yet: an update for someone signed in, a new install otherwise.
         assert!(first_run_after_update("", "0.1.4", true));
         assert!(!first_run_after_update("", "0.1.4", false));
-        assert_eq!(release_notes("0.1.3"), "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q=0.1.3");
-        assert_eq!(release_notes("v0.1.3"), "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q=0.1.3");
+        assert_eq!(
+            release_notes("0.1.3"),
+            "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q=0.1.3"
+        );
+        assert_eq!(
+            release_notes("v0.1.3"),
+            "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q=0.1.3"
+        );
     }
 
     #[test]
