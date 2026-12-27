@@ -436,6 +436,7 @@ def desktop(root: Path):
     # 12. Tests whose upstream strings the renaming changed in two ways, or which named what
     # is gone (the alternate icons, the release-notes pages on upstream's site).
     test_edits(root)
+    vouched(root)
 
     # 11. NOTICE and CHANGES-HITECHCLOUD.md (kept as they are once there), and the release's
     # notes in CHANGELOG.md, which the release workflow publishes.
@@ -512,6 +513,15 @@ def ios(root: Path):
 
 def tap(root: Path):
     pass
+
+
+def vouched(root: Path):
+    """Upstream's vouch list names its contributors; this repository's is HiTechCloud's."""
+    path = root / ".github/VOUCHED.td"
+    if path.exists():
+        lines = path.read_text(encoding="utf-8").splitlines()
+        head = [line for line in lines if line.startswith("#")]
+        path.write_text("\n".join(head + ["thanhan92f1"]) + "\n", encoding="utf-8")
 
 
 def test_edits(root: Path):
