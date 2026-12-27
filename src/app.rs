@@ -5394,7 +5394,9 @@ impl HiTechCloudMail {
         let microsoft = self.is_microsoft(&self.account_id);
         // No account yet, while Google's sign-in is closed to new accounts: Gmail comes in
         // with an app password (`add_account::GOOGLE_SIGN_IN_FOR_NEW`).
-        let first_gmail = !add_account::GOOGLE_SIGN_IN_FOR_NEW && self.settings.accounts.is_empty();
+        let first_gmail = !add_account::GOOGLE_SIGN_IN_FOR_NEW
+            && !self.config.as_ref().is_some_and(|c| c.is_hitechcloud_id())
+            && self.settings.accounts.is_empty();
         let (title, message, action): (SharedString, SharedString, Option<SharedString>) =
             match &self.status {
                 Status::SignedOut if microsoft => (

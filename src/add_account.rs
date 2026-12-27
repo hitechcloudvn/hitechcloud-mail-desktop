@@ -788,7 +788,10 @@ impl HiTechCloudMail {
         sheet.busy = false;
         match outcome {
             Checked::Google => {
-                match google_without_password(GOOGLE_SIGN_IN_FOR_NEW, self.config.is_some()) {
+                // Through HiTechCloud ID the sign-in is HiTechCloud's, not under Google's cap.
+                let open = GOOGLE_SIGN_IN_FOR_NEW
+                    || self.config.as_ref().is_some_and(|c| c.is_hitechcloud_id());
+                match google_without_password(open, self.config.is_some()) {
                     Ok(()) => {
                         self.close_account_sheet(cx);
                         self.add_google_account(cx);
@@ -2329,6 +2332,14 @@ enum Checked {
 /// A Google address with no password typed: Google's sign-in in the browser (`Ok`), or
 /// the password asked for. While that sign-in is closed to new accounts (`open`), it is
 /// Google's app password, with the button to make one.
+impl HiTechCloudMail {
+    /// Whether Gmail signs in through HiTechCloud ID (no client of Google's in this copy):
+    /// that sign-in is HiTechCloud's, so it is open to new accounts.
+    fn google_via_hitechcloud_id(&self) -> bool {
+        self.config.as_ref().is_some_and(|c| c.is_hitechcloud_id())
+    }
+}
+
 fn google_without_password(open: bool, set_up: bool) -> Result<(), Problem> {
     match (open, set_up) {
         (true, true) => Ok(()),
@@ -3408,6 +3419,7 @@ impl HiTechCloudMail {
         if sheet.microsoft {
             self.cancel_microsoft(cx);
         }
+        let google_via_id = self.google_via_hitechcloud_id();
         let Some(sheet) = &mut self.account_sheet else {
             return;
         };
@@ -3415,7 +3427,7 @@ impl HiTechCloudMail {
             return;
         }
         match choice {
-            Choice::Google if GOOGLE_SIGN_IN_FOR_NEW => {
+            Choice::Google if GOOGLE_SIGN_IN_FOR_NEW || google_via_id => {
                 self.close_account_sheet(cx);
                 self.add_google_account(cx);
             }
@@ -3548,11 +3560,28 @@ impl HiTechCloudMail {
         let Some(sheet) = &self.account_sheet else {
             return div();
         };
+        let google_via_id = self.google_via_hitechcloud_id();
+        let microsoft_via_id = self
+            .microsoft
+            .as_ref()
+            .is_some_and(|c| c.is_hitechcloud_id());
         let cards = self
             .account_choices()
             .into_iter()
             .map(|choice| {
                 let (title, detail, logo): (SharedString, SharedString, AnyElement) = match choice {
+                    Choice::Google if google_via_id => (
+                        t!("accounts-card-gmail-hitechcloud-id"),
+                        t!("accounts-card-gmail-hitechcloud-id-detail"),
+                        gpui::img(GOOGLE_LOGO.clone())
+                            .size(dp(20.))
+                            .into_any_element(),
+                    ),
+                    Choice::Microsoft if microsoft_via_id => (
+                        t!("accounts-card-outlook-hitechcloud-id"),
+                        t!("accounts-card-outlook-hitechcloud-id-detail"),
+                        microsoft_logo(9.).into_any_element(),
+                    ),
                     Choice::Google => (
                         "Google".into(),
                         if GOOGLE_SIGN_IN_FOR_NEW {
