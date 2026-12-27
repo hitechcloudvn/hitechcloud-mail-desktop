@@ -54,7 +54,7 @@ impl NoteEdit {
     }
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// The note on `mail`'s conversation, if it has one.
     pub(super) fn note_of(&self, mail: &Mail) -> Option<notes::Note> {
         notes::get(self.account_of(mail), &message_window::key_of(mail))
@@ -528,7 +528,7 @@ fn linked(t: &Theme, text: String, account: &str, stops: Option<&Scope>, cx: &Ap
 mod tests {
     use super::super::app_tests::{signed_in, wait};
     use super::*;
-    use nimbra_core::testing::Fake;
+    use hitechcloud_mail_core::testing::Fake;
 
     /// However narrow the reader, the note's buttons are inside its card: they wrap, and one
     /// too wide for a line of its own gets narrower.
@@ -541,14 +541,14 @@ mod tests {
             chrono::Utc::now().timestamp_millis(),
         ));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake);
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
         notes::load();
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             let account = n.account_id.clone();
             assert!(n.open_listed(&account, "t1", cx), "t1 is listed");
         });
         wait(cx, Duration::from_secs(1));
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             let key = n.thread_key(&n.mails[0]);
             // One it has already: Delete note shows too.
             notes::set(&key.1, &key.0, "Call back Friday", "");
@@ -564,7 +564,7 @@ mod tests {
             (760., 380.),
             (760., 440.),
         ] {
-            nimbra.update(cx, |n, cx| {
+            hitechcloudmail.update(cx, |n, cx| {
                 n.list_width = list;
                 cx.notify();
             });

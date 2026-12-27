@@ -51,7 +51,7 @@ impl Cancel {
 pub enum AiError {
     /// No provider chosen, or the chosen one is missing a model or a key.
     NotSetUp,
-    /// The endpoint isn't one Nimbra will talk to (plain HTTP to another machine, a bad URL).
+    /// The endpoint isn't one HiTechCloud Mail will talk to (plain HTTP to another machine, a bad URL).
     BadEndpoint,
     /// Nothing answered at the address (Ollama or LM Studio not running, offline).
     Unreachable,
@@ -67,15 +67,15 @@ pub enum AiError {
     Provider,
     /// The answer couldn't be read.
     BadAnswer,
-    /// The CLI isn't installed where Nimbra looks.
+    /// The CLI isn't installed where HiTechCloud Mail looks.
     CliMissing,
     /// The CLI is installed but not signed in.
     CliSignedOut,
-    /// The CLI tried to use a tool, which Nimbra never allows; it was stopped.
+    /// The CLI tried to use a tool, which HiTechCloud Mail never allows; it was stopped.
     ToolRefused,
-    /// The CLI is older than the first version Nimbra can talk with.
+    /// The CLI is older than the first version HiTechCloud Mail can talk with.
     CliOutdated,
-    /// The CLI has hooks or MCP servers set up, which could run before Nimbra can stop them.
+    /// The CLI has hooks or MCP servers set up, which could run before HiTechCloud Mail can stop them.
     CliExtras,
     /// No answer in time.
     TimedOut,

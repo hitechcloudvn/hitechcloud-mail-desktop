@@ -68,7 +68,7 @@ fn host_of(window: Option<gpui::AnyWindowHandle>) -> Option<gpui::AnyWindowHandl
     window.filter(|w| w.downcast::<message_window::MessageWindow>().is_some())
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// ⌘J: a summary of the open conversation, or closes the one shown, in the window
     /// `from` (the main window's reader or a message window).
     pub(super) fn ai_summarize(
@@ -784,7 +784,7 @@ fn paragraph_texts(text: &str) -> Vec<String> {
         .collect()
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// The answer as plain text, more room between paragraphs, each paragraph a block of
     /// `selectable` from `first` on. At the reader's text size, as the email under it is.
     fn ai_paragraphs(
@@ -874,24 +874,24 @@ mod card_tests {
     use super::*;
     use crate::ai::loopback::{Answer, LocalAi, Loopback};
     use crate::app::app_tests::{launched_with, open_the_top};
-    use nimbra_core::testing::Fake;
+    use hitechcloud_mail_core::testing::Fake;
 
     /// The main window's cards, as the message each is about and its answer, once every
     /// one has its answer (the provider answers on a thread of its own).
     fn cards_done(
-        nimbra: &Entity<Nimbra>,
+        hitechcloudmail: &Entity<HiTechCloudMail>,
         cx: &mut gpui::VisualTestContext,
     ) -> Vec<(Option<usize>, String)> {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         loop {
             cx.run_until_parked();
-            let seen = nimbra.read_with(cx, |nimbra, _| {
-                nimbra
+            let seen = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+                hitechcloudmail
                     .ai_cards
                     .iter()
                     .all(|c| matches!(c.state, CardState::Done))
                     .then(|| {
-                        nimbra
+                        hitechcloudmail
                             .ai_cards
                             .iter()
                             .map(|c| (c.message, c.text.clone()))
@@ -910,10 +910,14 @@ mod card_tests {
     }
 
     /// Translate from the ⋯ of the open conversation's message at `at` (0: the newest).
-    fn translate(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, at: usize) {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.ai_message = Some(at);
-            nimbra.ai_translate_message_to("Italiano".into(), cx);
+    fn translate(
+        hitechcloudmail: &Entity<HiTechCloudMail>,
+        cx: &mut gpui::VisualTestContext,
+        at: usize,
+    ) {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.ai_message = Some(at);
+            hitechcloudmail.ai_translate_message_to("Italiano".into(), cx);
         });
     }
 
@@ -926,41 +930,50 @@ mod card_tests {
         fake.add_message("t", "a", &["INBOX"], now - 20_000);
         fake.add_message("t", "b", &["INBOX"], now - 10_000);
         let mut app = gpui::TestAppContext::single();
-        let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+        let (_one, _ids, hitechcloudmail, cx) =
+            launched_with(&mut app, std::slice::from_ref(&fake));
         let _ai = LocalAi::on(&server);
         open_the_top(cx);
 
         // The newest message's translation stays as the one before it is translated too.
-        translate(&nimbra, cx, 0);
-        translate(&nimbra, cx, 1);
+        translate(&hitechcloudmail, cx, 0);
+        translate(&hitechcloudmail, cx, 1);
         let both = vec![(Some(0), "Ciao".to_string()), (Some(1), "Ciao".to_string())];
-        assert_eq!(cards_done(&nimbra, cx), both);
+        assert_eq!(cards_done(&hitechcloudmail, cx), both);
         assert_eq!(server.asked().len(), 2, "each message asked about once");
 
         // Asked again from the same message, its card makes way for the new one alone.
-        translate(&nimbra, cx, 1);
-        assert_eq!(cards_done(&nimbra, cx), both);
+        translate(&hitechcloudmail, cx, 1);
+        assert_eq!(cards_done(&hitechcloudmail, cx), both);
 
         // X on one card closes that one; the other message keeps its translation.
-        let first = nimbra.read_with(cx, |nimbra, _| nimbra.ai_cards[0].id);
-        nimbra.update(cx, |nimbra, cx| nimbra.close_ai_card(first, cx));
+        let first =
+            hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.ai_cards[0].id);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.close_ai_card(first, cx)
+        });
         assert_eq!(
-            cards_done(&nimbra, cx),
+            cards_done(&hitechcloudmail, cx),
             [(Some(1), "Ciao".to_string())],
             "the other card stays"
         );
 
         // Esc closes the newest card still there.
-        translate(&nimbra, cx, 0);
-        cards_done(&nimbra, cx);
-        nimbra.update(cx, |nimbra, cx| nimbra.close_reader_ai_card(cx));
-        assert_eq!(cards_done(&nimbra, cx), [(Some(1), "Ciao".to_string())]);
+        translate(&hitechcloudmail, cx, 0);
+        cards_done(&hitechcloudmail, cx);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.close_reader_ai_card(cx)
+        });
+        assert_eq!(
+            cards_done(&hitechcloudmail, cx),
+            [(Some(1), "Ciao".to_string())]
+        );
 
         // Another conversation opened: the cards of the one left go.
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.selected = 1;
-            nimbra.open_selected(cx);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.selected = 1;
+            hitechcloudmail.open_selected(cx);
         });
-        assert!(cards_done(&nimbra, cx).is_empty());
+        assert!(cards_done(&hitechcloudmail, cx).is_empty());
     }
 }

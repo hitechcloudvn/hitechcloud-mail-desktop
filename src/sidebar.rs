@@ -4,7 +4,7 @@
 use super::drag_threads::{self, DraggedThreads};
 use super::*;
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// The sidebar's width now (dragged, kept in the settings).
     pub(super) fn side_w(&self) -> f32 {
         self.settings.sidebar_width.clamp(SIDEBAR_MIN, SIDEBAR_MAX)
@@ -309,7 +309,7 @@ impl Nimbra {
     pub(super) fn every_sum(&self, view: View) -> Option<(u32, bool)> {
         let (id, total) = match view.base() {
             base if super::mailbox::in_split(base) && base != View::Inbox => (String::new(), false),
-            _ => nimbra_core::listing::count_of(view, None)?,
+            _ => hitechcloud_mail_core::listing::count_of(view, None)?,
         };
         let of = |counts: Option<&HashMap<String, (u32, u32)>>| match view.base() {
             base if id.is_empty() => counts
@@ -328,7 +328,7 @@ impl Nimbra {
             .settings
             .space_accounts()
             .filter(|a| {
-                nimbra_core::listing::takes_part(
+                hitechcloud_mail_core::listing::takes_part(
                     view,
                     a.kind() != AccountKind::Gmail,
                     self.settings.has_split(a),
@@ -1266,9 +1266,9 @@ impl Nimbra {
         if !row.kept && !self.section_open(section) {
             return None;
         }
-        let (t, nimbra) = (*t, cx.entity());
+        let (t, hitechcloudmail) = (*t, cx.entity());
         Some(crate::ui::row_in_view(NAV_ROW, move |_, cx| {
-            nimbra.update(cx, |this, cx| {
+            hitechcloudmail.update(cx, |this, cx| {
                 this.label_line(&t, line, flat, say_folder, &None, section, level, cx)
             })
         }))
@@ -1542,7 +1542,7 @@ impl Nimbra {
         }
     }
 
-    /// A mailbox's or label's row with its menu (`Nimbra::sidebar_menu`): a right-click
+    /// A mailbox's or label's row with its menu (`HiTechCloud Mail::sidebar_menu`): a right-click
     /// opens it at the pointer, a screen reader's Show Menu and Shift+F10 at the row, whose
     /// place is noted while the keys are on it.
     fn menu_row(
@@ -1739,7 +1739,7 @@ impl Nimbra {
             }
         };
         // Several accounts in the Space shown: All inboxes, and each account on its own.
-        // The sample has them only with its Spaces (`NIMBRA_SPACES`).
+        // The sample has them only with its Spaces (`HITECHCLOUD_MAIL_SPACES`).
         let many = (!demo || self.sample_spaces) && self.settings.space_accounts().count() >= 2;
         let all_unread: u32 = self
             .settings
@@ -2578,18 +2578,18 @@ impl Nimbra {
         };
         // With Spaces: a swipe across the rows pages them, heard before they scroll.
         let swipes = self.spaces_shown().then(|| {
-            let nimbra = cx.entity().downgrade();
+            let hitechcloudmail = cx.entity().downgrade();
             gpui::canvas(
                 |bounds, _, _| bounds,
                 move |_, bounds, window, _| {
-                    let nimbra = nimbra.clone();
+                    let hitechcloudmail = hitechcloudmail.clone();
                     window.on_mouse_event(move |event: &gpui::ScrollEvent, phase, _, cx| {
                         if phase != gpui::DispatchPhase::Capture
                             || !bounds.contains(&event.position)
                         {
                             return;
                         }
-                        let taken = nimbra
+                        let taken = hitechcloudmail
                             .update(cx, |this, cx| this.space_scroll(event, cx))
                             .unwrap_or(false);
                         if taken {
@@ -3181,7 +3181,7 @@ pub(super) fn panel_ease(t: f32) -> f32 {
     }
 }
 
-/// The label rows the sidebar last drew (`Nimbra::see_labels`): by their keys (a label's
+/// The label rows the sidebar last drew (`HiTechCloud Mail::see_labels`): by their keys (a label's
 /// id, or its name under every account's mailboxes), for the Space and account shown
 /// (`scope`), and those that came in since, with when and their animation's number.
 #[derive(Default)]
@@ -3232,7 +3232,7 @@ impl crate::glide::Card for DraggedAccountRow {
     }
 }
 
-/// A label the sidebar draws (`Nimbra::label_lines`): its row, how it moves while it
+/// A label the sidebar draws (`HiTechCloud Mail::label_lines`): its row, how it moves while it
 /// folds or unfolds, its index, and its id (none under All inboxes).
 type LabelLine = (LabelRow, Option<(bool, usize)>, usize, Option<String>);
 
@@ -3308,7 +3308,7 @@ fn draggable(
     )>,
     shared: Option<String>,
     hover: Hsla,
-    cx: &Context<Nimbra>,
+    cx: &Context<HiTechCloudMail>,
 ) -> Stateful<Div> {
     let (section, onto) = (dragged.section, dragged.view);
     let key = view_key(onto) as u64;
@@ -3538,17 +3538,17 @@ fn count_said(count: Option<&str>, unread: bool) -> Option<SharedString> {
 fn fold_actions<E: StatefulInteractiveElement>(
     el: E,
     open: bool,
-    cx: &Context<Nimbra>,
-    toggle: impl Fn(&mut Nimbra, &mut Context<Nimbra>) + 'static,
+    cx: &Context<HiTechCloudMail>,
+    toggle: impl Fn(&mut HiTechCloudMail, &mut Context<HiTechCloudMail>) + 'static,
 ) -> E {
-    let nimbra = cx.entity().downgrade();
+    let hitechcloudmail = cx.entity().downgrade();
     let action = if open {
         gpui::AccessibleAction::Collapse
     } else {
         gpui::AccessibleAction::Expand
     };
     el.on_a11y_action(action, move |_, _, cx| {
-        nimbra.update(cx, |this, cx| toggle(this, cx)).ok();
+        hitechcloudmail.update(cx, |this, cx| toggle(this, cx)).ok();
     })
 }
 
@@ -3558,7 +3558,7 @@ fn bold(row: Div) -> Div {
 }
 
 /// Laid over a row: once `armed`, scrolls `handle` the least that shows the row whole,
-/// `margins` (design points, top and bottom: `Nimbra::sidebar_margins`) in from its edges
+/// `margins` (design points, top and bottom: `HiTechCloud Mail::sidebar_margins`) in from its edges
 /// where it can be, and all the way to an end rather than a sliver short of it
 /// (`side_scroll::revealed_clear`).
 pub(super) fn reveal(
@@ -3653,7 +3653,7 @@ pub(super) fn fit_by(text: &str, room: f32, width: impl Fn(&str) -> f32) -> Stri
 /// A label's unread under All inboxes: each account's label by its name summed, the shown
 /// account's from `counts` and the others' from `others` (`account_counts`).
 fn every_label_unread(
-    named: &nimbra_core::listing::NamedLabel,
+    named: &hitechcloud_mail_core::listing::NamedLabel,
     shown: &str,
     counts: &crate::tally::Counts,
     others: &HashMap<String, crate::tally::Counts>,
@@ -3712,7 +3712,7 @@ mod window_tests;
 #[cfg(test)]
 mod tests {
     use super::{every_label_unread, fit_by};
-    use nimbra_core::listing::NamedLabel;
+    use hitechcloud_mail_core::listing::NamedLabel;
     use std::collections::HashMap;
 
     #[test]

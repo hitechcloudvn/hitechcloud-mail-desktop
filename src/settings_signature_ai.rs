@@ -1,6 +1,6 @@
 //! Settings › Composing: a signature made by writing help. The sparkles in the signature's
 //! toolbar turn its body into a chat: the user says what they want ("name, title, phone and a
-//! link to riangle.com, two columns"), the model answers with the whole signature as HTML
+//! link to hitechcloud.vn, two columns"), the model answers with the whole signature as HTML
 //! (`Action::Signature`, with email-safe rules), and once it is in, the signature takes its
 //! place in the editor with a short reveal. Asking again changes that signature ("smaller",
 //! "add my LinkedIn"): each request carries the signature as it is and the asks before it.
@@ -293,7 +293,9 @@ impl SettingsWindow {
                     Err(error) => {
                         if error != AiError::Cancelled {
                             // The log says which and how (`ai::log`); never the words.
-                            eprintln!("nimbra: writing help made no signature: {error:?}");
+                            eprintln!(
+                                "hitechcloud-mail: writing help made no signature: {error:?}"
+                            );
                         }
                         if let Some(chat) = &mut this.sig_ai {
                             chat.state = SigAiState::Failed(error);

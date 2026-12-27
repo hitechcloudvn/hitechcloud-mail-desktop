@@ -11,25 +11,25 @@ fn reading(
     app: &mut gpui::TestAppContext,
 ) -> (
     crate::app::app_tests::OneApp,
-    Entity<Nimbra>,
+    Entity<HiTechCloudMail>,
     &mut gpui::VisualTestContext,
 ) {
-    let (one, nimbra, cx) = launched_accessible(app);
+    let (one, hitechcloudmail, cx) = launched_accessible(app);
     open_the_top(cx);
     redraw(cx);
-    (one, nimbra, cx)
+    (one, hitechcloudmail, cx)
 }
 
 #[test]
 fn the_reader_reads_as_a_document_under_its_subject() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = reading(&mut app);
+    let (_one, hitechcloudmail, cx) = reading(&mut app);
     let tree = A11yTree::of(cx);
     let reader = tree.expect("Main", &t!("settings-reading-pane"));
     let inside = tree.descendants(&reader);
 
     // The subject: the one heading at level 1.
-    let subject = nimbra.read_with(cx, |n, _| n.mails[n.selected].shown_subject());
+    let subject = hitechcloudmail.read_with(cx, |n, _| n.mails[n.selected].shown_subject());
     let heading = tree.expect("Heading", &subject);
     assert_eq!(heading.level(), Some(1));
     assert!(
@@ -39,7 +39,7 @@ fn the_reader_reads_as_a_document_under_its_subject() {
     );
 
     // The message: an article named by its sender and when it came.
-    let (said, text) = nimbra.read_with(cx, |n, _| {
+    let (said, text) = hitechcloudmail.read_with(cx, |n, _| {
         let m = &n.mails[n.selected];
         let blocks = n.latest_blocks(m);
         (
@@ -96,7 +96,7 @@ fn the_reader_reads_as_a_document_under_its_subject() {
 #[test]
 fn the_reading_toolbar_is_a_toolbar_of_named_buttons_with_their_keys() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, cx) = reading(&mut app);
+    let (_one, _hitechcloud_mail, cx) = reading(&mut app);
     let tree = A11yTree::of(cx);
     let toolbar = tree.expect("Toolbar", &t!("actions-menu-conversation-a11y"));
     let buttons: Vec<_> = tree
@@ -176,16 +176,16 @@ fn a_message_s_text_is_told_block_by_block_with_its_links() {
 #[test]
 fn a_message_in_its_own_window_reads_as_the_reader_does() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = reading(&mut app);
+    let (_one, hitechcloudmail, cx) = reading(&mut app);
     cx.simulate_keystrokes("o");
     cx.run_until_parked();
-    let handle = nimbra
+    let handle = hitechcloudmail
         .read_with(cx, |n, _| n.message_windows.last().copied())
         .expect("the thread opens in a window of its own");
     let mut window = gpui::VisualTestContext::from_window(handle.into(), &cx.cx);
     screen_reader_on(&mut window);
     let tree = A11yTree::of(&mut window);
-    let subject = nimbra.read_with(cx, |n, _| {
+    let subject = hitechcloudmail.read_with(cx, |n, _| {
         n.mails
             .iter()
             .find(|m| m.id.as_deref() == Some("t1"))
@@ -217,18 +217,19 @@ fn a_message_in_its_own_window_reads_as_the_reader_does() {
 
 #[test]
 fn an_earlier_message_folded_is_a_button_that_opens_it_and_open_is_an_article() {
-    let fake = nimbra_core::testing::Fake::new("me@example.com");
+    let fake = hitechcloud_mail_core::testing::Fake::new("me@example.com");
     fake.add_message("t1", "m1", &["INBOX"], 1_000);
     fake.add_message("t1", "m2", &["INBOX"], 2_000);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = crate::app::app_tests::launched_with(&mut app, &[fake]);
+    let (_one, _ids, hitechcloudmail, cx) = crate::app::app_tests::launched_with(&mut app, &[fake]);
     screen_reader_on(cx);
     open_the_top(cx);
     redraw(cx);
-    let said = |k: usize, nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.message_said(&n.mails[n.selected], k))
-    };
-    let earlier = said(1, &nimbra, cx);
+    let said =
+        |k: usize, hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext| {
+            hitechcloudmail.read_with(cx, |n, _| n.message_said(&n.mails[n.selected], k))
+        };
+    let earlier = said(1, &hitechcloudmail, cx);
     let tree = A11yTree::of(cx);
     let folded = tree.expect("Button", &earlier);
     assert_eq!(folded.expanded(), Some(false));
@@ -237,10 +238,10 @@ fn an_earlier_message_folded_is_a_button_that_opens_it_and_open_is_an_article() 
         "{:?}",
         folded.actions()
     );
-    tree.expect("Article", &said(0, &nimbra, cx));
+    tree.expect("Article", &said(0, &hitechcloudmail, cx));
 
     // Opened, as a click on its line does: an article, open.
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         let target = n.thread_key(&n.mails[n.selected]);
         n.fold(&target, 0, false, cx)
     });
@@ -254,7 +255,7 @@ fn an_earlier_message_folded_is_a_button_that_opens_it_and_open_is_an_article() 
 
 #[test]
 fn a_reply_never_sent_is_said_to_be_a_draft_wherever_it_is_in_the_conversation() {
-    let fake = nimbra_core::testing::Fake::new("me@example.com");
+    let fake = hitechcloud_mail_core::testing::Fake::new("me@example.com");
     // Saved by an assistant or another mail app: no composer here knows of these drafts.
     let first = crate::app::composer::now_ms() - 60_000;
     for (after, message, label) in [
@@ -266,13 +267,14 @@ fn a_reply_never_sent_is_said_to_be_a_draft_wherever_it_is_in_the_conversation()
         fake.add_message("t1", message, &[label], first + after);
     }
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = crate::app::app_tests::launched_with(&mut app, &[fake]);
+    let (_one, _ids, hitechcloudmail, cx) = crate::app::app_tests::launched_with(&mut app, &[fake]);
     screen_reader_on(cx);
     open_the_top(cx);
     redraw(cx);
-    let said = |k: usize, nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.message_said(&n.mails[n.selected], k))
-    };
+    let said =
+        |k: usize, hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext| {
+            hitechcloudmail.read_with(cx, |n, _| n.message_said(&n.mails[n.selected], k))
+        };
     let whose = |sender: &str, draft: bool, said: &str| {
         let start = if draft {
             t!("reading-message-draft-a11y", sender = sender, when = "")
@@ -284,45 +286,45 @@ fn a_reply_never_sent_is_said_to_be_a_draft_wherever_it_is_in_the_conversation()
             "{said:?} is not {start:?}"
         );
     };
-    let latest = said(0, &nimbra, cx);
+    let latest = said(0, &hitechcloudmail, cx);
     whose("Sender m4", true, &latest);
-    whose("Sender m3", false, &said(1, &nimbra, cx));
-    whose("Sender m2", true, &said(2, &nimbra, cx));
-    whose("Sender m1", false, &said(3, &nimbra, cx));
+    whose("Sender m3", false, &said(1, &hitechcloudmail, cx));
+    whose("Sender m2", true, &said(2, &hitechcloudmail, cx));
+    whose("Sender m1", false, &said(3, &hitechcloudmail, cx));
     A11yTree::of(cx).expect("Article", &latest);
 }
 
 #[test]
 fn a_screen_reader_pressing_star_stars_the_conversation() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = reading(&mut app);
-    let starred = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.mails[n.selected].starred)
+    let (_one, hitechcloudmail, cx) = reading(&mut app);
+    let starred = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| n.mails[n.selected].starred)
     };
-    assert!(!starred(&nimbra, cx));
+    assert!(!starred(&hitechcloudmail, cx));
     let star = A11yTree::of(cx).expect("Button", &t!("reading-star"));
     press(cx, &star);
     cx.run_until_parked();
-    assert!(starred(&nimbra, cx));
+    assert!(starred(&hitechcloudmail, cx));
     redraw(cx);
     A11yTree::of(cx).expect("Button", &t!("reading-remove-star"));
 }
 
 #[test]
 fn a_screen_reader_pressing_a_folded_message_opens_it() {
-    let fake = nimbra_core::testing::Fake::new("me@example.com");
+    let fake = hitechcloud_mail_core::testing::Fake::new("me@example.com");
     fake.add_message("t1", "m1", &["INBOX"], 1_000);
     fake.add_message("t1", "m2", &["INBOX"], 2_000);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = crate::app::app_tests::launched_with(&mut app, &[fake]);
+    let (_one, _ids, hitechcloudmail, cx) = crate::app::app_tests::launched_with(&mut app, &[fake]);
     screen_reader_on(cx);
     open_the_top(cx);
     redraw(cx);
-    let earlier = nimbra.read_with(cx, |n, _| n.message_said(&n.mails[n.selected], 1));
+    let earlier = hitechcloudmail.read_with(cx, |n, _| n.message_said(&n.mails[n.selected], 1));
     let folded = A11yTree::of(cx).expect("Button", &earlier);
     press(cx, &folded);
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
     redraw(cx);
     let tree = A11yTree::of(cx);
     assert_eq!(tree.expect("Article", &earlier).expanded(), Some(true));

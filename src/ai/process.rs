@@ -1,15 +1,15 @@
 //! Running an installed CLI for one request, safely:
 //!
-//! - no shell: the program by absolute path, with arguments Nimbra wrote (never mail text);
-//! - the prompt goes in on stdin, then stdin is closed; or, for an agent Nimbra talks with
-//!   (`talk`, the Agent Client Protocol), only Nimbra's own messages go in, one a line;
+//! - no shell: the program by absolute path, with arguments HiTechCloud Mail wrote (never mail text);
+//! - the prompt goes in on stdin, then stdin is closed; or, for an agent HiTechCloud Mail talks with
+//!   (`talk`, the Agent Client Protocol), only HiTechCloud Mail's own messages go in, one a line;
 //! - an empty folder of its own as the working folder, removed after;
-//! - the environment Nimbra was started with, minus Nimbra's own variables;
+//! - the environment HiTechCloud Mail was started with, minus HiTechCloud Mail's own variables;
 //! - its own process group (a job's whole tree on Windows), ended on Stop, on time-out, or
 //!   when the request is dropped;
 //! - capped output, read line by line; stderr is read and thrown away (it can echo mail).
 //!
-//! Some of this follows kejdis01's runner in nimbra-mail/desktop#494.
+//! Some of this follows kejdis01's runner in hitechcloudvn/hitechcloud-mail-desktop#494.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -99,7 +99,7 @@ pub enum Next {
     Done,
 }
 
-/// One side of a conversation with an agent over stdin and stdout, a message a line: Nimbra
+/// One side of a conversation with an agent over stdin and stdout, a message a line: HiTechCloud Mail
 /// writes its own messages only, through `say`.
 pub trait Conversation {
     /// The agent has started in `folder`, its empty working folder: the first messages.
@@ -110,7 +110,7 @@ pub trait Conversation {
     fn after(&mut self, folder: &Path) -> Result<(), AiError>;
 }
 
-/// Runs an agent Nimbra talks with until `conversation` says it's done, then ends the
+/// Runs an agent HiTechCloud Mail talks with until `conversation` says it's done, then ends the
 /// agent's whole group, whatever it was still doing. The agent ending first, a line that
 /// is too long, Stop and the time limit all end it with an error.
 pub fn talk(
@@ -120,7 +120,7 @@ pub fn talk(
 ) -> Result<(), AiError> {
     let folder = TempFolder::new().map_err(|_| AiError::Provider)?;
     let (mut child, guard) = spawn(run.program, &run.args, &run.env, &folder.0)?;
-    // Nimbra's messages, each written on its own thread's turn so a full pipe can't block
+    // HiTechCloud Mail's messages, each written on its own thread's turn so a full pipe can't block
     // reading the agent.
     let (say_tx, say_rx) = mpsc::channel::<String>();
     if let Some(mut stdin) = child.stdin.take() {
@@ -188,7 +188,10 @@ fn spawn(
     command.current_dir(folder);
     for (name, _) in std::env::vars_os() {
         let text = name.to_string_lossy();
-        if text.starts_with("NIMBRA_") || text == "CLAUDECODE" || text == "CLAUDE_CODE_ENTRYPOINT" {
+        if text.starts_with("HITECHCLOUD_MAIL_")
+            || text == "CLAUDECODE"
+            || text == "CLAUDE_CODE_ENTRYPOINT"
+        {
             command.env_remove(&name);
         }
     }
@@ -329,7 +332,7 @@ impl TempFolder {
         let mut random = [0u8; 12];
         getrandom::fill(&mut random).map_err(std::io::Error::other)?;
         let name: String = random.iter().map(|b| format!("{b:02x}")).collect();
-        let path = std::env::temp_dir().join(format!("nimbra-ai-{name}"));
+        let path = std::env::temp_dir().join(format!("hitechcloud-mail-ai-{name}"));
         std::fs::create_dir(&path)?;
         #[cfg(unix)]
         {
@@ -387,17 +390,17 @@ mod tests {
     #[test]
     fn runs_in_an_empty_folder_of_its_own() {
         let (_, lines) = collect(&["-c", "pwd; ls -A | wc -l"], "", Duration::from_secs(5));
-        assert!(lines[0].contains("nimbra-ai-"), "{lines:?}");
+        assert!(lines[0].contains("hitechcloud-mail-ai-"), "{lines:?}");
         assert_eq!(lines[1].trim(), "0");
         assert!(!Path::new(&lines[0]).exists(), "removed after");
     }
 
     #[test]
-    fn drops_nimbra_variables() {
+    fn drops_hitechcloud_mail_variables() {
         // SAFETY: tests in this module don't read this variable concurrently.
-        unsafe { std::env::set_var("NIMBRA_SECRET_TEST", "x") };
+        unsafe { std::env::set_var("HITECHCLOUD_MAIL_SECRET_TEST", "x") };
         let (_, lines) = collect(
-            &["-c", "echo \"[$NIMBRA_SECRET_TEST]\""],
+            &["-c", "echo \"[$HITECHCLOUD_MAIL_SECRET_TEST]\""],
             "",
             Duration::from_secs(5),
         );

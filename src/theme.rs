@@ -131,7 +131,7 @@ fn palette(colors: Colors, dark: bool) -> Palette {
     };
     match (colors, dark) {
         (Colors::Custom, dark) => custom_palette(&custom_side(dark), dark),
-        (Colors::Nimbra, true) => p(
+        (Colors::HiTechCloudMail, true) => p(
             0x101017,
             0x0e0e14,
             0x17171f,
@@ -140,7 +140,7 @@ fn palette(colors: Colors, dark: bool) -> Palette {
             0x000000,
             0x050508,
         ),
-        (Colors::Nimbra, false) => p(
+        (Colors::HiTechCloudMail, false) => p(
             0xf4f2ee,
             0xffffff,
             0xffffff,
@@ -575,9 +575,9 @@ fn hex(color: &str) -> Option<u32> {
 pub const CUSTOM_ROLES: usize = 9;
 
 /// A custom palette's colours by role (`CUSTOM_ROLES`), each `0xRRGGBB`: what was picked,
-/// else Nimbra's own (the sidebar's text, else the text).
+/// else HiTechCloud Mail's own (the sidebar's text, else the text).
 pub fn custom_hexes(side: &CustomPalette, dark: bool) -> [u32; CUSTOM_ROLES] {
-    let base = preset_hexes(Colors::Nimbra, dark);
+    let base = preset_hexes(Colors::HiTechCloudMail, dark);
     let picked = [
         &side.background,
         &side.text,
@@ -804,7 +804,7 @@ pub fn primary_words() -> Hsla {
 fn button_for(colors: Colors, brand: (u32, u32)) -> (u32, u32) {
     match colors {
         Colors::Custom => (white_reads(brand.0), white_reads(brand.1)),
-        Colors::Nimbra => (0x6e5cf6, 0xd6216d),
+        Colors::HiTechCloudMail => (0x6e5cf6, 0xd6216d),
         Colors::Mono => preset_primary(Colors::Mono),
         Colors::One => (0x2f6cf1, 0x2069ff),
         Colors::Nord => (0x5477a3, 0x4f78a1),
@@ -829,10 +829,10 @@ fn white_reads(hex: u32) -> u32 {
 /// so its white words read better rather than worse.
 pub const PRIMARY_HOVER_DARKEN: f32 = 0.08;
 
-/// A preset's gradient: Nimbra's violet to rose.
+/// A preset's gradient: HiTechCloud Mail's violet to rose.
 fn preset_primary(colors: Colors) -> (u32, u32) {
     match colors {
-        Colors::Nimbra | Colors::Custom => (0x8b7cff, 0xff7ab6),
+        Colors::HiTechCloudMail | Colors::Custom => (0x8b7cff, 0xff7ab6),
         Colors::Mono => (0x404040, 0x262626),
         Colors::One => (0x4078f2, 0x528bff),
         Colors::Nord => (0x5e81ac, 0x81a1c1),
@@ -1370,7 +1370,7 @@ mod tests {
 
     #[test]
     fn a_label_is_in_the_colour_it_was_given_else_its_places_tint() {
-        let t = Theme::of_colors(Colors::Nimbra, true);
+        let t = Theme::of_colors(Colors::HiTechCloudMail, true);
         assert_eq!(t.label_tint(Some("#4a86e8"), 3), c(0x4a86e8, 1.));
         assert_eq!(t.label_tint(None, 6), t.tints[1]);
         assert_eq!(t.label_tint(Some("blue"), 2), t.tints[2]);
@@ -1400,14 +1400,14 @@ mod tests {
                 [nord.violet, nord.rose, nord.amber, nord.mint]
             );
         }
-        // A colour missing or not `#rrggbb` takes Nimbra's.
+        // A colour missing or not `#rrggbb` takes HiTechCloud Mail's.
         let side = CustomPalette {
             accent: "teal".into(),
             ..Default::default()
         };
         assert_eq!(
             custom_hexes(&side, true),
-            preset_hexes(Colors::Nimbra, true)
+            preset_hexes(Colors::HiTechCloudMail, true)
         );
         assert_eq!(mix(0x000000, 0xffffff, 0.5), 0x808080);
         // The sidebar's text is the text until picked; a preset's sidebar is as before.
@@ -1416,8 +1416,8 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(custom_hexes(&side, true)[3], 0x101010);
-        let nimbra = Theme::of_colors(Colors::Nimbra, true);
-        assert_eq!(nimbra.in_sidebar().hover, nimbra.hover);
+        let hitechcloudmail = Theme::of_colors(Colors::HiTechCloudMail, true);
+        assert_eq!(hitechcloudmail.in_sidebar().hover, hitechcloudmail.hover);
     }
 
     /// Every preset (and Custom from its defaults and from each preset), in both themes,
@@ -1445,10 +1445,10 @@ mod tests {
                 ));
             }
         }
-        // Custom, as a person starts it: Nimbra's own, then each preset copied.
+        // Custom, as a person starts it: HiTechCloud Mail's own, then each preset copied.
         for from in [
             None,
-            Some(Colors::Nimbra),
+            Some(Colors::HiTechCloudMail),
             Some(Colors::One),
             Some(Colors::Nord),
             Some(Colors::Catppuccin),
@@ -1576,12 +1576,12 @@ mod tests {
     /// selected wash in the colour itself; the dark sidebar keeps every colour as it is.
     #[test]
     fn an_accounts_colour_reads_on_the_sidebar() {
-        for hex in nimbra_core::label_colors::PALETTE
+        for hex in hitechcloud_mail_core::label_colors::PALETTE
             .iter()
             .map(|(_, hex)| *hex)
         {
             for dark in [false, true] {
-                let t = Theme::of_colors(Colors::Nimbra, dark);
+                let t = Theme::of_colors(Colors::HiTechCloudMail, dark);
                 let a = t.with_account_color(Some(hex));
                 let sidebar = Hsla { a: 1., ..t.sidebar };
                 assert!(

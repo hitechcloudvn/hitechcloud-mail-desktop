@@ -4,7 +4,7 @@
 //! (`notify_windows.rs`), and on Linux through the desktop's notification server
 //! (`freedesktop::notifications`), which look and act the same. The Mac's framework needs a
 //! real app bundle (it identifies the app by its bundle id), so nothing happens when the
-//! bare binary is run with `cargo run`. Banners show whether or not Nimbra is the front app
+//! bare binary is run with `cargo run`. Banners show whether or not HiTechCloud Mail is the front app
 //! (see `show_while_active`).
 //!
 //! A notification's id is `acct:<account>:<thread>` (older ones: a bare thread id, of the
@@ -35,7 +35,7 @@ pub fn access() -> Access {
 
 use crate::integration::NoteAction;
 use gpui::SharedString;
-use nimbra_core::settings::NotificationAction;
+use hitechcloud_mail_core::settings::NotificationAction;
 
 #[cfg(target_os = "windows")]
 #[path = "notify_windows.rs"]
@@ -231,7 +231,7 @@ unsafe fn center() -> *mut objc2::runtime::AnyObject {
     unsafe { msg_send![class!(UNUserNotificationCenter), currentNotificationCenter] }
 }
 
-/// Whether macOS lets Nimbra badge its icon (Notifications settings), as last read. Until
+/// Whether macOS lets HiTechCloud Mail badge its icon (Notifications settings), as last read. Until
 /// read, and outside an app bundle, it does.
 static BADGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
@@ -317,7 +317,7 @@ pub fn query_settings(log: bool) -> futures::channel::oneshot::Receiver<Access> 
         };
         if log {
             eprintln!(
-                "nimbra: notification permission status={status} alerts={alert} style={style:?}"
+                "hitechcloud-mail: notification permission status={status} alerts={alert} style={style:?}"
             );
         }
         finish(
@@ -337,10 +337,10 @@ pub fn open_notification_settings() -> bool {
     use objc2_app_kit::NSWorkspace;
     use objc2_foundation::{NSString, NSURL};
 
-    // Nimbra's own page first (macOS 13 and later, then older), else the whole pane.
+    // HiTechCloud Mail's own page first (macOS 13 and later, then older), else the whole pane.
     const LINKS: [&str; 3] = [
-        "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.riangle.nimbra",
-        "x-apple.systempreferences:com.apple.preference.notifications?id=com.riangle.nimbra",
+        "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=vn.hitechcloud.mail",
+        "x-apple.systempreferences:com.apple.preference.notifications?id=vn.hitechcloud.mail",
         "x-apple.systempreferences:com.apple.preference.notifications",
     ];
     let workspace = NSWorkspace::sharedWorkspace();
@@ -352,7 +352,7 @@ pub fn open_notification_settings() -> bool {
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn read_settings(_log: bool) {}
 
-/// Lets banners appear while Nimbra is the front app too (by default macOS drops a
+/// Lets banners appear while HiTechCloud Mail is the front app too (by default macOS drops a
 /// notification silently when its app is active), takes the answers to notifications, and
 /// registers the actions on a thread's notification.
 #[cfg(target_os = "macos")]
@@ -432,7 +432,8 @@ pub fn show_while_active() {
         return;
     }
     SET.call_once(|| {
-        let Some(mut decl) = ClassBuilder::new(c"NimbraNotificationDelegate", class!(NSObject))
+        let Some(mut decl) =
+            ClassBuilder::new(c"HiTechCloudMailNotificationDelegate", class!(NSObject))
         else {
             return;
         };
@@ -453,7 +454,7 @@ pub fn show_while_active() {
             );
         }
         decl.register();
-        let Some(class) = AnyClass::get(c"NimbraNotificationDelegate") else {
+        let Some(class) = AnyClass::get(c"HiTechCloudMailNotificationDelegate") else {
             return;
         };
         // SAFETY: main thread; the delegate is created once and deliberately never freed,
@@ -481,7 +482,7 @@ pub fn set_buttons() {
     // the center, which replaces the categories it had.
     unsafe {
         let center = center();
-        // No options: the action runs without bringing Nimbra forward.
+        // No options: the action runs without bringing HiTechCloud Mail forward.
         let action = |id: &str, title: &str| -> *mut AnyObject {
             msg_send![class!(UNNotificationAction),
                 actionWithIdentifier: ns_string(id), title: ns_string(title), options: 0usize]
@@ -570,7 +571,7 @@ unsafe fn log_error(step: &str, error: *mut objc2::runtime::AnyObject) {
     unsafe {
         let code: isize = msg_send![error, code];
         let domain = rust_string(msg_send![error, domain]).unwrap_or_default();
-        eprintln!("nimbra: notification {step} failed ({domain} {code})");
+        eprintln!("hitechcloud-mail: notification {step} failed ({domain} {code})");
     }
 }
 
@@ -584,7 +585,12 @@ pub async fn authorize() -> Option<bool> {
 pub async fn start_notifications(test: bool) {
     let allowed = authorize().await;
     if should_test(test, allowed) {
-        show("test", "Nimbra", &t!("app-mailbox-notify-test"), true);
+        show(
+            "test",
+            "HiTechCloud Mail",
+            &t!("app-mailbox-notify-test"),
+            true,
+        );
     }
 }
 
@@ -664,7 +670,7 @@ const MAIL_SOUND: &str = "mail.caf";
 
 /// The name the chime is installed under in `~/Library/Sounds`.
 #[cfg(target_os = "macos")]
-const INSTALLED_SOUND: &str = "Nimbra.caf";
+const INSTALLED_SOUND: &str = "HiTechCloudMail.caf";
 
 /// Puts the chime where notifications can find it, once a run, and gives its name. macOS
 /// looks for a notification's sound in `~/Library/Sounds` (an app outside the App Store
@@ -684,7 +690,7 @@ fn mail_sound() -> Option<&'static str> {
             if std::fs::read(&target).ok().as_deref() != Some(bundled.as_slice()) {
                 std::fs::create_dir_all(&sounds).ok()?;
                 // Written whole, then renamed into place.
-                let partial = sounds.join(".Nimbra.caf.partial");
+                let partial = sounds.join(".HiTechCloudMail.caf.partial");
                 std::fs::write(&partial, &bundled).ok()?;
                 std::fs::rename(&partial, &target).ok()?;
             }
@@ -715,7 +721,7 @@ pub(crate) fn with_code(body: &str, code: Option<&str>) -> String {
 }
 
 /// Shows a notification. `id` identifies it (see the module), so the same thread never
-/// stacks up twice; `sound` plays Nimbra's mail sound with it.
+/// stacks up twice; `sound` plays HiTechCloud Mail's mail sound with it.
 pub fn show(id: &str, title: &str, body: &str, sound: bool) {
     show_from(id, title, body, None, sound, None);
 }
@@ -741,7 +747,7 @@ pub async fn send_test(sound: bool) -> TestStatus {
     let (done, answer) = futures::channel::oneshot::channel();
     submit(
         "test",
-        "Nimbra",
+        "HiTechCloud Mail",
         &t!("settings-guide-sample"),
         None,
         sound,
@@ -805,13 +811,13 @@ fn submit(
         let _: () = msg_send![content, setTitle: ns_string(title)];
         let _: () = msg_send![content, setBody: ns_string(&with_code(body, code))];
         if let Some(code) = code {
-            // For its Copy code (`did_receive`), also when Nimbra has quit since.
+            // For its Copy code (`did_receive`), also when HiTechCloud Mail has quit since.
             let info: *mut AnyObject = msg_send![class!(NSDictionary),
                 dictionaryWithObject: ns_string(code), forKey: ns_string("code")];
             let _: () = msg_send![content, setUserInfo: info];
         }
         if sound {
-            // Nimbra's own chime (from assets/sounds, installed by `mail_sound`), or the
+            // HiTechCloud Mail's own chime (from assets/sounds, installed by `mail_sound`), or the
             // system's when the app has none.
             let sound: *mut AnyObject = match mail_sound() {
                 Some(name) => {
@@ -1008,7 +1014,7 @@ unsafe fn attach(content: *mut objc2::runtime::AnyObject, picture: &[u8]) {
         return;
     }
     let name: String = name.iter().map(|b| format!("{b:02x}")).collect();
-    let path = std::env::temp_dir().join(format!("nimbra-sender-{name}.{extension}"));
+    let path = std::env::temp_dir().join(format!("hitechcloud-mail-sender-{name}.{extension}"));
     if std::fs::write(&path, picture).is_err() {
         return;
     }

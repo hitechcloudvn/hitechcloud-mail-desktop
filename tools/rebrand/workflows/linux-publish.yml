@@ -1,0 +1,76 @@
+  # HiTechCloud Mail: the packages go to the release the macOS workflow makes for the tag
+  # (vX.Y.Z-hitechcloud.N), named after it. No package source, signed index or update feed
+  # is published (tools/rebrand/patches.py, CHANGES-HITECHCLOUD.md).
+  release:
+    name: Wait for the macOS release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 250
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 240); do
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 && exit 0
+            sleep 60
+          done
+          echo "::error::No release for $TAG"
+          exit 1
+
+  publish:
+    name: Attach the Linux packages to the release
+    needs: [build, appimage, release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    # The Windows workflow's publish job edits the same SHA256SUMS.txt: one at a time.
+    concurrency:
+      group: release-checksums-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: hitechcloud-mail-linux-*
+          merge-multiple: true
+          path: packages
+      # Built as Cargo.toml's version (X.Y.Z); the files take the tag's (X.Y.Z-hitechcloud.N).
+      - name: Name the files after the release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          built="$(ls packages/hitechcloud-mail-*-linux-x86_64.tar.gz | sed -E 's#.*/hitechcloud-mail-(.*)-linux-x86_64\.tar\.gz#\1#')"
+          for file in packages/*; do
+            name="$(basename "$file")"
+            renamed="${name/$built/$version}"
+            [ "$name" = "$renamed" ] || mv "$file" "packages/$renamed"
+          done
+          ls -l packages
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            packages/*.tar.gz
+            packages/*.deb
+            packages/*.rpm
+            packages/*.AppImage
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p sums
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D sums || touch sums/SHA256SUMS.txt
+          files=()
+          for file in packages/*; do files+=("$(basename "$file")"); done
+          awk '!/  hitechcloud[-_]mail[-_]/' sums/SHA256SUMS.txt > sums/kept.txt
+          (cd packages && sha256sum "${files[@]}") >> sums/kept.txt
+          mv sums/kept.txt sums/SHA256SUMS.txt
+          (cd packages && gh release upload "$TAG" "${files[@]}" ../sums/SHA256SUMS.txt \
+            -R "$GITHUB_REPOSITORY" --clobber)

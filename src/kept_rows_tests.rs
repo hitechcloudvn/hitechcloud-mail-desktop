@@ -5,7 +5,7 @@
 use super::app_tests::{OneApp, launched_with};
 use super::*;
 use gpui::Modifiers;
-use nimbra_core::testing::Fake;
+use hitechcloud_mail_core::testing::Fake;
 use std::sync::atomic::Ordering::SeqCst;
 
 const THREADS: usize = 12;
@@ -15,7 +15,7 @@ const FAR: usize = 8;
 type Launched<'a> = (
     OneApp,
     Arc<Fake>,
-    Entity<Nimbra>,
+    Entity<HiTechCloudMail>,
     &'a mut gpui::VisualTestContext,
 );
 
@@ -30,32 +30,38 @@ fn kept_inbox(app: &mut gpui::TestAppContext, made: impl Fn(&mut mail::Summary))
         made(&mut thread);
         fake.add(thread);
     }
-    let (one, _, nimbra, cx) = launched_with(app, std::slice::from_ref(&fake));
+    let (one, _, hitechcloudmail, cx) = launched_with(app, std::slice::from_ref(&fake));
     settle(cx);
-    nimbra.read_with(cx, |nimbra, _| {
-        assert_eq!(nimbra.mails.len(), THREADS);
-        let db = nimbra.db_of(&nimbra.account_id).expect("the kept mail");
-        for (i, row) in nimbra.mails.iter().enumerate() {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        assert_eq!(hitechcloudmail.mails.len(), THREADS);
+        let db = hitechcloudmail
+            .db_of(&hitechcloudmail.account_id)
+            .expect("the kept mail");
+        for (i, row) in hitechcloudmail.mails.iter().enumerate() {
             let id = format!("t{i}");
             let mut messages = mail::Provider::thread(&*fake, &id).expect("its messages");
             messages[0].draft = crate::data::has_draft(row);
             assert!(db.keep_thread(&id, messages).expect("kept"));
         }
     });
-    list_again(&nimbra, cx);
-    (one, fake, nimbra, cx)
+    list_again(&hitechcloudmail, cx);
+    (one, fake, hitechcloudmail, cx)
 }
 
 /// The Inbox as it is first listed: nothing of it read.
-fn list_again(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.select_mailbox(View::Trash, cx);
-        nimbra.cache.clear();
+fn list_again(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) {
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::Trash, cx);
+        hitechcloudmail.cache.clear();
     });
     settle(cx);
-    nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(View::Inbox, cx));
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::Inbox, cx)
+    });
     settle(cx);
-    nimbra.read_with(cx, |nimbra, _| assert_eq!(nimbra.mails.len(), THREADS));
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        assert_eq!(hitechcloudmail.mails.len(), THREADS)
+    });
 }
 
 fn settle(cx: &mut gpui::VisualTestContext) {
@@ -65,24 +71,30 @@ fn settle(cx: &mut gpui::VisualTestContext) {
     }
 }
 
-fn click(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, row: usize) {
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.click_row(row, Modifiers::default(), 1, cx)
+fn click(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext, row: usize) {
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.click_row(row, Modifiers::default(), 1, cx)
     });
 }
 
-fn loaded_rows(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Vec<usize> {
-    nimbra.read_with(cx, |nimbra, _| {
-        (0..nimbra.mails.len())
-            .filter(|row| nimbra.mails[*row].loaded)
+fn loaded_rows(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut gpui::VisualTestContext,
+) -> Vec<usize> {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        (0..hitechcloudmail.mails.len())
+            .filter(|row| hitechcloudmail.mails[*row].loaded)
             .collect()
     })
 }
 
 /// What the message being written quotes or forwards.
-fn quoted(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<String> {
-    nimbra.read_with(cx, |nimbra, _| {
-        let composer = nimbra.compose.as_ref()?;
+fn quoted(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut gpui::VisualTestContext,
+) -> Option<String> {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let composer = hitechcloudmail.compose.as_ref()?;
         Some(composer.quoted.clone().unwrap_or_default())
     })
 }
@@ -90,33 +102,33 @@ fn quoted(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<S
 #[test]
 fn the_top_rows_are_read_ahead_from_this_mac_not_downloaded_again() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, fake, nimbra, cx) = kept_inbox(&mut app, |_| {});
+    let (_one, fake, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
     let asked = fake.downloaded.load(SeqCst);
-    list_again(&nimbra, cx);
-    nimbra.update(cx, |nimbra, cx| nimbra.reload(cx));
+    list_again(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.reload(cx));
     settle(cx);
-    assert_eq!(loaded_rows(&nimbra, cx), [1, 2]);
+    assert_eq!(loaded_rows(&hitechcloudmail, cx), [1, 2]);
     assert_eq!(fake.downloaded.load(SeqCst), asked);
 }
 
 #[test]
 fn a_row_opens_from_this_mac_offline_too_with_the_ones_beside_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, fake, nimbra, cx) = kept_inbox(&mut app, |_| {});
+    let (_one, fake, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
     let asked = fake.downloaded.load(SeqCst);
     fake.offline.store(true, SeqCst);
-    click(&nimbra, cx, FAR);
+    click(&hitechcloudmail, cx, FAR);
     settle(cx);
-    let read = loaded_rows(&nimbra, cx);
+    let read = loaded_rows(&hitechcloudmail, cx);
     assert!(
         read.ends_with(&[FAR - 1, FAR, FAR + 1]) && !read.contains(&(FAR - 2)),
         "{read:?}"
     );
-    nimbra.read_with(cx, |nimbra, _| {
-        assert_eq!(nimbra.selected, FAR);
-        let mail = &nimbra.mails[FAR];
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        assert_eq!(hitechcloudmail.selected, FAR);
+        let mail = &hitechcloudmail.mails[FAR];
         assert!(!mail.body.is_empty() && !mail.header.key.is_empty());
-        assert!(nimbra.body_failed.is_empty());
+        assert!(hitechcloudmail.body_failed.is_empty());
     });
     assert_eq!(fake.downloaded.load(SeqCst), asked);
 }
@@ -124,18 +136,18 @@ fn a_row_opens_from_this_mac_offline_too_with_the_ones_beside_it() {
 #[test]
 fn a_conversation_with_a_draft_shows_from_this_mac_while_the_server_is_asked() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, fake, nimbra, cx) = kept_inbox(&mut app, |thread| {
+    let (_one, fake, hitechcloudmail, cx) = kept_inbox(&mut app, |thread| {
         thread.message_labels[0].push("DRAFT".into());
     });
     let asked = fake.downloaded.load(SeqCst);
     fake.offline.store(true, SeqCst);
-    click(&nimbra, cx, FAR);
+    click(&hitechcloudmail, cx, FAR);
     settle(cx);
-    assert!(loaded_rows(&nimbra, cx).contains(&FAR));
+    assert!(loaded_rows(&hitechcloudmail, cx).contains(&FAR));
     fake.offline.store(false, SeqCst);
-    click(&nimbra, cx, FAR - 3);
+    click(&hitechcloudmail, cx, FAR - 3);
     settle(cx);
-    assert!(loaded_rows(&nimbra, cx).contains(&(FAR - 3)));
+    assert!(loaded_rows(&hitechcloudmail, cx).contains(&(FAR - 3)));
     assert!(
         fake.downloaded.load(SeqCst) > asked,
         "it may have been saved elsewhere"
@@ -145,36 +157,38 @@ fn a_conversation_with_a_draft_shows_from_this_mac_while_the_server_is_asked() {
 #[test]
 fn a_draft_saved_since_is_not_shown_as_it_was_kept() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, fake, nimbra, cx) = kept_inbox(&mut app, |thread| {
+    let (_one, fake, hitechcloudmail, cx) = kept_inbox(&mut app, |thread| {
         thread.message_labels[0].push("DRAFT".into());
     });
     fake.offline.store(true, SeqCst);
-    nimbra.update(cx, |nimbra, _| nimbra.mails[FAR].timestamp_ms += 1_000);
-    click(&nimbra, cx, FAR);
+    hitechcloudmail.update(cx, |hitechcloudmail, _| {
+        hitechcloudmail.mails[FAR].timestamp_ms += 1_000
+    });
+    click(&hitechcloudmail, cx, FAR);
     settle(cx);
-    assert!(!loaded_rows(&nimbra, cx).contains(&FAR));
+    assert!(!loaded_rows(&hitechcloudmail, cx).contains(&FAR));
 }
 
 /// Row `FAR` picked with the open one, then no row picked: it is the one the reader shows.
-fn picked_then_none(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-    click(nimbra, cx, 0);
+fn picked_then_none(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) {
+    click(hitechcloudmail, cx, 0);
     settle(cx);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.click_row(FAR, Modifiers::command(), 1, cx);
-        assert_eq!(nimbra.picked.len(), 2);
-        assert!(!nimbra.mails[FAR].loaded);
-        nimbra.clear_picked(cx);
-        assert_eq!(nimbra.selected, FAR);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.click_row(FAR, Modifiers::command(), 1, cx);
+        assert_eq!(hitechcloudmail.picked.len(), 2);
+        assert!(!hitechcloudmail.mails[FAR].loaded);
+        hitechcloudmail.clear_picked(cx);
+        assert_eq!(hitechcloudmail.selected, FAR);
     });
 }
 
 #[test]
 fn the_row_left_when_none_is_picked_any_more_shows_its_message() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = kept_inbox(&mut app, |_| {});
-    picked_then_none(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
+    picked_then_none(&hitechcloudmail, cx);
     settle(cx);
-    assert!(loaded_rows(&nimbra, cx).contains(&FAR));
+    assert!(loaded_rows(&hitechcloudmail, cx).contains(&FAR));
 }
 
 #[test]
@@ -186,16 +200,19 @@ fn an_answer_waits_for_the_text_it_quotes() {
         ComposeKind::ForwardAsAttachment,
     ] {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) = kept_inbox(&mut app, |_| {});
-        click(&nimbra, cx, FAR);
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.open_compose(kind, cx);
-            assert!(nimbra.compose.is_none(), "nothing to quote yet");
+        let (_one, _, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
+        click(&hitechcloudmail, cx, FAR);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.open_compose(kind, cx);
+            assert!(hitechcloudmail.compose.is_none(), "nothing to quote yet");
         });
         settle(cx);
-        nimbra.read_with(cx, |nimbra, cx| {
-            let composer = nimbra.compose.as_ref().expect("it opened by itself");
-            let mail = &nimbra.mails[FAR];
+        hitechcloudmail.read_with(cx, |hitechcloudmail, cx| {
+            let composer = hitechcloudmail
+                .compose
+                .as_ref()
+                .expect("it opened by itself");
+            let mail = &hitechcloudmail.mails[FAR];
             assert!(composer.subject.read(cx).text().contains(&mail.subject));
             if kind == ComposeKind::ForwardAsAttachment {
                 return;
@@ -211,38 +228,42 @@ fn an_answer_waits_for_the_text_it_quotes() {
 #[test]
 fn a_forward_carries_the_text_that_came() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = kept_inbox(&mut app, |_| {});
-    click(&nimbra, cx, FAR);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.open_compose(ComposeKind::Forward, cx)
+    let (_one, _, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
+    click(&hitechcloudmail, cx, FAR);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.open_compose(ComposeKind::Forward, cx)
     });
     settle(cx);
-    let text = nimbra.read_with(cx, |nimbra, _| nimbra.mails[FAR].body[0].text.clone());
-    let forwarded = quoted(&nimbra, cx).expect("the forward opened by itself");
+    let text = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.mails[FAR].body[0].text.clone()
+    });
+    let forwarded = quoted(&hitechcloudmail, cx).expect("the forward opened by itself");
     assert!(forwarded.contains(&text), "{text} in {forwarded}");
 }
 
 #[test]
 fn an_answer_asked_for_is_dropped_when_another_conversation_is_opened() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = kept_inbox(&mut app, |_| {});
-    click(&nimbra, cx, FAR);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.open_compose(ComposeKind::Reply, cx);
-        nimbra.click_row(1, Modifiers::default(), 1, cx);
-        nimbra.click_row(FAR, Modifiers::default(), 1, cx);
+    let (_one, _, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
+    click(&hitechcloudmail, cx, FAR);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.open_compose(ComposeKind::Reply, cx);
+        hitechcloudmail.click_row(1, Modifiers::default(), 1, cx);
+        hitechcloudmail.click_row(FAR, Modifiers::default(), 1, cx);
     });
     settle(cx);
-    assert_eq!(quoted(&nimbra, cx), None);
+    assert_eq!(quoted(&hitechcloudmail, cx), None);
 }
 
 #[test]
 fn with_no_way_to_the_text_a_reply_opens_and_a_forward_does_not() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, fake, nimbra, cx) = kept_inbox(&mut app, |_| {});
+    let (_one, fake, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
     let id = format!("t{FAR}");
-    nimbra.read_with(cx, |nimbra, _| {
-        let db = nimbra.db_of(&nimbra.account_id).expect("the kept mail");
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let db = hitechcloudmail
+            .db_of(&hitechcloudmail.account_id)
+            .expect("the kept mail");
         // Kept as if it were in Trash, which its row is not: no longer current.
         let mut message = mail::Provider::thread(&*fake, &id).unwrap().remove(0);
         message.bin = Some(mail::Bin::Trash);
@@ -250,24 +271,28 @@ fn with_no_way_to_the_text_a_reply_opens_and_a_forward_does_not() {
     });
     fake.offline.store(true, SeqCst);
     for (kind, opens) in [(ComposeKind::Forward, false), (ComposeKind::Reply, true)] {
-        click(&nimbra, cx, FAR);
-        nimbra.update(cx, |nimbra, cx| nimbra.open_compose(kind, cx));
+        click(&hitechcloudmail, cx, FAR);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.open_compose(kind, cx)
+        });
         settle(cx);
-        assert!(!loaded_rows(&nimbra, cx).contains(&FAR));
-        assert_eq!(quoted(&nimbra, cx).is_some(), opens);
+        assert!(!loaded_rows(&hitechcloudmail, cx).contains(&FAR));
+        assert_eq!(quoted(&hitechcloudmail, cx).is_some(), opens);
     }
 }
 
 #[test]
 fn a_row_in_trash_opens_the_message_in_trash() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, fake, nimbra, cx) = kept_inbox(&mut app, |thread| {
+    let (_one, fake, hitechcloudmail, cx) = kept_inbox(&mut app, |thread| {
         thread.labels.push("TRASH".into());
         thread.message_count = 2;
         thread.message_labels = vec![vec!["TRASH".into()], vec!["INBOX".into()]];
     });
-    nimbra.read_with(cx, |nimbra, _| {
-        let db = nimbra.db_of(&nimbra.account_id).expect("the kept mail");
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let db = hitechcloudmail
+            .db_of(&hitechcloudmail.account_id)
+            .expect("the kept mail");
         for i in 0..THREADS {
             let id = format!("t{i}");
             let message = || mail::Provider::thread(&*fake, &id).unwrap().remove(0);
@@ -280,13 +305,21 @@ fn a_row_in_trash_opens_the_message_in_trash() {
             assert!(db.keep_thread(&id, vec![old, reply]).unwrap());
         }
     });
-    nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(View::Trash, cx));
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::Trash, cx)
+    });
     settle(cx);
     let asked = fake.downloaded.load(SeqCst);
-    click(&nimbra, cx, FAR);
+    click(&hitechcloudmail, cx, FAR);
     settle(cx);
-    nimbra.read_with(cx, |nimbra, _| {
-        for (row, mail) in nimbra.mails.iter().enumerate().take(FAR + 2).skip(FAR - 1) {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        for (row, mail) in hitechcloudmail
+            .mails
+            .iter()
+            .enumerate()
+            .take(FAR + 2)
+            .skip(FAR - 1)
+        {
             assert!(mail.loaded, "row {row}");
             assert_eq!(mail.header.message_id, format!("<old{row}@x>"));
         }
@@ -297,17 +330,21 @@ fn a_row_in_trash_opens_the_message_in_trash() {
 #[test]
 fn a_window_whose_mailbox_was_left_still_gets_its_message_from_this_mac() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, fake, nimbra, cx) = kept_inbox(&mut app, |_| {});
+    let (_one, fake, hitechcloudmail, cx) = kept_inbox(&mut app, |_| {});
     let asked = fake.downloaded.load(SeqCst);
     let id = format!("t{FAR}");
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.select_mailbox_now(View::Trash, cx);
-        assert!(nimbra.row_of(&id, &nimbra.account_id).is_none());
-        nimbra.load_body(id.clone(), nimbra.account_id.clone(), cx);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox_now(View::Trash, cx);
+        assert!(
+            hitechcloudmail
+                .row_of(&id, &hitechcloudmail.account_id)
+                .is_none()
+        );
+        hitechcloudmail.load_body(id.clone(), hitechcloudmail.account_id.clone(), cx);
     });
     settle(cx);
-    nimbra.read_with(cx, |nimbra, _| {
-        let row = nimbra.row_or_cached(&id, &nimbra.account_id);
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let row = hitechcloudmail.row_or_cached(&id, &hitechcloudmail.account_id);
         assert!(row.is_some_and(|row| row.loaded && !row.body.is_empty()));
     });
     assert_eq!(fake.downloaded.load(SeqCst), asked);
@@ -316,7 +353,7 @@ fn a_window_whose_mailbox_was_left_still_gets_its_message_from_this_mac() {
 #[test]
 fn a_row_says_who_wrote_last_before_its_messages_are_read() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = kept_inbox(&mut app, |thread| {
+    let (_one, _, hitechcloudmail, cx) = kept_inbox(&mut app, |thread| {
         let met = |from: &str, to: &str, sent: bool| mail::Met {
             from: mail::Person {
                 name: String::new(),
@@ -338,11 +375,14 @@ fn a_row_says_who_wrote_last_before_its_messages_are_read() {
             met("me@example.com", "mira@example.org", true),
         ];
     });
-    nimbra.read_with(cx, |nimbra, _| {
-        let row = &nimbra.mails[FAR];
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let row = &hitechcloudmail.mails[FAR];
         assert!(!row.loaded && row.header.from.address.is_empty());
         assert!(crate::data::own_copy(row));
-        assert!(nimbra.sent_last(FAR), "a reminder waits for an answer");
+        assert!(
+            hitechcloudmail.sent_last(FAR),
+            "a reminder waits for an answer"
+        );
         let own = ["me@example.com".to_string()];
         assert_eq!(
             super::finder::related_person(row, &own),
@@ -354,7 +394,7 @@ fn a_row_says_who_wrote_last_before_its_messages_are_read() {
 #[test]
 fn a_sender_is_blocked_from_the_list_and_unblocked_by_undo() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = kept_inbox(&mut app, |thread| {
+    let (_one, _, hitechcloudmail, cx) = kept_inbox(&mut app, |thread| {
         let from = mail::Person {
             name: String::new(),
             address: thread.sender_address.clone(),
@@ -364,20 +404,23 @@ fn a_sender_is_blocked_from_the_list_and_unblocked_by_undo() {
             ..Default::default()
         }];
     });
-    let blocked = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |nimbra, _| {
-            let store = nimbra.store.as_ref().expect("the account's store");
+    let blocked = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            let store = hitechcloudmail.store.as_ref().expect("the account's store");
             crate::blocking::load(store).senders
         })
     };
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.selected = FAR;
-        assert!(!nimbra.mails[FAR].loaded);
-        nimbra.toggle_block_from(None, cx);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.selected = FAR;
+        assert!(!hitechcloudmail.mails[FAR].loaded);
+        hitechcloudmail.toggle_block_from(None, cx);
     });
     settle(cx);
-    assert_eq!(blocked(&nimbra, cx), [format!("t{FAR}@example.com")]);
-    nimbra.update(cx, |nimbra, cx| nimbra.undo(cx));
+    assert_eq!(
+        blocked(&hitechcloudmail, cx),
+        [format!("t{FAR}@example.com")]
+    );
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.undo(cx));
     settle(cx);
-    assert!(blocked(&nimbra, cx).is_empty());
+    assert!(blocked(&hitechcloudmail, cx).is_empty());
 }

@@ -240,7 +240,7 @@ pub(super) fn view_icon(view: View) -> &'static str {
     }
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// ⌘K: the bar with its commands, or (V) with the places to move to. Again, or Esc,
     /// closes it.
     pub(super) fn open_palette(&mut self, mode: PaletteMode, cx: &mut Context<Self>) {
@@ -905,9 +905,9 @@ impl Nimbra {
                 let line = if i == self.palette_sel {
                     self.palette_line(t, i, cx)?
                 } else {
-                    let (t, nimbra) = (*t, cx.entity());
+                    let (t, hitechcloudmail) = (*t, cx.entity());
                     crate::ui::row_in_view(PALETTE_ROW, move |_, cx| {
-                        nimbra.update(cx, |this, cx| this.palette_line(&t, i, cx))
+                        hitechcloudmail.update(cx, |this, cx| this.palette_line(&t, i, cx))
                     })
                 };
                 let Some(head) = &row.head else {

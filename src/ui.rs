@@ -145,7 +145,7 @@ pub fn color_swatches(
         -> Box<dyn Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static>,
 ) -> Div {
     let colors = automatic.then_some((None, None)).into_iter().chain(
-        nimbra_core::label_colors::PALETTE
+        hitechcloud_mail_core::label_colors::PALETTE
             .iter()
             .map(|(name, color)| (Some(*color), Some(*name))),
     );
@@ -215,8 +215,8 @@ pub fn app_window(
             appears_transparent: cfg!(target_os = "macos"),
             traffic_light_position: Some(gpui::point(px(traffic_lights), px(traffic_lights))),
         }),
-        // Linux: the window's class, which the dock matches to Nimbra's desktop file.
-        app_id: cfg!(target_os = "linux").then(|| "com.riangle.nimbra".to_string()),
+        // Linux: the window's class, which the dock matches to HiTechCloud Mail's desktop file.
+        app_id: cfg!(target_os = "linux").then(|| "vn.hitechcloud.mail".to_string()),
         window_decorations: crate::csd::requested(),
         ..Default::default()
     }
@@ -311,7 +311,7 @@ pub fn apply_zoom(window: &mut Window) {
 
 use crate::theme::{MONO, Theme, Tone, c, gradient};
 
-/// Nimbra's name as its logo: Instrument Serif's letters, outlined (so the font is not
+/// HiTechCloud Mail's name as its logo: Instrument Serif's letters, outlined (so the font is not
 /// shipped for it), as the About page shows it.
 pub fn wordmark(color: Hsla) -> Svg {
     svg()
@@ -647,7 +647,7 @@ pub struct Attached {
 }
 
 impl Attached {
-    pub fn of(row: &nimbra_core::listing::Row) -> Self {
+    pub fn of(row: &hitechcloud_mail_core::listing::Row) -> Self {
         Attached {
             invite: row.has_invite == Some(true),
             files: row.has_attachments == Some(true),

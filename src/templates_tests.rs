@@ -5,33 +5,33 @@
 use super::app_tests::{sent, signed_in, undo_time, wait, write_new};
 use super::templates::TemplateChoice;
 use super::*;
-use nimbra_core::testing::Fake;
+use hitechcloud_mail_core::testing::Fake;
 
-fn asking(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> bool {
-    nimbra.read_with(cx, |n, _| {
+fn asking(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) -> bool {
+    hitechcloudmail.read_with(cx, |n, _| {
         n.compose.as_ref().is_some_and(|c| c.template_ask.is_some())
     })
 }
 
 /// (name, subject, text) of each template kept.
 fn kept(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut gpui::VisualTestContext,
 ) -> Vec<(String, String, String)> {
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         n.settings
             .templates
             .iter()
             .map(|t| {
-                let text = nimbra_core::signature::to_text(&t.html);
+                let text = hitechcloud_mail_core::signature::to_text(&t.html);
                 (t.name.clone(), t.subject.clone(), text.trim().to_string())
             })
             .collect()
     })
 }
 
-fn body(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
-    nimbra.read_with(cx, |n, cx| {
+fn body(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) -> String {
+    hitechcloudmail.read_with(cx, |n, cx| {
         let c = n.compose.as_ref().expect("a composer");
         c.lines
             .iter()
@@ -41,8 +41,8 @@ fn body(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
     })
 }
 
-fn subject(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
-    nimbra.read_with(cx, |n, cx| {
+fn subject(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) -> String {
+    hitechcloudmail.read_with(cx, |n, cx| {
         n.compose
             .as_ref()
             .expect("a composer")
@@ -52,21 +52,24 @@ fn subject(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String 
     })
 }
 
-fn ask_name(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-    nimbra.update(cx, |n, cx| n.ask_template_name(cx));
+fn ask_name(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) {
+    hitechcloudmail.update(cx, |n, cx| n.ask_template_name(cx));
     cx.run_until_parked();
 }
 
-fn save_lunch(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
+fn save_lunch(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) {
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-    ask_name(nimbra, cx);
+    ask_name(hitechcloudmail, cx);
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
 }
 
 /// The menu's choices, as it lists them.
-fn choices(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Vec<TemplateChoice> {
-    nimbra.update(cx, |n, cx| {
+fn choices(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut gpui::VisualTestContext,
+) -> Vec<TemplateChoice> {
+    hitechcloudmail.update(cx, |n, cx| {
         let t = n.theme();
         n.template_items(&t, cx);
         n.template_choices.clone()
@@ -77,18 +80,18 @@ fn choices(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Vec<Tem
 fn a_message_is_saved_under_its_subject_with_return() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
-    save_lunch(&nimbra, cx);
-    assert!(!asking(&nimbra, cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+    save_lunch(&hitechcloudmail, cx);
+    assert!(!asking(&hitechcloudmail, cx));
     assert_eq!(
-        kept(&nimbra, cx),
+        kept(&hitechcloudmail, cx),
         vec![("Lunch".into(), "Lunch".into(), "See you at noon".into())]
     );
     assert!(
-        nimbra.read_with(cx, |n, _| n.compose.is_some()),
+        hitechcloudmail.read_with(cx, |n, _| n.compose.is_some()),
         "still writing"
     );
-    let notice = nimbra
+    let notice = hitechcloudmail
         .read_with(cx, |n, _| n.notice.clone())
         .unwrap_or_default();
     assert!(notice.contains("Lunch"), "{notice}");
@@ -98,32 +101,32 @@ fn a_message_is_saved_under_its_subject_with_return() {
 fn escape_lets_the_question_go_and_keeps_writing() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-    ask_name(&nimbra, cx);
-    assert!(asking(&nimbra, cx));
+    ask_name(&hitechcloudmail, cx);
+    assert!(asking(&hitechcloudmail, cx));
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert!(!asking(&nimbra, cx));
+    assert!(!asking(&hitechcloudmail, cx));
     assert!(
-        nimbra.read_with(cx, |n, _| n.compose.is_some()),
+        hitechcloudmail.read_with(cx, |n, _| n.compose.is_some()),
         "not closed"
     );
-    assert!(kept(&nimbra, cx).is_empty());
+    assert!(kept(&hitechcloudmail, cx).is_empty());
 }
 
 #[test]
 fn the_send_key_does_not_send_from_the_question() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-    ask_name(&nimbra, cx);
+    ask_name(&hitechcloudmail, cx);
     cx.simulate_keystrokes("ctrl-enter cmd-enter");
-    nimbra.update(cx, |n, cx| n.send_mail(cx));
+    hitechcloudmail.update(cx, |n, cx| n.send_mail(cx));
     cx.run_until_parked();
-    assert!(asking(&nimbra, cx));
-    nimbra.read_with(cx, |n, _| {
+    assert!(asking(&hitechcloudmail, cx));
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(!n.compose.as_ref().unwrap().sending, "nothing is sent");
     });
 }
@@ -132,14 +135,14 @@ fn the_send_key_does_not_send_from_the_question() {
 fn with_no_name_it_says_untitled_is_replaced() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
-    nimbra.update(cx, |n, _| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+    hitechcloudmail.update(cx, |n, _| {
         n.settings
             .save_template("", "Untitled", "", "<p>First</p>")
             .unwrap();
     });
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-    ask_name(&nimbra, cx);
+    ask_name(&hitechcloudmail, cx);
     cx.simulate_keystrokes("backspace");
     cx.run_until_parked();
     crate::app::a11y_tests::screen_reader_on(cx);
@@ -152,11 +155,11 @@ fn with_no_name_it_says_untitled_is_replaced() {
 fn a_name_typed_replaces_the_one_offered() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
     write_new(cx, "mira@example.com", "", "Hi, thanks for writing");
-    ask_name(&nimbra, cx);
+    ask_name(&hitechcloudmail, cx);
     // No subject: the first line is offered, all of it picked.
-    let offered = nimbra.read_with(cx, |n, cx| {
+    let offered = hitechcloudmail.read_with(cx, |n, cx| {
         n.compose
             .as_ref()
             .unwrap()
@@ -171,35 +174,35 @@ fn a_name_typed_replaces_the_one_offered() {
     cx.simulate_input("Thanks");
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
-    assert_eq!(kept(&nimbra, cx)[0].0, "Thanks");
+    assert_eq!(kept(&hitechcloudmail, cx)[0].0, "Thanks");
 }
 
 #[test]
 fn nothing_written_is_not_asked_for_a_name() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
     // A subject alone is no template.
     write_new(cx, "mira@example.com", "Lunch", "");
-    ask_name(&nimbra, cx);
-    assert!(!asking(&nimbra, cx));
-    assert!(kept(&nimbra, cx).is_empty());
-    assert!(nimbra.read_with(cx, |n, _| n.notice.is_some()));
+    ask_name(&hitechcloudmail, cx);
+    assert!(!asking(&hitechcloudmail, cx));
+    assert!(kept(&hitechcloudmail, cx).is_empty());
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.notice.is_some()));
 }
 
 #[test]
 fn saved_again_under_its_name_it_is_changed_not_doubled() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
-    save_lunch(&nimbra, cx);
-    nimbra.update(cx, |n, cx| n.replace_plain_lines("See you at one", cx));
-    ask_name(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+    save_lunch(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.replace_plain_lines("See you at one", cx));
+    ask_name(&hitechcloudmail, cx);
     cx.simulate_input("lunch");
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
     assert_eq!(
-        kept(&nimbra, cx),
+        kept(&hitechcloudmail, cx),
         vec![("lunch".into(), "Lunch".into(), "See you at one".into())],
         "the one named so, under the name typed"
     );
@@ -209,27 +212,29 @@ fn saved_again_under_its_name_it_is_changed_not_doubled() {
 fn put_into_a_new_message_it_fills_the_subject_and_is_sent() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    save_lunch(&nimbra, cx);
-    nimbra.update(cx, |n, cx| n.discard_compose(cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    save_lunch(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.discard_compose(cx));
     cx.run_until_parked();
     cx.simulate_keystrokes("c");
     cx.simulate_input("sam@example.com");
     cx.run_until_parked();
     assert_eq!(
-        choices(&nimbra, cx),
+        choices(&hitechcloudmail, cx),
         vec![
-            TemplateChoice::Insert(nimbra.read_with(cx, |n, _| n.settings.templates[0].id.clone())),
+            TemplateChoice::Insert(
+                hitechcloudmail.read_with(cx, |n, _| n.settings.templates[0].id.clone())
+            ),
             TemplateChoice::Save,
             TemplateChoice::Manage,
         ]
     );
-    nimbra.update(cx, |n, cx| n.template_chosen(0, cx));
+    hitechcloudmail.update(cx, |n, cx| n.template_chosen(0, cx));
     cx.run_until_parked();
-    assert_eq!(subject(&nimbra, cx), "Lunch");
-    assert_eq!(body(&nimbra, cx), "See you at noon");
+    assert_eq!(subject(&hitechcloudmail, cx), "Lunch");
+    assert_eq!(body(&hitechcloudmail, cx), "See you at noon");
     cx.simulate_keystrokes("secondary-enter");
-    let undo = undo_time(&nimbra, cx);
+    let undo = undo_time(&hitechcloudmail, cx);
     wait(cx, undo + Duration::from_secs(2));
     assert_eq!(
         sent(&fake),
@@ -245,35 +250,35 @@ fn put_into_a_new_message_it_fills_the_subject_and_is_sent() {
 fn put_after_what_is_written_it_keeps_the_subject_and_the_text() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
-    save_lunch(&nimbra, cx);
-    nimbra.update(cx, |n, cx| n.discard_compose(cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+    save_lunch(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.discard_compose(cx));
     cx.run_until_parked();
     write_new(cx, "sam@example.com", "Re: Friday", "Hi Sam,");
-    choices(&nimbra, cx);
-    nimbra.update(cx, |n, cx| n.template_chosen(0, cx));
+    choices(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.template_chosen(0, cx));
     cx.run_until_parked();
-    assert_eq!(subject(&nimbra, cx), "Re: Friday");
-    assert_eq!(body(&nimbra, cx), "Hi Sam,\n\nSee you at noon");
+    assert_eq!(subject(&hitechcloudmail, cx), "Re: Friday");
+    assert_eq!(body(&hitechcloudmail, cx), "Hi Sam,\n\nSee you at noon");
 }
 
 #[test]
 fn with_none_saved_the_menu_says_so_and_the_pick_does_nothing() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
     cx.simulate_keystrokes("c");
     cx.run_until_parked();
     assert_eq!(
-        choices(&nimbra, cx),
+        choices(&hitechcloudmail, cx),
         vec![
             TemplateChoice::None,
             TemplateChoice::Save,
             TemplateChoice::Manage
         ]
     );
-    nimbra.update(cx, |n, cx| n.template_chosen(0, cx));
+    hitechcloudmail.update(cx, |n, cx| n.template_chosen(0, cx));
     cx.run_until_parked();
-    assert_eq!(body(&nimbra, cx), "");
-    assert!(!asking(&nimbra, cx));
+    assert_eq!(body(&hitechcloudmail, cx), "");
+    assert!(!asking(&hitechcloudmail, cx));
 }

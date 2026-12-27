@@ -125,7 +125,7 @@ settings-diagnostics-wrap = Zalamovat řádky
 # Clear log, in the log's title, and the question it asks first.
 settings-diagnostics-clear = Vymazat protokol
 settings-diagnostics-clear-title = Vymazat protokol?
-settings-diagnostics-clear-detail = Protokol Nimbry na tomto počítači se vyprázdní a nové řádky začnou od teď. Tuto akci nelze vrátit.
+settings-diagnostics-clear-detail = Protokol HiTechCloud Mail na tomto počítači se vyprázdní a nové řádky začnou od teď. Tuto akci nelze vrátit.
 settings-diagnostics-clear-confirm = Vymazat
 settings-diagnostics-clear-failed = Protokol se nepodařilo vymazat.
 
@@ -142,19 +142,19 @@ settings-blocked-unblock = Odblokovat
 # Beside "Blocked senders" when no one is blocked (else the number).
 settings-blocked-count-none = Žádní
 
-# A notice when the system refused to make Nimbra the default mail app.
+# A notice when the system refused to make HiTechCloud Mail the default mail app.
 settings-mail-app-not-made =
     { $os ->
-        [macos] macOS nenastavil Nimbru jako výchozí poštovní aplikaci. Zkus to za chvíli znovu.
-        [windows] Windows nenastavil Nimbru jako výchozí poštovní aplikaci. Zkus to za chvíli znovu.
-       *[linux] Tvůj systém nenastavil Nimbru jako výchozí poštovní aplikaci. Zkus to za chvíli znovu.
+        [macos] macOS nenastavil HiTechCloud Mail jako výchozí poštovní aplikaci. Zkus to za chvíli znovu.
+        [windows] Windows nenastavil HiTechCloud Mail jako výchozí poštovní aplikaci. Zkus to za chvíli znovu.
+       *[linux] Tvůj systém nenastavil HiTechCloud Mail jako výchozí poštovní aplikaci. Zkus to za chvíli znovu.
     }
 
 # The dialog before removing an account.
 settings-sign-out = Odhlásit se
 # { $email } is the account's address.
 settings-sign-out-title = Odhlásit se z účtu { $email }?
-settings-sign-out-detail = Nimbra se z něj odhlásí a smaže jeho poštu a vaše poznámky k ní z { $os ->
+settings-sign-out-detail = HiTechCloud Mail se z něj odhlásí a smaže jeho poštu a vaše poznámky k ní z { $os ->
         [macos] tohoto Macu
         [windows] tohoto PC
        *[linux] tohoto počítače
@@ -181,7 +181,7 @@ settings-sign-out-scheduled =
         [many] { $n } naplánované zprávy se neodešle. Zůstane v konceptech.
        *[other] { $n } naplánovaných zpráv se neodešle. Zůstanou v konceptech.
     }
-# The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
+# The switch beside each account in Settings › Accounts: off, HiTechCloud Mail stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Vypnout účet
 settings-account-turn-on = Zapnout účet
@@ -190,7 +190,7 @@ settings-account-last-on = Aspoň jeden účet zůstane zapnutý
 
 # Settings › General
 
-settings-login = Otevírat Nimbru při přihlášení
+settings-login = Otevírat HiTechCloud Mail při přihlášení
 settings-check-every = Kontrolovat novou poštu
 # The choices of how often to check: "10 s", "1 min".
 settings-seconds = { $n } s
@@ -204,32 +204,32 @@ settings-save-ask = Pokaždé se zeptat
 settings-save-choose = Vybrat
 # { $folder } is the folder's name.
 settings-save-ask-detail = Zeptá se u každého souboru, počínaje složkou { $folder }.
-# Nimbra's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
+# HiTechCloud Mail's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
 settings-tray =
     { $os ->
-        [macos] Zobrazovat Nimbru v řádku nabídek
-       *[other] Nechávat Nimbru v oznamovací oblasti
+        [macos] Zobrazovat HiTechCloud Mail v řádku nabídek
+       *[other] Nechávat HiTechCloud Mail v oznamovací oblasti
     }
 settings-tray-detail =
     { $os ->
-        [macos] Z ikony v řádku nabídek otevřeš Nimbru, zkontroluješ poštu nebo ji ukončíš.
-       *[other] Po zavření okna Nimbra dál běží v oznamovací oblasti, kontroluje poštu a upozorní tě. Ukončit ji můžeš z nabídky její ikony.
+        [macos] Z ikony v řádku nabídek otevřeš HiTechCloud Mail, zkontroluješ poštu nebo ji ukončíš.
+       *[other] Po zavření okna HiTechCloud Mail dál běží v oznamovací oblasti, kontroluje poštu a upozorní tě. Ukončit ji můžeš z nabídky její ikony.
     }
 # Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
-settings-tray-none = Nechávat Nimbru běžet na pozadí
-settings-tray-none-detail = Po zavření okna Nimbra běží dál, kontroluje poštu a upozorní tě. Okno vrátíš, když Nimbru znovu otevřeš, a ukončíš ji v něm klávesami { -mod }Q.
+settings-tray-none = Nechávat HiTechCloud Mail běžet na pozadí
+settings-tray-none-detail = Po zavření okna HiTechCloud Mail běží dál, kontroluje poštu a upozorní tě. Okno vrátíš, když HiTechCloud Mail znovu otevřeš, a ukončíš ji v něm klávesami { -mod }Q.
 settings-auto-update = Aktualizovat automaticky
-# What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
-# Windows' on Nimbra's GitHub releases, Linux's package source).
+# What the update check does: where it looks differs (the Mac's feed is on hitechcloud.vn,
+# Windows' on HiTechCloud Mail's GitHub releases, Linux's package source).
 settings-auto-update-detail =
     { $os ->
-        [macos] Každých pár hodin hledá novou verzi na nimbra.me, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
-        [windows] Každých pár hodin hledá novou verzi ve vydáních Nimbry na GitHubu, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
-       *[linux] Každých pár hodin hledá novou verzi na nimbra.me a nabídne ji. Tvůj systém ji nainstaluje ze zdroje balíčků Nimbry a pak restartuješ. Kontrola neposílá nic kromě samotného dotazu.
+        [macos] Každých pár hodin hledá novou verzi na hitechcloud.vn, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
+        [windows] Každých pár hodin hledá novou verzi ve vydáních HiTechCloud Mail na GitHubu, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
+       *[linux] Každých pár hodin hledá novou verzi na hitechcloud.vn a nabídne ji. Tvůj systém ji nainstaluje ze zdroje balíčků HiTechCloud Mail a pak restartuješ. Kontrola neposílá nic kromě samotného dotazu.
     }
 settings-mail-app = Výchozí poštovní aplikace
 settings-mail-app-make-default = Nastavit jako výchozí
-settings-mail-app-windows = Otevře Nastavení Windows, kde vybereš Nimbru pro e-mail.
+settings-mail-app-windows = Otevře Nastavení Windows, kde vybereš HiTechCloud Mail pro e-mail.
 
 # Settings › Accounts
 
@@ -251,7 +251,7 @@ settings-account-photo-google = Zobrazit tvou fotku z Googlu
 settings-account-photo-google-detail = Jednou povol v prohlížeči základní profil, se stejným účtem.
 settings-account-photo-allow = Povolit
 settings-account-photo-letter = Písmeno místo tvé fotky?
-settings-account-photo-letter-detail = Google dává tento obrázek každé aplikaci. Tvá vlastní fotka vyžaduje zapnuté People API v projektu Google Cloud Nimbry.
+settings-account-photo-letter-detail = Google dává tento obrázek každé aplikaci. Tvá vlastní fotka vyžaduje zapnuté People API v projektu Google Cloud HiTechCloud Mail.
 settings-account-photo-check-again = Zkontrolovat znovu
 settings-account-photo-none = Google pro tento účet nemá žádnou fotku
 settings-account-photo-none-detail = Pokud fotku máš nastavenou, možná ji správce tvého Workspace aplikacím skrývá.
@@ -264,7 +264,7 @@ settings-theme-light = Světlý
 settings-theme-dark = Tmavý
 settings-colors = Barvy
 # The sets of colours' names.
-settings-colors-nimbra = Nimbra
+settings-colors-hitechcloud-mail = HiTechCloud Mail
 settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
@@ -307,7 +307,7 @@ settings-custom-hex-detail = Barva v hex, nebo jedna z těchto
 settings-custom-low-contrast = Některý text může být na svém pozadí špatně čitelný
 settings-custom-send = Odeslat
 settings-interface-size = Velikost rozhraní
-settings-interface-size-detail = Vše v oknech Nimbry ({ -alt }{ -mod }+ a { -alt }{ -mod }−)
+settings-interface-size-detail = Vše v oknech HiTechCloud Mail ({ -alt }{ -mod }+ a { -alt }{ -mod }−)
 settings-follow-text-size = Řídit se velikostí textu systému
 settings-follow-text-size-detail = Velikost rozhraní roste s velikostí textu nastavenou v systémových předvolbách zpřístupnění
 settings-text-size = Velikost textu pošty
@@ -378,24 +378,10 @@ settings-text-size-named = Velikost textu: { $size }
 settings-text-size-back-to-default = Zpět na výchozí
 
 # The app icons' names (Settings › Appearance › App Icon).
-settings-app-icon-nimbra = Automatická
-settings-app-icon-nimbra-light = Nimbra světlá
-settings-app-icon-nimbra-dark = Nimbra tmavá
-settings-app-icon-daybreak = Úsvit
-settings-app-icon-borealis = Polární záře
-settings-app-icon-ember = Žhavé uhlíky
-settings-app-icon-tide = Příliv
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Papír
-settings-app-icon-full-moon = Úplněk
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spektrum
-settings-app-icon-luxe = Luxe
-settings-app-icon-blue-moon = Modrý měsíc
-settings-app-icon-lunar-tide = Měsíční příliv
-settings-app-icon-starlight = Svit hvězd
-settings-app-icon-detail = Zobrazuje se { -dock }, i když je Nimbra zavřená.
+settings-app-icon-hitechcloud-mail = Automatická
+settings-app-icon-hitechcloud-mail-light = HiTechCloud Mail světlá
+settings-app-icon-hitechcloud-mail-dark = HiTechCloud Mail tmavá
+settings-app-icon-detail = Zobrazuje se { -dock }, i když je HiTechCloud Mail zavřená.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures
 
@@ -476,13 +462,13 @@ settings-addresses-default-detail = Nové zprávy začínají s ní, v tomto ú�
 settings-addresses-remove = Odstranit adresu
 settings-addresses-unaligned = Gmail ji odesílá ze svých serverů, takže ji někteří příjemci mohou považovat za spam. V Gmailu ji odesílej přes vlastní server SMTP, nebo přidej Gmail do záznamů SPF a DKIM její domény.
 settings-addresses-add-gmail = Přidat adresu
-settings-addresses-add-gmail-detail = Gmail nejdřív ověří, že je tvoje. Nimbra si ji převezme, až bude připravená.
+settings-addresses-add-gmail-detail = Gmail nejdřív ověří, že je tvoje. HiTechCloud Mail si ji převezme, až bude připravená.
 settings-addresses-open-gmail = Otevřít nastavení Gmailu
 settings-addresses-add = Přidat
 # Under the card of addresses.
 settings-addresses-caption-gmail = Tyto adresy pocházejí z nastavení Odesílat poštu jako v Gmailu a zůstávají s ním v souladu. Gmail z adresy odesílá, až když je tam potvrzená.
-settings-addresses-caption-jmap = Nejdřív přidej adresu jako identitu v nastavení svého poskytovatele. Nimbra si ji převezme, až bude připravená, a z ručně zadané adresy odesílá, jen pokud ji nějaká identita pokrývá.
-settings-addresses-caption-other = Nejdřív adresu nastav u svého poskytovatele pošty. Nimbra z ní odesílá přes server tohoto účtu a server, který ji nezná, může zprávu odmítnout nebo ji odeslat z tvé vlastní adresy.
+settings-addresses-caption-jmap = Nejdřív přidej adresu jako identitu v nastavení svého poskytovatele. HiTechCloud Mail si ji převezme, až bude připravená, a z ručně zadané adresy odesílá, jen pokud ji nějaká identita pokrývá.
+settings-addresses-caption-other = Nejdřív adresu nastav u svého poskytovatele pošty. HiTechCloud Mail z ní odesílá přes server tohoto účtu a server, který ji nezná, může zprávu odmítnout nebo ji odeslat z tvé vlastní adresy.
 # Why an address typed in could not be added.
 settings-addresses-not-an-address = To není e-mailová adresa.
 settings-addresses-own-address = To je vlastní adresa účtu.
@@ -507,7 +493,7 @@ settings-signature-limit = { $n ->
        *[other] Účet může mít { $n } podpisů.
     }
 settings-signature-new = Nový podpis
-settings-signature-sent-with = Odesláno z aplikace Nimbra
+settings-signature-sent-with = Odesláno z aplikace HiTechCloud Mail
 # Beside the default signature, and its badge.
 settings-signature-default = Výchozí
 settings-signature-make-default = Nastavit jako výchozí
@@ -559,7 +545,7 @@ settings-signature-picture-prompt = Vybrat
 # Why the file chosen could not be the picture.
 settings-signature-picture-unreadable = Soubor se nepodařilo přečíst.
 settings-signature-picture-too-large = Ten soubor má víc než 10 MB. Vyberte menší.
-settings-signature-picture-not-picture = Nimbra tento soubor nemůže použít. Vyberte obrázek PNG, JPEG, GIF nebo WebP.
+settings-signature-picture-not-picture = HiTechCloud Mail tento soubor nemůže použít. Vyberte obrázek PNG, JPEG, GIF nebo WebP.
 settings-signature-picture-too-detailed = Obrázek je na podpis příliš detailní. Nejlépe poslouží jednodušší logo.
 settings-signature-picture-not-saved = Obrázek se na tomto zařízení ({ -device }) nepodařilo uložit.
 
@@ -570,7 +556,7 @@ settings-signature-delete-detail = Nové zprávy ho už nemohou použít. Už od
 settings-signature-delete-confirm = Smazat
 
 # Settings › Shortcuts
-# { $preset } is a set of keys to start from, named after an app: Nimbra, Gmail, Apple
+# { $preset } is a set of keys to start from, named after an app: HiTechCloud Mail, Gmail, Apple
 # Mail or Outlook.
 
 settings-shortcuts-keys-like = Klávesy podle
@@ -616,37 +602,37 @@ settings-notify = Upozorňovat na novou poštu
 settings-mute-new-mail = Ztlumit oznámení o nové poště
 settings-mute-spaces = Ztlumit prostory
 # Under a switch the system's settings keep from working.
-settings-notifications-blocked = Pro Nimbru vypnuto v: { -notification-settings }.
+settings-notifications-blocked = Pro HiTechCloud Mail vypnuto v: { -notification-settings }.
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = Poslat test
 settings-notification-testing = Čekám na systém…
 settings-notification-failed = Oznámení se nepodařilo odeslat. Zkontrolujte nastavení systému.
 settings-guide-ask = Povolit oznámení o nové poště
-settings-guide-ask-detail = Váš { -device } se zeptá, jestli vám Nimbra smí posílat oznámení.
+settings-guide-ask-detail = Váš { -device } se zeptá, jestli vám HiTechCloud Mail smí posílat oznámení.
 settings-guide-allow = Požádat o povolení
 settings-guide-prompt = Čekám na povolení
 settings-guide-prompt-detail = V žádosti systému { -os } zvolte „Povolit“.
 settings-guide-checking = Kontroluji nastavení oznámení…
-settings-guide-bundle = Pro nastavení oznámení otevřete Nimbra.app.
+settings-guide-bundle = Pro nastavení oznámení otevřete HiTechCloudMail.app.
 settings-guide-unavailable = K nastavení oznámení nelze získat přístup
-settings-guide-manual = Otevřete Nastavení systému › Oznámení › Nimbra a pak se sem vraťte.
-settings-guide-blocked = Oznámení jsou pro Nimbru na tomto zařízení ({ -device }) vypnutá
+settings-guide-manual = Otevřete Nastavení systému › Oznámení › HiTechCloud Mail a pak se sem vraťte.
+settings-guide-blocked = Oznámení jsou pro HiTechCloud Mail na tomto zařízení ({ -device }) vypnutá
 settings-guide-still-blocked = Oznámení jsou v Nastavení systému stále vypnutá
 settings-guide-still-quiet = Bannery jsou v Nastavení systému stále vypnuté
-settings-guide-allow-detail = V Nastavení systému › Oznámení › Nimbra zapněte „Povolit oznámení“. Pro test se sem vraťte.
+settings-guide-allow-detail = V Nastavení systému › Oznámení › HiTechCloud Mail zapněte „Povolit oznámení“. Pro test se sem vraťte.
 settings-guide-quiet = Bannery jsou vypnuté
-settings-guide-banner-detail = V Nastavení systému › Oznámení › Nimbra vyberte „Bannery“ nebo „Upozornění“. Pro test se sem vraťte.
+settings-guide-banner-detail = V Nastavení systému › Oznámení › HiTechCloud Mail vyberte „Bannery“ nebo „Upozornění“. Pro test se sem vraťte.
 settings-guide-open = Otevřít Nastavení systému
 settings-guide-check = Zkontrolovat znovu
 settings-guide-ready = Oznámení jsou povolena
-settings-guide-sample = Toto je testovací oznámení od Nimbry.
+settings-guide-sample = Toto je testovací oznámení od HiTechCloud Mail.
 settings-guide-test-detail = Pošlete testovací banner bez použití vaší pošty.
 settings-guide-confirm = Viděli jste testovací banner?
 settings-guide-seen = Ano, viděl(a)
 settings-guide-not-seen = Ne
 settings-guide-done = Oznámení fungují
 settings-guide-missing = Zkontrolujte Soustředění a bannery
-settings-guide-focus = V Ovládacím centru zkontrolujte, jestli režim soustředění neztlumuje Nimbru. V Nastavení systému › Oznámení › Nimbra vyberte „Bannery“ nebo „Upozornění“. Pak to zkuste znovu.
+settings-guide-focus = V Ovládacím centru zkontrolujte, jestli režim soustředění neztlumuje HiTechCloud Mail. V Nastavení systému › Oznámení › HiTechCloud Mail vyberte „Bannery“ nebo „Upozornění“. Pak to zkuste znovu.
 settings-notify-about = Upozorňovat na
 settings-notify-inbox = Doručená pošta
 settings-notify-all-folders = Všechny složky
@@ -656,10 +642,10 @@ settings-sound-hear = Poslechnout
 settings-notification-pictures = Zobrazovat obrázky odesílatelů
 settings-notification-buttons = Tlačítka oznámení
 settings-badge = Odznak na ikoně aplikace
-# macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
+# macOS: the unread count beside HiTechCloud Mail's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = Zobrazovat počet nepřečtených v řádku nabídek
-settings-menu-bar-count-off = Pro použití zapni Zobrazovat Nimbru v řádku nabídek v části Obecné.
+settings-menu-bar-count-off = Pro použití zapni Zobrazovat HiTechCloud Mail v řádku nabídek v části Obecné.
 settings-badge-counts = Počty v odznaku
 settings-badge-spaces = Prostory v odznaku
 
@@ -705,7 +691,7 @@ settings-clear = Vymazat poštu uloženou { $os ->
        *[linux] na tomto počítači
     }
 settings-clear-detail = Tvá pošta zůstane na serveru a podle potřeby se stáhne znovu.
-settings-clear-detail-contacts = Tvá pošta zůstane na serveru a podle potřeby se stáhne znovu. Smaže se i to, co si Nimbra uložila z Kontaktů Apple, a Kontakty Apple se vypnou.
+settings-clear-detail-contacts = Tvá pošta zůstane na serveru a podle potřeby se stáhne znovu. Smaže se i to, co si HiTechCloud Mail uložila z Kontaktů Apple, a Kontakty Apple se vypnou.
 settings-clear-button = Vymazat
 # Privacy's Clear: every account's mail.
 settings-clear-all-button = Vymazat vše
@@ -734,14 +720,14 @@ settings-messages =
        *[other] { $count } zpráv
     }
 # The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
-settings-storage-nimbra = Nimbra · { $size }
+settings-storage-hitechcloud-mail = HiTechCloud Mail · { $size }
 settings-storage-this-account = Tento účet · { $size }
 settings-storage-other-accounts = Ostatní účty · { $size }
 settings-storage-other-apps = Ostatní aplikace · { $size }
 settings-storage-free = Volné · { $free } z { $total }
 settings-usage-counts = Anonymní počty použití
-settings-usage-counts-detail = Každé spuštění odešle jeden záznam s verzí aplikace a systému { -os }: žádné ID, žádnou adresu, nic o tvé poště. Díky tomu víme, kolik lidí Nimbru používá.
-# What Nimbra does to keep mail private, under the settings.
+settings-usage-counts-detail = Každé spuštění odešle jeden záznam s verzí aplikace a systému { -os }: žádné ID, žádnou adresu, nic o tvé poště. Díky tomu víme, kolik lidí HiTechCloud Mail používá.
+# What HiTechCloud Mail does to keep mail private, under the settings.
 settings-fact-encrypted = Šifrováno na disku
 settings-fact-encrypted-detail =
     { $os ->
@@ -757,7 +743,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = Hesla a přihlášení se nikdy nezapisují do souboru.
 settings-fact-scopes = Jen to, co potřebuje
-settings-fact-scopes-detail = Nimbra žádá o čtení, organizaci a odesílání. O trvalé mazání požádá jednou.
+settings-fact-scopes-detail = HiTechCloud Mail žádá o čtení, organizaci a odesílání. O trvalé mazání požádá jednou.
 settings-fact-safe = Pošta se zobrazuje bezpečně
 settings-fact-safe-detail = Skripty se nikdy nespouštějí a odkazy se otevírají v prohlížeči. O vzdálených obrázcích, které mohou odesílatelům prozradit, že byla jejich pošta otevřena, rozhoduješ v Nastavení › Čtení.
 settings-shortcuts-how = Klikni na zkratku a změň ji. Esc ruší.
@@ -794,7 +780,7 @@ settings-shortcuts-fixed = { $key } je { $name } a nelze ji změnit.
 
 # Settings › About
 
-# { $version } is Nimbra's version ("1.2.0").
+# { $version } is HiTechCloud Mail's version ("1.2.0").
 settings-about-version = Verze { $version }
 # { $status } is what the last check for a new version found.
 settings-about-version-status = Verze { $version } · { $status }
@@ -805,7 +791,7 @@ settings-about-check = Vyhledat aktualizace
 settings-about-checking = Ověřování…
 settings-about-website = Navštívit web
 # Opens the newsletter question again.
-settings-about-news = Odebírat novinky Nimbry
+settings-about-news = Odebírat novinky HiTechCloud Mail
 settings-about-privacy = Soukromí
 settings-about-terms = Podmínky
 
@@ -865,7 +851,7 @@ settings-mailbox-use-spam = Použít jako Spam
 settings-account-sign-in = Přihlášení
 settings-account-change-servers = Změnit servery
 # { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
-settings-account-servers-detail = Příchozí { $incoming }, odchozí { $outgoing }. Změň je nebo heslo: Nimbra je před uložením ověří.
+settings-account-servers-detail = Příchozí { $incoming }, odchozí { $outgoing }. Změň je nebo heslo: HiTechCloud Mail je před uložením ověří.
 settings-account-token-detail = Přihlašuje se tokenem API z Fastmailu. Vytvoř nový, pokud starý přestal fungovat.
 settings-account-password-detail = Přihlašuje se svým heslem nebo klíčem API.
 settings-account-sign-in-microsoft = Přihlašuje se přes Microsoft v prohlížeči.
@@ -875,7 +861,7 @@ settings-account-sign-in-google = Přihlašuje se přes Google v prohlížeči.
 settings-account-shared = Sdílené schránky
 settings-account-shared-detail = Schránky, ke kterým máš v Microsoft 365 úplný přístup, třeba support@. Zobrazují se v postranním panelu pod Sdílené.
 settings-account-shared-add = Přidat
-# On the Add button while Nimbra checks with Microsoft that the mailbox can be opened.
+# On the Add button while HiTechCloud Mail checks with Microsoft that the mailbox can be opened.
 settings-account-shared-checking = Ověřování…
 settings-account-shared-remove = Odstranit sdílenou schránku
 # The group title above the account's mail on this device.
@@ -892,13 +878,13 @@ settings-account-clear = Vymazat poštu tohoto účtu
 # { $size } is how much it frees, such as "1.2 GB".
 settings-account-clear-detail = Uvolní asi { $size }. Pošta zůstane na serveru a podle potřeby se stáhne znovu. Účet zůstane přihlášený.
 
-## Assistants: apps like Claude or Cursor that use Nimbra through MCP.
+## Assistants: apps like Claude or Cursor that use HiTechCloud Mail through MCP.
 
 settings-assistants-loading = Načítání…
-settings-assistants-on = Povolit asistentům používat Nimbru
+settings-assistants-on = Povolit asistentům používat HiTechCloud Mail
 settings-assistants-on-detail = Claude, Cursor a další aplikace, které umí MCP, mají přístup k účtům, které níže povolíš. Nic se nesdílí, dokud účtu nezvolíš úroveň.
 settings-assistants-accounts = Účty
-settings-assistants-live = Právě používají Nimbru
+settings-assistants-live = Právě používají HiTechCloud Mail
 settings-assistants-off = Vypnuto
 settings-assistants-read = Čtení
 settings-assistants-triage = Třídění
@@ -908,7 +894,7 @@ settings-assistants-off-detail = Asistenti tento účet nevidí.
 settings-assistants-read-detail = Asistenti mohou vyhledávat a číst jeho poštu a přílohy.
 settings-assistants-triage-detail = Navíc archivovat, přesouvat do koše, označovat hvězdičkou či štítkem a označovat poštu jako přečtenou či nepřečtenou.
 settings-assistants-drafts-detail = Navíc psát koncepty. Ty se jen uloží do Konceptů.
-settings-assistants-send-detail = Navíc žádat o odeslání konceptu. Nimbra ti každou zprávu ukáže a odešle ji jen po tvém „ano“.
+settings-assistants-send-detail = Navíc žádat o odeslání konceptu. HiTechCloud Mail ti každou zprávu ukáže a odešle ji jen po tvém „ano“.
 # Settings › Assistants MCP: which files on this computer assistants may attach to their drafts.
 settings-assistants-files = { $os ->
         [macos] Soubory na tomto Macu
@@ -928,15 +914,15 @@ settings-assistants-files-any-warning = Asistent může ke konceptu přiložit j
 # The button of the system's folder picker.
 settings-assistants-files-choose = Povolit
 settings-assistants-connect-title = Připojit asistenta
-settings-assistants-claude-code = Spusť tohle jednou v terminálu a přidáš Nimbru do Claude Code.
+settings-assistants-claude-code = Spusť tohle jednou v terminálu a přidáš HiTechCloud Mail do Claude Code.
 settings-assistants-copy = Kopírovat
 settings-assistants-copied = Zkopírováno. Vlož to tam, kde o to asistent žádá.
 settings-assistants-connect = Připojit
 settings-assistants-disconnect = Odpojit
 settings-assistants-connected = Aplikace { $name } je připojená k Nimbře.
-settings-assistants-not-connected = Přidá Nimbru do nastavení aplikace { $name }.
+settings-assistants-not-connected = Přidá HiTechCloud Mail do nastavení aplikace { $name }.
 settings-assistants-not-installed = Aplikace { $name } zatím na tomto počítači není nastavená.
-settings-assistants-restart-app = Připojeno. Restartuj aplikaci, aby se v ní Nimbra objevila.
+settings-assistants-restart-app = Připojeno. Restartuj aplikaci, aby se v ní HiTechCloud Mail objevila.
 settings-assistants-removed = Odpojeno.
 settings-assistants-status-connected = Připojeno
 settings-assistants-status-ready = Nepřipojeno
@@ -974,7 +960,7 @@ settings-assistants-was-refused = Odmítnuto
 settings-assistants-failed = Selhalo
 settings-assistants-facts = Soukromí a bezpečnost
 settings-assistants-fact-provider-title = Tvá pošta jde k poskytovateli asistenta
-settings-assistants-fact-provider = S poštou, kterou asistent čte, se zachází podle podmínek daného poskytovatele. Nimbra tvou poštu nikdy nepoužívá k trénování.
+settings-assistants-fact-provider = S poštou, kterou asistent čte, se zachází podle podmínek daného poskytovatele. HiTechCloud Mail tvou poštu nikdy nepoužívá k trénování.
 settings-assistants-fact-send-title = Každou zprávu schvaluješ ty
 settings-assistants-fact-send = Bez tvého „ano“ v Nimbře se nic neodešle a ještě pár sekund potom to můžeš vrátit zpět.
 settings-assistants-fact-never-title = Něco zůstává mimo dosah
@@ -993,7 +979,7 @@ settings-smime-import-prompt = Importovat
 settings-smime-import-button = Importovat
 settings-smime-cancel = Zrušit
 settings-smime-password = Heslo k souboru { $file }
-settings-smime-password-detail = Heslo, se kterým byl soubor exportován. Nimbra uchovává certifikát { $os ->
+settings-smime-password-detail = Heslo, se kterým byl soubor exportován. HiTechCloud Mail uchovává certifikát { $os ->
         [macos] v Klíčence
         [windows] ve Správci pověření Windows
        *[linux] v přihlašovací klíčence
@@ -1010,7 +996,7 @@ settings-smime-remove-detail = Pošta pro něj zašifrovaná se na { $os ->
 settings-smime-sign = Podepisovat nové zprávy
 settings-smime-sign-detail = Příjemci uvidí, že zpráva je od tebe a nezměnila se.
 settings-smime-encrypt = Šifrovat nové zprávy
-settings-smime-encrypt-detail = Číst je mohou jen příjemci s certifikátem. Nimbra má certifikát příjemce, jakmile ti pošle podepsanou poštu.
+settings-smime-encrypt-detail = Číst je mohou jen příjemci s certifikátem. HiTechCloud Mail má certifikát příjemce, jakmile ti pošle podepsanou poštu.
 settings-smime-unreadable = Ten soubor nešel přečíst.
 settings-smime-wrong-password = Tímto heslem soubor nejde otevřít.
 settings-smime-no-key = Soubor obsahuje certifikát, ale ne soukromý klíč. Exportuj ho znovu i s klíčem.
@@ -1032,7 +1018,7 @@ settings-openpgp-import-prompt = Importovat
 settings-openpgp-import-button = Importovat
 settings-openpgp-cancel = Zrušit
 settings-openpgp-passphrase = Heslo k souboru { $file }
-settings-openpgp-passphrase-detail = Tento klíč je chráněný heslem. Nimbra se na něj zeptá jednou a uchovává klíč { $os ->
+settings-openpgp-passphrase-detail = Tento klíč je chráněný heslem. HiTechCloud Mail se na něj zeptá jednou a uchovává klíč { $os ->
         [macos] v Klíčence
         [windows] ve Správci pověření Windows
        *[linux] v přihlašovací klíčence
@@ -1065,7 +1051,7 @@ settings-openpgp-scheme-detail = Tento účet má certifikát S/MIME i klíč Op
 settings-openpgp-sign = Podepisovat nové zprávy přes OpenPGP
 settings-openpgp-sign-detail = Příjemci uvidí, že zpráva je od tebe a nezměnila se.
 settings-openpgp-encrypt = Šifrovat nové zprávy přes OpenPGP
-settings-openpgp-encrypt-detail = Číst je mohou jen příjemci, jejichž klíč OpenPGP Nimbra má.
+settings-openpgp-encrypt-detail = Číst je mohou jen příjemci, jejichž klíč OpenPGP HiTechCloud Mail má.
 settings-openpgp-unreadable = Ten soubor není klíč OpenPGP.
 settings-openpgp-wrong-passphrase = Tímto heslem klíč nejde odemknout.
 settings-openpgp-no-secret = To je veřejný klíč. Importuj tajný klíč, pak půjde podepisovat a číst šifrovanou poštu.
@@ -1078,10 +1064,10 @@ settings-openpgp-keychain = Klíč se nepodařilo uložit { $os ->
     }.
 settings-openpgp-not-created = Klíč se nepodařilo vytvořit: { $error }
 settings-openpgp-people = Klíče OpenPGP ostatních
-settings-openpgp-people-detail = Klíče, kterými Nimbra šifruje poštu pro ostatní a ověřuje jejich podpisy.
+settings-openpgp-people-detail = Klíče, kterými HiTechCloud Mail šifruje poštu pro ostatní a ověřuje jejich podpisy.
 settings-openpgp-people-import-title = Importovat veřejný klíč
 settings-openpgp-people-empty = Zatím žádné klíče
-settings-openpgp-people-empty-detail = Nimbra klíč přidá, když ho importuješ, najdeš při psaní nebo přidáš ze zprávy.
+settings-openpgp-people-empty-detail = HiTechCloud Mail klíč přidá, když ho importuješ, najdeš při psaní nebo přidáš ze zprávy.
 settings-openpgp-people-added =
     { $count ->
         [one] Přidán { $count } klíč.
@@ -1103,7 +1089,7 @@ settings-openpgp-verify-ask = Porovnej tento otisk s { $address }
 settings-openpgp-verify-detail = Popros majitele, ať ti přečte svůj, osobně nebo při hovoru. Jako ověřený ho označ, jen pokud se shoduje každá skupina.
 settings-openpgp-mark-verified = Označit jako ověřený
 settings-openpgp-remove-key-ask = Odebrat klíč pro { $address }?
-settings-openpgp-remove-key-detail = Poštu pro { $address } nepůjde šifrovat, dokud Nimbra nebude mít pro tuto adresu znovu klíč.
+settings-openpgp-remove-key-detail = Poštu pro { $address } nepůjde šifrovat, dokud HiTechCloud Mail nebude mít pro tuto adresu znovu klíč.
 settings-notes = Poznámky
 settings-row-notes = Zobrazovat poznámky v seznamu
 settings-row-notes-detail = Pod každým e-mailem v seznamu ukazuje jeho poznámku.
@@ -1114,7 +1100,7 @@ settings-note-color-detail = Pro poznámky v seznamu i v otevřených e-mailech.
 settings-filters-what = Třídit novou poštu hned po doručení.
 settings-filters-none = Žádné filtry
 settings-filters-how = Filtr vytvoříte volbou Filtrovat podobné zprávy v nabídce ⋯ u zprávy nebo volbou Nový filtr.
-settings-filters-when = Filtry třídí novou poštu automaticky. Pošta doručená, když je Nimbra zavřená, se roztřídí při příštím spuštění Nimbry. Filtry jsou uložené v tomto počítači.
+settings-filters-when = Filtry třídí novou poštu automaticky. Pošta doručená, když je HiTechCloud Mail zavřená, se roztřídí při příštím spuštění HiTechCloud Mail. Filtry jsou uložené v tomto počítači.
 settings-filter-new = Nový filtr
 settings-filter-edit = Upravit filtr
 settings-filter-edit-button = Upravit

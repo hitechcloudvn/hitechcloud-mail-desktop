@@ -1,14 +1,14 @@
-//! Settings › Filters: each account's filters (`nimbra_core::filters`), and the page that
+//! Settings › Filters: each account's filters (`hitechcloud_mail_core::filters`), and the page that
 //! makes or edits one. A filter is kept as a search; the page shows it as Gmail's form
 //! does (From, To, Subject, Has the words, Doesn't have, Has an attachment) and writes the
 //! search back from it. Words the form has no field for stay in Has the words.
 //!
-//! An account that keeps mail in folders (`Nimbra::has_folders`) moves matching mail to
+//! An account that keeps mail in folders (`HiTechCloud Mail::has_folders`) moves matching mail to
 //! one folder; elsewhere a filter adds a label and may skip the inbox, as on Gmail.
 
 use super::*;
-use nimbra_core::filters::Filter;
-use nimbra_core::query::{Query, What};
+use hitechcloud_mail_core::filters::Filter;
+use hitechcloud_mail_core::query::{Query, What};
 
 /// One account's filters, as read from its store.
 pub(super) struct AccountFilters {
@@ -318,7 +318,7 @@ impl SettingsWindow {
                     stores
                         .into_iter()
                         .filter_map(|(id, store)| {
-                            let list = nimbra_core::filters::list(&*store?);
+                            let list = hitechcloud_mail_core::filters::list(&*store?);
                             Some(AccountFilters { id, list })
                         })
                         .collect::<Vec<_>>()
@@ -472,7 +472,7 @@ impl SettingsWindow {
         };
         edit.saving = true;
         let account = edit.account.clone();
-        let long = search.len() > nimbra_core::query::MAX_LEN;
+        let long = search.len() > hitechcloud_mail_core::query::MAX_LEN;
         let client = n.client_for(Some(&edit.account));
         let filter = Filter {
             id: edit.id.clone().unwrap_or_default(),
@@ -498,7 +498,7 @@ impl SettingsWindow {
                     let store = store.clone();
                     async move {
                         let _working = working;
-                        nimbra_core::filters::save(&store, filter)
+                        hitechcloud_mail_core::filters::save(&store, filter)
                     }
                 })
                 .await;
@@ -535,7 +535,8 @@ impl SettingsWindow {
                     let _applying = applying;
                     let client = client?;
                     let ids = matching(&*client, &filter.query, APPLY_AT_MOST)?;
-                    let done = nimbra_core::filters::apply_to(&*client, &store, &filter, &ids);
+                    let done =
+                        hitechcloud_mail_core::filters::apply_to(&*client, &store, &filter, &ids);
                     (done > 0 || ids.is_empty()).then(|| done.min(conversations(&ids)))
                 })
                 .await;
@@ -610,8 +611,8 @@ impl SettingsWindow {
         cx.notify();
         cx.background_spawn(async move {
             let _working = working;
-            if nimbra_core::filters::delete(&store, &id).is_err() {
-                eprintln!("nimbra: could not delete a filter");
+            if hitechcloud_mail_core::filters::delete(&store, &id).is_err() {
+                eprintln!("hitechcloud-mail: could not delete a filter");
             }
         })
         .detach();
@@ -1302,7 +1303,7 @@ mod tests {
 
     #[test]
     fn existing_mail_is_only_the_messages_that_match_and_none_of_ones_own() {
-        use nimbra_core::testing::Fake;
+        use hitechcloud_mail_core::testing::Fake;
         let fake = Fake::new("me@example.com");
         fake.add_message("t", "boss", &["INBOX"], 1);
         fake.add_message("t", "bot", &["INBOX"], 2);
@@ -1322,7 +1323,7 @@ mod tests {
         let store = crate::store::Store::temp();
         let one = [mail::message_row_id("t", "bot")];
         assert_eq!(
-            nimbra_core::filters::apply_to(&*client, &store, &filter, &one),
+            hitechcloud_mail_core::filters::apply_to(&*client, &store, &filter, &one),
             1
         );
         let kept = |message: &str| {

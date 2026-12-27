@@ -1,13 +1,13 @@
-//! A draft is in one composer at most, and in none once it is sent (`Nimbra::edit_draft`),
+//! A draft is in one composer at most, and in none once it is sent (`HiTechCloud Mail::edit_draft`),
 //! whichever row or window it is opened from again. In GPUI's test app with a server in
 //! memory, as `app_tests`.
 
 use super::app_tests::{launched_with, sent, signed_in, undo_time, wait, window};
 use super::*;
-use nimbra_core::testing::Fake;
+use hitechcloud_mail_core::testing::Fake;
 use std::sync::atomic::Ordering::SeqCst;
 
-/// A server with a draft to Mira, "d1" in conversation t1, and Nimbra open on Drafts.
+/// A server with a draft to Mira, "d1" in conversation t1, and HiTechCloud Mail open on Drafts.
 fn a_draft() -> Arc<Fake> {
     let fake = Fake::new("me@example.com");
     let at = super::composer::now_ms() - 60_000;
@@ -35,10 +35,10 @@ fn put_draft(fake: &Fake, id: &str, body: &str) {
 }
 
 /// Edit draft on t1's row in Drafts, once the server answered.
-fn edit_in_drafts(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+fn edit_in_drafts(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) {
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         let row = n.row_of("t1", &n.account_id.clone()).expect("in Drafts");
         // The main window's, whichever has the keyboard.
         n.on_desk(None, cx, |n, cx| n.open_draft(row, false, cx));
@@ -47,34 +47,37 @@ fn edit_in_drafts(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
 }
 
 /// The serial of the composer on screen.
-fn open(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<u64> {
-    nimbra.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.serial))
+fn open(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut gpui::VisualTestContext,
+) -> Option<u64> {
+    hitechcloudmail.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.serial))
 }
 
-fn composers(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> usize {
-    nimbra.read_with(cx, |n, _| n.composers().count())
+fn composers(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) -> usize {
+    hitechcloudmail.read_with(cx, |n, _| n.composers().count())
 }
 
 #[test]
 fn a_draft_sent_and_still_in_drafts_is_not_opened_to_be_sent_again() {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, cx);
-    assert!(open(&nimbra, cx).is_some());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&hitechcloudmail, cx);
+    assert!(open(&hitechcloudmail, cx).is_some());
     cx.simulate_keystrokes("secondary-enter");
     cx.run_until_parked();
-    assert_eq!(open(&nimbra, cx), None, "waiting out Undo");
-    edit_in_drafts(&nimbra, cx);
-    assert_eq!(open(&nimbra, cx), None);
-    let said = nimbra.read_with(cx, |n, _| n.notice.clone());
+    assert_eq!(open(&hitechcloudmail, cx), None, "waiting out Undo");
+    edit_in_drafts(&hitechcloudmail, cx);
+    assert_eq!(open(&hitechcloudmail, cx), None);
+    let said = hitechcloudmail.read_with(cx, |n, _| n.notice.clone());
     assert_eq!(said, Some(t!("scheduling-being-sent")));
     // Taken back, it opens again.
-    nimbra.update(cx, |n, cx| n.undo(cx));
+    hitechcloudmail.update(cx, |n, cx| n.undo(cx));
     cx.run_until_parked();
-    assert!(open(&nimbra, cx).is_some());
+    assert!(open(&hitechcloudmail, cx).is_some());
     cx.simulate_keystrokes("secondary-enter");
-    let undo = undo_time(&nimbra, cx);
+    let undo = undo_time(&hitechcloudmail, cx);
     wait(cx, undo);
     assert_eq!(sent(&fake).len(), 1);
 }
@@ -83,87 +86,87 @@ fn a_draft_sent_and_still_in_drafts_is_not_opened_to_be_sent_again() {
 fn a_message_that_waits_for_the_connection_is_not_opened_from_drafts() {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&hitechcloudmail, cx);
     fake.offline.store(true, SeqCst);
     cx.simulate_keystrokes("secondary-enter");
-    let undo = undo_time(&nimbra, cx);
+    let undo = undo_time(&hitechcloudmail, cx);
     wait(cx, undo);
-    let parked = nimbra.read_with(cx, |n, _| n.parked.len());
+    let parked = hitechcloudmail.read_with(cx, |n, _| n.parked.len());
     assert_eq!((sent(&fake).len(), parked), (0, 0), "only its queue has it");
-    let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
+    let account = hitechcloudmail.read_with(cx, |n, _| n.account_id.clone());
     let holder = |id: &str, account: &str, cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.draft_holder(account, id))
+        hitechcloudmail.read_with(cx, |n, _| n.draft_holder(account, id))
     };
     let sending = Some(super::composer::DraftHolder::Sending);
     assert_eq!(holder("d1", &account, cx), sending);
     assert_eq!(holder("d1", "another", cx), None, "another account's");
     fake.offline.store(false, SeqCst);
-    edit_in_drafts(&nimbra, cx);
-    assert_eq!(open(&nimbra, cx), None);
+    edit_in_drafts(&hitechcloudmail, cx);
+    assert_eq!(open(&hitechcloudmail, cx), None);
 }
 
 #[test]
 fn a_draft_open_in_its_own_window_is_not_opened_beside_it_under_its_next_id() {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, cx);
-    let serial = open(&nimbra, cx).expect("open");
-    nimbra.update(cx, |n, cx| n.detach_compose(cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&hitechcloudmail, cx);
+    let serial = open(&hitechcloudmail, cx).expect("open");
+    hitechcloudmail.update(cx, |n, cx| n.detach_compose(cx));
     cx.run_until_parked();
-    assert_eq!(composers(&nimbra, cx), 1);
+    assert_eq!(composers(&hitechcloudmail, cx), 1);
     // Its row in Drafts is another since: a conversation of its own, as IMAP lists it.
-    nimbra.update(cx, |n, _| {
+    hitechcloudmail.update(cx, |n, _| {
         let composer = n.composer_mut(serial).expect("detached");
         composer.listed_as = Some("before".into());
     });
-    edit_in_drafts(&nimbra, cx);
-    assert_eq!(composers(&nimbra, cx), 1, "the same draft");
+    edit_in_drafts(&hitechcloudmail, cx);
+    assert_eq!(composers(&hitechcloudmail, cx), 1, "the same draft");
     // Fetched before its last save, which gave it another id.
-    nimbra.update(cx, |n, _| {
+    hitechcloudmail.update(cx, |n, _| {
         let composer = n.composer_mut(serial).expect("detached");
         composer.past_drafts = composer.draft_id.replace("d2".into()).into_iter().collect();
     });
-    edit_in_drafts(&nimbra, cx);
-    assert_eq!(composers(&nimbra, cx), 1, "as it was before");
+    edit_in_drafts(&hitechcloudmail, cx);
+    assert_eq!(composers(&hitechcloudmail, cx), 1, "as it was before");
 }
 
 #[test]
 fn undo_brings_back_no_second_composer_for_a_draft_opened_again_since() {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
-    edit_in_drafts(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+    edit_in_drafts(&hitechcloudmail, cx);
     cx.simulate_input("A change ");
     wait(cx, Duration::from_secs(3));
     // A new message takes its place, which Undo can take back, and is closed.
-    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::New, cx));
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::New, cx));
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.replaced.is_some()));
-    nimbra.update(cx, |n, cx| n.close_compose(cx));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.replaced.is_some()));
+    hitechcloudmail.update(cx, |n, cx| n.close_compose(cx));
     cx.run_until_parked();
-    edit_in_drafts(&nimbra, cx);
-    nimbra.update(cx, |n, cx| n.detach_compose(cx));
+    edit_in_drafts(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.detach_compose(cx));
     cx.run_until_parked();
-    assert_eq!(composers(&nimbra, cx), 1);
-    nimbra.update(cx, |n, cx| n.on_desk(None, cx, |n, cx| n.undo(cx)));
+    assert_eq!(composers(&hitechcloudmail, cx), 1);
+    hitechcloudmail.update(cx, |n, cx| n.on_desk(None, cx, |n, cx| n.undo(cx)));
     cx.run_until_parked();
-    assert_eq!(composers(&nimbra, cx), 1);
+    assert_eq!(composers(&hitechcloudmail, cx), 1);
 }
 
 #[test]
 fn another_draft_opens_while_one_is_sent() {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&hitechcloudmail, cx);
     cx.simulate_keystrokes("secondary-enter");
     cx.run_until_parked();
     fake.draft_threads.lock().unwrap().remove("d1");
     put_draft(&fake, "d9", "And the other one");
-    edit_in_drafts(&nimbra, cx);
-    let id = nimbra.read_with(cx, |n, _| {
+    edit_in_drafts(&hitechcloudmail, cx);
+    let id = hitechcloudmail.read_with(cx, |n, _| {
         n.compose.as_ref().and_then(|c| c.draft_id.clone())
     });
     assert_eq!(id.as_deref(), Some("d9"));
@@ -172,20 +175,20 @@ fn another_draft_opens_while_one_is_sent() {
 /// t1 open: Mira's message, then the reply to it still in Drafts. `mailbox`: listed there.
 fn a_reply_in_drafts_open(
     mailbox: View,
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut gpui::VisualTestContext,
 ) {
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.original = false;
         n.select_mailbox(mailbox, cx)
     });
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         let account = n.account_id.clone();
         assert!(n.open_listed(&account, "t1", cx), "t1 is listed");
     });
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         let row = n.selected;
         assert!(n.mails[row].header.draft, "the draft is the latest");
         assert_eq!(n.mails[row].earlier.len(), 1);
@@ -214,12 +217,12 @@ fn a_reply_in_drafts() -> Arc<Fake> {
 fn only_a_click_on_the_draft_s_own_text_opens_the_editor() {
     for mailbox in [View::Drafts, View::Inbox] {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, a_reply_in_drafts());
-        a_reply_in_drafts_open(mailbox, &nimbra, cx);
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, a_reply_in_drafts());
+        a_reply_in_drafts_open(mailbox, &hitechcloudmail, cx);
         click(cx, "message-body-1");
-        assert_eq!(open(&nimbra, cx), None, "another message's");
+        assert_eq!(open(&hitechcloudmail, cx), None, "another message's");
         click(cx, "message-body-0");
-        assert!(open(&nimbra, cx).is_some(), "the draft's");
+        assert!(open(&hitechcloudmail, cx).is_some(), "the draft's");
     }
 }
 
@@ -228,20 +231,21 @@ fn a_draft_s_own_menu_edits_it_and_no_other_message_s_does() {
     use super::menus::MessageAction;
     for mailbox in [View::Drafts, View::Inbox] {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, a_reply_in_drafts());
-        a_reply_in_drafts_open(mailbox, &nimbra, cx);
-        let first = |n: &Nimbra, at| n.message_menu(at).first().map(|(action, ..)| *action);
-        nimbra.read_with(cx, |n, _| {
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, a_reply_in_drafts());
+        a_reply_in_drafts_open(mailbox, &hitechcloudmail, cx);
+        let first =
+            |n: &HiTechCloudMail, at| n.message_menu(at).first().map(|(action, ..)| *action);
+        hitechcloudmail.read_with(cx, |n, _| {
             assert!(first(n, 0) == Some(MessageAction::EditDraft));
             assert!(first(n, 1) != Some(MessageAction::EditDraft));
         });
         cx.update(|window, cx| {
-            nimbra.update(cx, |n, cx| n.toggle_menu(Menu::Message(0), window, cx))
+            hitechcloudmail.update(cx, |n, cx| n.toggle_menu(Menu::Message(0), window, cx))
         });
         cx.run_until_parked();
-        nimbra.update(cx, |n, cx| n.menu_choice(Menu::Message(0), 0, cx));
+        hitechcloudmail.update(cx, |n, cx| n.menu_choice(Menu::Message(0), 0, cx));
         wait(cx, Duration::from_secs(1));
-        assert!(open(&nimbra, cx).is_some());
+        assert!(open(&hitechcloudmail, cx).is_some());
     }
 }
 
@@ -252,9 +256,9 @@ fn discarded_from_its_conversation(undo: bool) {
     use super::menus::MessageAction;
     let fake = a_reply_in_drafts();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    a_reply_in_drafts_open(View::Inbox, &nimbra, cx);
-    nimbra.read_with(cx, |n, _| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    a_reply_in_drafts_open(View::Inbox, &hitechcloudmail, cx);
+    hitechcloudmail.read_with(cx, |n, _| {
         let actions: Vec<_> = n.message_menu(0).into_iter().map(|(a, ..)| a).collect();
         assert!(actions.last() == Some(&MessageAction::DiscardDraft));
         assert!(!actions.contains(&MessageAction::Delete));
@@ -264,11 +268,11 @@ fn discarded_from_its_conversation(undo: bool) {
         assert!(mira.contains(&MessageAction::Delete));
         assert!(!mira.contains(&MessageAction::DiscardDraft));
     });
-    let drafts = |n: &Nimbra| n.counts.get("DRAFT").map(|c| c.1);
-    let before = nimbra.read_with(cx, |n, _| drafts(n).unwrap_or(0));
-    nimbra.update(cx, |n, cx| n.discard_message(0, cx));
+    let drafts = |n: &HiTechCloudMail| n.counts.get("DRAFT").map(|c| c.1);
+    let before = hitechcloudmail.read_with(cx, |n, _| drafts(n).unwrap_or(0));
+    hitechcloudmail.update(cx, |n, cx| n.discard_message(0, cx));
     cx.run_until_parked();
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         assert_eq!(drafts(n), Some(before - 1), "off Drafts' count at once");
         let row = n.row_of("t1", &n.account_id).expect("still listed");
         assert_eq!(n.selected, row, "still open");
@@ -276,9 +280,9 @@ fn discarded_from_its_conversation(undo: bool) {
         assert!(n.mails[row].earlier.is_empty() && n.mails[row].aside.is_empty());
     });
     if undo {
-        nimbra.update(cx, |n, cx| n.undo(cx));
+        hitechcloudmail.update(cx, |n, cx| n.undo(cx));
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, _| {
+        hitechcloudmail.read_with(cx, |n, _| {
             let row = n.row_of("t1", &n.account_id).expect("still listed");
             assert!(n.mails[row].header.draft, "the draft is back");
             assert_eq!(drafts(n), Some(before));
@@ -299,11 +303,11 @@ fn a_draft_deleted_in_drafts_leaves_its_count_at_once_and_says_discard() {
     use super::menus::RowAction;
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
-    let drafts = |n: &Nimbra| n.counts.get("DRAFT").map(|c| c.1).unwrap_or(0);
-    nimbra.update(cx, |n, cx| {
+    let drafts = |n: &HiTechCloudMail| n.counts.get("DRAFT").map(|c| c.1).unwrap_or(0);
+    hitechcloudmail.update(cx, |n, cx| {
         let before = drafts(n);
         assert!(before >= 1, "counted: {before}");
         n.selected = n.row_of("t1", &n.account_id).expect("in Drafts");
@@ -328,13 +332,13 @@ fn a_draft_discarded_from_its_conversation_and_undone_is_kept() {
 }
 
 /// t1 open in the Inbox, its draft just discarded from its own ⋯.
-fn just_discarded(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-    a_reply_in_drafts_open(View::Inbox, nimbra, cx);
-    nimbra.update(cx, |n, cx| n.discard_message(0, cx));
+fn just_discarded(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) {
+    a_reply_in_drafts_open(View::Inbox, hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.discard_message(0, cx));
     cx.run_until_parked();
 }
 
-fn shows_draft(n: &Nimbra) -> bool {
+fn shows_draft(n: &HiTechCloudMail) -> bool {
     let row = n.row_of("t1", &n.account_id).expect("t1 listed");
     let mail = &n.mails[row];
     mail.header.draft || mail.earlier.iter().any(|e| e.header.draft)
@@ -346,15 +350,15 @@ fn undo_of_a_discarded_draft_ends_with_its_pill_and_brings_back_nothing_else() {
     let at = super::composer::now_ms() - 180_000;
     fake.add_message("t2", "m2", &["INBOX"], at);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    just_discarded(&nimbra, cx);
-    nimbra.read_with(cx, |n, _| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    just_discarded(&hitechcloudmail, cx);
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(n.history.is_empty() && n.can_undo(), "its own Undo is on");
         assert!(n.undo_window.is_some(), "its pill");
     });
     wait(cx, UNDO_DELAY + Duration::from_secs(1));
     // Before: the pill stayed under the pointer, and its Undo was for something else.
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(n.undo_window.is_none(), "gone with the draft");
         assert!(!n.can_undo());
     });
@@ -368,15 +372,15 @@ fn a_draft_beside_another_in_its_conversation_goes_to_trash_and_the_other_stays(
     fake.add_message("t1", "m-d2", &["DRAFT"], at);
     put_draft(&fake, "d2", "Make it one");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         let account = n.account_id.clone();
         assert!(n.open_listed(&account, "t1", cx), "t1 is listed");
     });
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         assert!(n.mails[n.selected].header.draft);
         let actions: Vec<_> = n.message_menu(0).into_iter().map(|(a, ..)| a).collect();
         assert!(actions.contains(&MessageAction::Delete));
@@ -399,12 +403,12 @@ fn a_draft_beside_another_in_its_conversation_goes_to_trash_and_the_other_stays(
 fn a_discarded_draft_the_server_could_not_delete_is_back_in_its_conversation() {
     let fake = a_reply_in_drafts();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    just_discarded(&nimbra, cx);
-    assert!(!nimbra.read_with(cx, |n, _| shows_draft(n)));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    just_discarded(&hitechcloudmail, cx);
+    assert!(!hitechcloudmail.read_with(cx, |n, _| shows_draft(n)));
     fake.offline.store(true, SeqCst);
     wait(cx, UNDO_DELAY + Duration::from_secs(1));
-    assert!(nimbra.read_with(cx, |n, _| shows_draft(n)), "back");
+    assert!(hitechcloudmail.read_with(cx, |n, _| shows_draft(n)), "back");
     assert_eq!(fake.drafts.lock().unwrap().len(), 1);
 }
 
@@ -412,27 +416,27 @@ fn a_discarded_draft_the_server_could_not_delete_is_back_in_its_conversation() {
 fn a_discarded_draft_stays_out_of_its_conversation_opened_again_before_it_is_deleted() {
     let fake = a_reply_in_drafts();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    just_discarded(&nimbra, cx);
-    nimbra.update(cx, |n, cx| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    just_discarded(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| {
         let account = n.account_id.clone();
         n.load_body("t1".into(), account, cx);
     });
     wait(cx, Duration::from_secs(1));
-    assert!(!nimbra.read_with(cx, |n, _| shows_draft(n)));
+    assert!(!hitechcloudmail.read_with(cx, |n, _| shows_draft(n)));
     // Undo still brings it back.
-    nimbra.update(cx, |n, cx| n.undo(cx));
+    hitechcloudmail.update(cx, |n, cx| n.undo(cx));
     wait(cx, UNDO_DELAY + Duration::from_secs(1));
-    assert!(nimbra.read_with(cx, |n, _| shows_draft(n)));
+    assert!(hitechcloudmail.read_with(cx, |n, _| shows_draft(n)));
     assert_eq!(fake.drafts.lock().unwrap().len(), 1);
 }
 
 #[test]
 fn removing_its_account_ends_the_undo_of_a_discarded_draft() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, a_reply_in_drafts());
-    just_discarded(&nimbra, cx);
-    nimbra.update(cx, |n, cx| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, a_reply_in_drafts());
+    just_discarded(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| {
         let account = n.account_id.clone();
         n.forget_mail_of(&account, cx);
         assert!(n.undo_discard.is_none() && n.undo_window.is_none());
@@ -444,9 +448,9 @@ fn removing_its_account_ends_the_undo_of_a_discarded_draft() {
 fn in_drafts_after_discarding_and_quitting(offline: bool) -> bool {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    edit_in_drafts(&nimbra, cx);
-    nimbra.update(cx, |n, cx| n.discard_compose(cx));
+    let (_one, _ids, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    edit_in_drafts(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.discard_compose(cx));
     cx.run_until_parked();
     if offline {
         fake.offline.store(true, SeqCst);
@@ -455,16 +459,16 @@ fn in_drafts_after_discarding_and_quitting(offline: bool) -> bool {
         fake.messages.lock().unwrap().clear();
         fake.threads.lock().unwrap().clear();
     }
-    nimbra.update(cx, |n, cx| n.finish_before_quit(cx));
+    hitechcloudmail.update(cx, |n, cx| n.finish_before_quit(cx));
     assert_eq!(fake.drafts.lock().unwrap().is_empty(), !offline);
-    drop(nimbra);
+    drop(hitechcloudmail);
 
     fake.offline.store(true, SeqCst);
     let mut again = gpui::TestAppContext::single();
-    let (nimbra, cx) = window(&mut again);
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    let (hitechcloudmail, cx) = window(&mut again);
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
-    nimbra.read_with(cx, |n, _| n.row_of("t1", &n.account_id).is_some())
+    hitechcloudmail.read_with(cx, |n, _| n.row_of("t1", &n.account_id).is_some())
 }
 
 #[test]
@@ -481,10 +485,10 @@ fn a_discarded_draft_the_server_still_has_stays_in_drafts_at_the_next_launch() {
 fn a_draft_deleted_in_drafts_just_before_quitting_is_deleted() {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.selected = n.row_of("t1", &n.account_id).expect("in Drafts");
         n.remove_selected(mail::Change::Trash, cx);
         assert!(!fake.drafts.lock().unwrap().is_empty());
@@ -497,10 +501,10 @@ fn a_draft_deleted_in_drafts_just_before_quitting_is_deleted() {
 fn a_draft_whose_delete_was_undone_is_kept_when_quitting() {
     let fake = a_draft();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.selected = n.row_of("t1", &n.account_id).expect("in Drafts");
         n.remove_selected(mail::Change::Trash, cx);
         n.undo(cx);

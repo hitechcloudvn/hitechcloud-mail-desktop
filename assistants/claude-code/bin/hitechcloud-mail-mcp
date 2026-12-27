@@ -1,0 +1,17 @@
+#!/bin/sh
+# Starts the MCP helper of the HiTechCloud Mail installed on this computer (the plugin holds no server
+# of its own: the app serves the tools). Its messages go to stderr; stdout is MCP's.
+set -eu
+for helper in \
+  "/Applications/HiTechCloudMail.app/Contents/MacOS/hitechcloud-mail-mcp" \
+  "$HOME/Applications/HiTechCloudMail.app/Contents/MacOS/hitechcloud-mail-mcp"; do
+  [ -x "$helper" ] && exec "$helper" "$@"
+done
+if [ "$(uname)" = Darwin ] && command -v mdfind >/dev/null; then
+  app="$(mdfind "kMDItemCFBundleIdentifier == 'vn.hitechcloud.mail'" | head -1)"
+  [ -n "$app" ] && [ -x "$app/Contents/MacOS/hitechcloud-mail-mcp" ] && exec "$app/Contents/MacOS/hitechcloud-mail-mcp" "$@"
+fi
+command -v hitechcloud-mail-mcp >/dev/null && exec hitechcloud-mail-mcp "$@"
+[ -x "$HOME/.local/bin/hitechcloud-mail-mcp" ] && exec "$HOME/.local/bin/hitechcloud-mail-mcp" "$@"
+echo "hitechcloud-mail-mcp: HiTechCloud Mail isn't installed (https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest)" >&2
+exit 1

@@ -7,13 +7,13 @@ use gpui::{VisualTestContext, WindowHandle};
 
 /// ⌘, in the app's window: the Settings window.
 fn open_settings(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
 ) -> WindowHandle<SettingsWindow> {
     cx.simulate_keystrokes("secondary-,");
     cx.run_until_parked();
-    nimbra
-        .read_with(cx, |nimbra, _| nimbra.settings_window)
+    hitechcloudmail
+        .read_with(cx, |hitechcloudmail, _| hitechcloudmail.settings_window)
         .expect("the Settings window opens")
 }
 
@@ -112,8 +112,9 @@ fn saved() -> crate::settings::Settings {
 #[test]
 fn settings_open_on_the_sections_and_the_search_key_reaches_the_field() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     // As before search: the sections have the keyboard, and ↓ and ↑ step through them.
     assert!(in_sections(settings, cx));
     keys(settings, cx, "down");
@@ -161,8 +162,9 @@ fn settings_open_on_the_sections_and_the_search_key_reaches_the_field() {
 #[test]
 fn the_search_key_waits_while_a_dialog_is_open_or_a_key_is_typed() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, window, cx| {
             s.show(Tab::Shortcuts, None, cx);
@@ -187,8 +189,9 @@ fn the_search_key_waits_while_a_dialog_is_open_or_a_key_is_typed() {
 #[test]
 fn down_in_the_empty_field_goes_to_the_first_section() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "down down");
     assert_eq!(section(settings, cx), Tab::DRAWN[2].label());
     keys(settings, cx, "secondary-f down");
@@ -209,8 +212,9 @@ fn down_in_the_empty_field_goes_to_the_first_section() {
 #[test]
 fn down_and_up_move_between_the_field_and_the_results() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let at = |cx: &mut VisualTestContext| settings.read_with(cx, |s, _| s.search_at).unwrap();
     search_for(settings, cx, "appearance");
     assert_eq!(at(cx), None);
@@ -236,10 +240,11 @@ fn down_and_up_move_between_the_field_and_the_results() {
 #[test]
 fn sidebar_search_reveals_the_selected_control_without_changing_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
-    let before = nimbra.read_with(cx, |n, _| n.settings.conversations);
+    let before = hitechcloudmail.read_with(cx, |n, _| n.settings.conversations);
     search_for(settings, cx, "appearance");
     settle(&mut scx, 2);
     assert!(scx.debug_bounds("settings-result-conversations").is_some());
@@ -263,7 +268,7 @@ fn sidebar_search_reveals_the_selected_control_without_changing_it() {
         })
         .unwrap();
     assert_eq!(
-        nimbra.read_with(cx, |n, _| n.settings.conversations),
+        hitechcloudmail.read_with(cx, |n, _| n.settings.conversations),
         before
     );
 }
@@ -271,10 +276,11 @@ fn sidebar_search_reveals_the_selected_control_without_changing_it() {
 #[test]
 fn return_held_on_a_result_never_flips_the_switch_it_lands_on() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
-    let before = nimbra.read_with(cx, |n, _| n.settings.conversations);
+    let before = hitechcloudmail.read_with(cx, |n, _| n.settings.conversations);
     search_for(settings, cx, "appearance threads");
     keys(settings, cx, "enter");
     settle(&mut scx, 2);
@@ -290,14 +296,14 @@ fn return_held_on_a_result_never_flips_the_switch_it_lands_on() {
         })
         .unwrap();
     assert_eq!(
-        nimbra.read_with(cx, |n, _| n.settings.conversations),
+        hitechcloudmail.read_with(cx, |n, _| n.settings.conversations),
         before
     );
     // A fresh press is the person's own, and flips it.
     keys(settings, cx, "enter");
     release(settings, cx, "enter");
     assert_eq!(
-        nimbra.read_with(cx, |n, _| n.settings.conversations),
+        hitechcloudmail.read_with(cx, |n, _| n.settings.conversations),
         !before
     );
 }
@@ -305,8 +311,9 @@ fn return_held_on_a_result_never_flips_the_switch_it_lands_on() {
 #[test]
 fn the_search_clear_button_is_a_keyboard_stop() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     search_for(settings, cx, "dark");
     keys(settings, cx, "tab");
     settings
@@ -331,10 +338,11 @@ fn the_search_clear_button_is_a_keyboard_stop() {
 #[test]
 fn sidebar_search_clicks_clear_and_reveal_disabled_sound() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
-    let sound = nimbra.update(cx, |n, _| {
+    let sound = hitechcloudmail.update(cx, |n, _| {
         n.settings.notifications = false;
         n.settings.notify_sound
     });
@@ -358,7 +366,7 @@ fn sidebar_search_clicks_clear_and_reveal_disabled_sound() {
             assert!(s.stops.handle("sound", cx).is_focused(window));
         })
         .unwrap();
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(!n.settings.notifications);
         assert_eq!(n.settings.notify_sound, sound);
     });
@@ -367,15 +375,16 @@ fn sidebar_search_clicks_clear_and_reveal_disabled_sound() {
 #[test]
 fn sidebar_search_reveals_the_preview_parent_even_when_the_switch_is_hidden() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     for (density, own_line) in [
         (Density::Compact, false),
         (Density::Default, false),
         (Density::Default, true),
     ] {
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.look.density = density;
             n.settings.subject_own_line = own_line;
             cx.notify();
@@ -390,7 +399,7 @@ fn sidebar_search_reveals_the_preview_parent_even_when_the_switch_is_hidden() {
                 assert!(s.stops.handle(("density", 0usize), cx).is_focused(window));
             })
             .unwrap();
-        nimbra.read_with(cx, |n, _| {
+        hitechcloudmail.read_with(cx, |n, _| {
             assert_eq!(n.look.density, density);
             assert_eq!(n.settings.subject_own_line, own_line);
         });
@@ -400,8 +409,9 @@ fn sidebar_search_reveals_the_preview_parent_even_when_the_switch_is_hidden() {
 #[test]
 fn sidebar_search_omits_unavailable_settings_before_opening_their_section() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     search_for(settings, cx, "appearance");
     settle(&mut scx, 2);
@@ -425,8 +435,9 @@ fn sidebar_search_omits_unavailable_settings_before_opening_their_section() {
 #[test]
 fn sidebar_search_tracks_sender_name_and_signature_availability() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, ids, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     search_for(settings, cx, "composing");
     let mut check = |name: bool, signatures: bool| {
@@ -443,21 +454,21 @@ fn sidebar_search_tracks_sender_name_and_signature_availability() {
     };
     check(true, false);
     // Keep the same query as the account changes from IMAP to Gmail.
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         let account = &mut n.settings.accounts[0];
         account.servers = None;
         account.own.gmail_signature = "Best wishes".into();
         cx.notify();
     });
     check(false, true);
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.settings
             .import_gmail_signature(&ids[0], "me@work.example", "Best wishes")
             .unwrap();
         cx.notify();
     });
     check(false, false);
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.settings.accounts[0].aliases.push(crate::settings::Alias {
             address: "alias@work.example".into(),
             ..Default::default()
@@ -470,8 +481,9 @@ fn sidebar_search_tracks_sender_name_and_signature_availability() {
 #[test]
 fn sidebar_search_reaches_shortcuts_hidden_by_a_previous_filter() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     settings
         .update(cx, |s, _, cx| {
@@ -497,17 +509,17 @@ fn sidebar_search_reaches_shortcuts_hidden_by_a_previous_filter() {
 #[test]
 fn sidebar_search_leaves_an_account_page_and_skips_disabled_accounts() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(
+    let (_one, ids, hitechcloudmail, cx) = launched_with(
         &mut app,
         &[
             server_with("me@work.example", "w1"),
             server_with("me@home.example", "h1"),
         ],
     );
-    nimbra.update(cx, |n, _| {
+    hitechcloudmail.update(cx, |n, _| {
         n.settings.off_accounts.insert(ids[0].clone());
     });
-    let settings = open_settings(&nimbra, cx);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     settings
         .update(cx, |s, _, cx| {
@@ -545,15 +557,15 @@ fn rich_settings(
 ) -> (
     crate::app::app_tests::OneApp,
     Vec<String>,
-    Entity<Nimbra>,
+    Entity<HiTechCloudMail>,
     &mut VisualTestContext,
 ) {
-    let (one, ids, nimbra, cx, _, _) = crate::app::spaces_tests::launched_in_spaces(app);
-    crate::app::app_tests::as_microsoft(&nimbra, cx);
-    nimbra.update(cx, |n, cx| {
+    let (one, ids, hitechcloudmail, cx, _, _) = crate::app::spaces_tests::launched_in_spaces(app);
+    crate::app::app_tests::as_microsoft(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| {
         n.settings.notifications = true;
         n.settings.dock_badge = true;
-        let account = |n: &mut Nimbra, id: &String| {
+        let account = |n: &mut HiTechCloudMail, id: &String| {
             n.settings
                 .accounts
                 .iter()
@@ -573,21 +585,21 @@ fn rich_settings(
         cx.notify();
     });
     cx.run_until_parked();
-    (one, ids, nimbra, cx)
+    (one, ids, hitechcloudmail, cx)
 }
 
 /// Every search entry available now chosen in turn: its page shown, its control focused
 /// and drawn there. The ids of the entries that weren't available.
 fn sweep_search_destinations(
     settings: WindowHandle<SettingsWindow>,
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
 ) -> std::collections::BTreeSet<&'static str> {
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     let mut skipped = std::collections::BTreeSet::new();
     for tab in Tab::DRAWN {
         for entry in settings_metadata::all().filter(|s| s.tab == tab) {
-            if !nimbra.read_with(cx, |n, _| entry.is_available(n)) {
+            if !hitechcloudmail.read_with(cx, |n, _| entry.is_available(n)) {
                 skipped.insert(entry.id);
                 continue;
             }
@@ -618,22 +630,22 @@ fn sweep_search_destinations(
 fn every_available_search_destination_has_a_control_on_its_page() {
     let plain = {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) = launched_with(
+        let (_one, _, hitechcloudmail, cx) = launched_with(
             &mut app,
             &[
                 server_with("me@work.example", "w1"),
                 server_with("me@home.example", "h1"),
             ],
         );
-        let settings = open_settings(&nimbra, cx);
-        sweep_search_destinations(settings, &nimbra, cx)
+        let settings = open_settings(&hitechcloudmail, cx);
+        sweep_search_destinations(settings, &hitechcloudmail, cx)
     };
     // Gmail-only, alias, Microsoft and Spaces entries too.
     let rich = {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) = rich_settings(&mut app);
-        let settings = open_settings(&nimbra, cx);
-        sweep_search_destinations(settings, &nimbra, cx)
+        let (_one, _, hitechcloudmail, cx) = rich_settings(&mut app);
+        let settings = open_settings(&hitechcloudmail, cx);
+        sweep_search_destinations(settings, &hitechcloudmail, cx)
     };
     let never: Vec<_> = plain.intersection(&rich).collect();
     // Entries that need a state neither fixture has (another system, an assistant
@@ -653,8 +665,8 @@ fn every_available_search_destination_has_a_control_on_its_page() {
 fn every_titled_row_drawn_is_in_search() {
     use crate::i18n::{self, Os};
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = rich_settings(&mut app);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, ids, hitechcloudmail, cx) = rich_settings(&mut app);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     scx.simulate_resize(gpui::size(gpui::px(900.), gpui::px(2400.)));
     settle(&mut scx, 2);
@@ -773,8 +785,9 @@ fn every_titled_row_drawn_is_in_search() {
 #[test]
 fn narrowing_settings_focuses_the_account_pages_back_link() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = account_page(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = account_page(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     scx.simulate_resize(gpui::size(crate::ui::to_screen(480.), gpui::px(620.)));
     settle(&mut scx, 2);
@@ -802,8 +815,9 @@ fn narrowing_settings_focuses_the_account_pages_back_link() {
 #[test]
 fn narrowing_settings_with_focus_in_the_page_never_returns_to_hidden_search() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     search_for(settings, cx, "dark");
     // Past the field's clear button, into the page.
@@ -819,8 +833,9 @@ fn narrowing_settings_with_focus_in_the_page_never_returns_to_hidden_search() {
 #[test]
 fn narrowing_settings_keeps_the_active_search_visible() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "tab");
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     let field = scx.debug_bounds("settings-search").unwrap();
@@ -845,8 +860,9 @@ fn narrowing_settings_keeps_the_active_search_visible() {
 #[test]
 fn every_section_opens_in_turn() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut seen = vec![section(settings, cx)];
     // The next page's key on each system (`settings_keys.rs`).
     let next = if cfg!(target_os = "macos") {
@@ -873,11 +889,12 @@ fn every_section_opens_in_turn() {
 #[test]
 fn registered_appearance_switches_keep_their_actions() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-3");
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
-    let (dark, conversations, preview) = nimbra.read_with(cx, |n, _| {
+    let (dark, conversations, preview) = hitechcloudmail.read_with(cx, |n, _| {
         (
             n.settings.dark_emails,
             n.settings.conversations,
@@ -889,7 +906,7 @@ fn registered_appearance_switches_keep_their_actions() {
         (Density::Default, false, false),
         (Density::Default, true, true),
     ] {
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.look.density = density;
             n.settings.subject_own_line = own_line;
             cx.notify();
@@ -905,7 +922,7 @@ fn registered_appearance_switches_keep_their_actions() {
     assert_eq!(stored.dark_emails, !dark);
     assert_eq!(stored.conversations, !conversations);
     assert_eq!(
-        nimbra.read_with(cx, |n, _| n.look.two_line_preview),
+        hitechcloudmail.read_with(cx, |n, _| n.look.two_line_preview),
         !preview
     );
 }
@@ -913,30 +930,36 @@ fn registered_appearance_switches_keep_their_actions() {
 #[test]
 fn sound_row_stays_visible_but_inert_with_notifications_off() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-6");
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
-    let sound = nimbra.read_with(cx, |n, _| n.settings.notify_sound);
+    let sound = hitechcloudmail.read_with(cx, |n, _| n.settings.notify_sound);
     for enabled in [true, false] {
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.settings.notifications = enabled;
             cx.notify();
         });
         settle(&mut scx, 2);
         assert!(scx.debug_bounds("sound").is_some());
         press(settings, cx, "sound", "space");
-        assert_eq!(nimbra.read_with(cx, |n, _| n.settings.notify_sound), !sound);
+        assert_eq!(
+            hitechcloudmail.read_with(cx, |n, _| n.settings.notify_sound),
+            !sound
+        );
     }
 }
 
 #[test]
 fn a_choice_moved_with_the_arrow_keys_is_saved() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let every = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.settings.check_every);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let every =
+        |cx: &mut VisualTestContext| hitechcloudmail.read_with(cx, |n, _| n.settings.check_every);
     assert_eq!(every(cx), 30);
-    let settings = open_settings(&nimbra, cx);
+    let settings = open_settings(&hitechcloudmail, cx);
     // General › Check for new mail every: from 30 seconds to the next option, a minute.
     press(settings, cx, "every", "right");
     assert_eq!((every(cx), saved().check_every), (60, 60));
@@ -945,8 +968,9 @@ fn a_choice_moved_with_the_arrow_keys_is_saved() {
 #[test]
 fn a_note_colour_is_picked_with_the_arrow_keys() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.tab = Tab::Appearance;
@@ -954,7 +978,8 @@ fn a_note_colour_is_picked_with_the_arrow_keys() {
         })
         .expect("the Settings window is open");
     cx.run_until_parked();
-    let color = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.look.note_color);
+    let color =
+        |cx: &mut VisualTestContext| hitechcloudmail.read_with(cx, |n, _| n.look.note_color);
     assert_eq!(color(cx), None, "yellow");
     press(settings, cx, "note-color", "right");
     let next = color(cx);
@@ -967,20 +992,22 @@ fn a_note_colour_is_picked_with_the_arrow_keys() {
 fn with_the_attachment_reminder_off_a_message_that_mentions_one_is_sent() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let settings = open_settings(&hitechcloudmail, cx);
     // Composing › Remind me of attachments: off, with Space.
     keys(settings, cx, "secondary-5");
     assert_eq!(section(settings, cx), Tab::Composing.label());
     press(settings, cx, "attachment-reminder", "space");
-    let on = nimbra.read_with(cx, |nimbra, _| nimbra.settings.attachment_reminder);
+    let on = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.settings.attachment_reminder
+    });
     assert_eq!((on, saved().attachment_reminder), (false, false));
     // Back in the app's window, a message that says it has a file, without one.
     cx.update(|window, _| window.activate_window());
     write_new(cx, "mira@example.com", "Lunch", "The menu is attached");
     cx.simulate_keystrokes("secondary-enter");
     cx.run_until_parked();
-    let undo = undo_time(&nimbra, cx);
+    let undo = undo_time(&hitechcloudmail, cx);
     wait(cx, undo);
     assert_eq!(
         sent(&work),
@@ -1007,12 +1034,14 @@ fn backup_note(
 #[test]
 fn a_backup_exported_and_imported_brings_the_settings_back() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let every = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.settings.check_every);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let every =
+        |cx: &mut VisualTestContext| hitechcloudmail.read_with(cx, |n, _| n.settings.check_every);
+    let settings = open_settings(&hitechcloudmail, cx);
     let file = crate::folders::data()
         .expect("the tests' folder")
-        .join(nimbra_core::backup::FILE_NAME);
+        .join(hitechcloud_mail_core::backup::FILE_NAME);
     // Export…, saved where the Save dialog says.
     press(settings, cx, "backup-export", "space");
     let saved_to = file.clone();
@@ -1024,7 +1053,7 @@ fn a_backup_exported_and_imported_brings_the_settings_back() {
         Some(
             t!(
                 "settings-backup-saved",
-                name = nimbra_core::backup::FILE_NAME
+                name = hitechcloud_mail_core::backup::FILE_NAME
             )
             .to_string()
         )
@@ -1054,8 +1083,9 @@ fn a_backup_exported_and_imported_brings_the_settings_back() {
 #[test]
 fn a_key_typed_for_a_shortcut_works_in_the_app() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     // Shortcuts › Mark done: its keys pressed, then Y typed, which waits a moment for a
     // second key (G then I is one key) before it is taken.
     keys(settings, cx, "secondary-9");
@@ -1072,7 +1102,7 @@ fn a_key_typed_for_a_shortcut_works_in_the_app() {
     // In the app's window, Y marks the open thread done, and E no longer does.
     cx.update(|window, _| window.activate_window());
     crate::app::app_tests::open_the_top(cx);
-    let rows = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.visible().len());
+    let rows = |cx: &mut VisualTestContext| hitechcloudmail.read_with(cx, |n, _| n.visible().len());
     cx.simulate_keystrokes("e");
     cx.run_until_parked();
     assert_eq!(rows(cx), 1);
@@ -1084,8 +1114,9 @@ fn a_key_typed_for_a_shortcut_works_in_the_app() {
 #[test]
 fn leaving_settings_while_a_key_is_being_typed_gives_the_app_its_keys_back() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     // In front, as it is once opened.
     cx.cx
         .update_window(settings.into(), |_, window, _| window.activate_window())
@@ -1110,7 +1141,7 @@ fn leaving_settings_while_a_key_is_being_typed_gives_the_app_its_keys_back() {
     crate::app::app_tests::open_the_top(cx);
     cx.simulate_keystrokes("e");
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.visible().len()), 0);
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.visible().len()), 0);
 }
 
 /// Composing, with a new signature for the account holding `html`.
@@ -1132,8 +1163,12 @@ fn a_signature(
 }
 
 /// Signature `id` as saved.
-fn signature_html(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) -> String {
-    nimbra.read_with(cx, |n, _| {
+fn signature_html(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+    id: &str,
+) -> String {
+    hitechcloudmail.read_with(cx, |n, _| {
         n.settings
             .signature(id)
             .expect("the signature")
@@ -1145,9 +1180,10 @@ fn signature_html(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str)
 #[test]
 fn a_picture_added_to_a_table_signature_goes_into_it_and_no_other() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
-    let table = "<table><tbody><tr><td>Mira</td><td>riangle.com</td></tr></tbody></table>";
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
+    let table = "<table><tbody><tr><td>Mira</td><td>hitechcloud.vn</td></tr></tbody></table>";
     let id = a_signature(settings, cx, table);
     let logo = crate::folders::cache().expect("a folder").join("logo.png");
     std::fs::create_dir_all(logo.parent().expect("a folder")).expect("the folder is made");
@@ -1162,7 +1198,7 @@ fn a_picture_added_to_a_table_signature_goes_into_it_and_no_other() {
         })
         .expect("the Settings window is open");
     cx.run_until_parked();
-    let html = signature_html(&nimbra, cx, &id);
+    let html = signature_html(&hitechcloudmail, cx, &id);
     assert_eq!(crate::signature::pictures(&html).len(), 1, "{html}");
     assert!(html.ends_with(table), "{html}");
     let (mode, waiting) = settings
@@ -1174,13 +1210,14 @@ fn a_picture_added_to_a_table_signature_goes_into_it_and_no_other() {
 #[test]
 fn a_signature_from_writing_help_takes_the_old_ones_place_and_undo_brings_it_back() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let old = "<div><b>Mira</b></div>";
     let id = a_signature(settings, cx, old);
     // What the model wrote, as `prompt::signature_html` leaves it: a table, which the Text
     // editor can't hold, so it shows in the Preview.
-    let made = "<table><tbody><tr><td>Mira Kovač</td><td>riangle.com</td></tr></tbody></table>";
+    let made = "<table><tbody><tr><td>Mira Kovač</td><td>hitechcloud.vn</td></tr></tbody></table>";
     settings
         .update(cx, |settings, _, cx| {
             let signature = settings.sig_editing(cx).expect("a signature");
@@ -1189,7 +1226,7 @@ fn a_signature_from_writing_help_takes_the_old_ones_place_and_undo_brings_it_bac
         })
         .expect("the Settings window is open");
     cx.run_until_parked();
-    assert_eq!(signature_html(&nimbra, cx, &id), made);
+    assert_eq!(signature_html(&hitechcloudmail, cx, &id), made);
     let (open, mode, undo) = settings
         .read_with(cx, |s, _| {
             (s.sig_ai.is_some(), s.sig_mode, s.sig_ai_can_undo(&id))
@@ -1198,7 +1235,7 @@ fn a_signature_from_writing_help_takes_the_old_ones_place_and_undo_brings_it_bac
     assert_eq!((open, mode, undo), (false, SigMode::Preview, true));
     // Undo, from the keyboard: the one before, back in the Text editor.
     press(settings, cx, "sig-ai-undo", "space");
-    assert_eq!(signature_html(&nimbra, cx, &id), old);
+    assert_eq!(signature_html(&hitechcloudmail, cx, &id), old);
     let (mode, undo) = settings
         .read_with(cx, |s, _| (s.sig_mode, s.sig_ai_can_undo(&id)))
         .expect("the Settings window is open");
@@ -1208,8 +1245,9 @@ fn a_signature_from_writing_help_takes_the_old_ones_place_and_undo_brings_it_bac
 #[test]
 fn a_signature_edited_by_hand_after_writing_help_keeps_the_edit() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let id = a_signature(settings, cx, "<div>Mira</div>");
     settings
         .update(cx, |settings, _, cx| {
@@ -1232,8 +1270,9 @@ fn a_signature_edited_by_hand_after_writing_help_keeps_the_edit() {
 #[test]
 fn escape_closes_writing_help_and_stops_what_it_asked() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     a_signature(settings, cx, "<div>Mira</div>");
     let cancel = crate::ai::model::Cancel::new();
     let asked = cancel.clone();
@@ -1255,14 +1294,15 @@ fn escape_closes_writing_help_and_stops_what_it_asked() {
         .expect("the Settings window is open");
     assert!(!open, "Escape closes the chat, not the window");
     assert!(cancel.is_cancelled());
-    assert!(nimbra.read_with(cx, |n, _| n.settings_window.is_some()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.settings_window.is_some()));
 }
 
 #[test]
 fn return_with_nothing_asked_asks_nothing() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     a_signature(settings, cx, "<div>Mira</div>");
     settings
         .update(cx, |settings, _, cx| {
@@ -1285,23 +1325,24 @@ fn return_with_nothing_asked_asks_nothing() {
 #[test]
 fn a_signature_asked_for_streams_in_cleaned_and_takes_the_old_ones_place() {
     // The model's answer, with what no signature keeps: a script and an onclick.
-    let answer = "Here it is:\n```html\n<table role=\"presentation\"><tr><td><b>Mira Kovač</b><script>alert(1)</script></td><td><a href=\"https://riangle.com\" onclick=\"steal()\">riangle.com</a></td></tr></table>\n```";
+    let answer = "Here it is:\n```html\n<table role=\"presentation\"><tr><td><b>Mira Kovač</b><script>alert(1)</script></td><td><a href=\"https://hitechcloud.vn\" onclick=\"steal()\">hitechcloud.vn</a></td></tr></table>\n```";
     let server = crate::ai::loopback::Loopback::start(move |_| {
         crate::ai::loopback::Answer::Stream(
             answer.split_inclusive(' ').map(str::to_string).collect(),
         )
     });
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     let _ai = crate::ai::loopback::LocalAi::on(&server);
-    let settings = open_settings(&nimbra, cx);
+    let settings = open_settings(&hitechcloudmail, cx);
     let old = "<div><b>Mira</b></div>";
     let id = a_signature(settings, cx, old);
     // The toolbar's sparkles, from the keyboard, then what the user wants and Return.
     press(settings, cx, "sig-ai-open", "space");
     keys(settings, cx, "t w o space c o l u m n s enter");
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while signature_html(&nimbra, cx, &id) == old {
+    while signature_html(&hitechcloudmail, cx, &id) == old {
         assert!(
             std::time::Instant::now() < deadline,
             "the signature never came"
@@ -1309,9 +1350,9 @@ fn a_signature_asked_for_streams_in_cleaned_and_takes_the_old_ones_place() {
         std::thread::sleep(std::time::Duration::from_millis(10));
         cx.run_until_parked();
     }
-    let html = signature_html(&nimbra, cx, &id);
+    let html = signature_html(&hitechcloudmail, cx, &id);
     assert!(
-        html.contains("Mira Kovač") && html.contains("https://riangle.com"),
+        html.contains("Mira Kovač") && html.contains("https://hitechcloud.vn"),
         "{html}"
     );
     assert!(
@@ -1332,14 +1373,14 @@ fn a_signature_asked_for_streams_in_cleaned_and_takes_the_old_ones_place() {
 
 /// Settings › Accounts on the page of the account shown, drawn.
 fn account_page(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
 ) -> WindowHandle<SettingsWindow> {
-    let id = nimbra.read_with(cx, |n, _| n.account_id.clone());
-    nimbra.update(cx, |n, cx| n.open_account_page(id, cx));
+    let id = hitechcloudmail.read_with(cx, |n, _| n.account_id.clone());
+    hitechcloudmail.update(cx, |n, cx| n.open_account_page(id, cx));
     cx.run_until_parked();
-    let settings = nimbra
-        .read_with(cx, |nimbra, _| nimbra.settings_window)
+    let settings = hitechcloudmail
+        .read_with(cx, |hitechcloudmail, _| hitechcloudmail.settings_window)
         .expect("the Settings window opens");
     settings
         .update(cx, |_, _, cx| cx.notify())
@@ -1365,8 +1406,11 @@ fn add_shared(settings: WindowHandle<SettingsWindow>, cx: &mut VisualTestContext
 }
 
 /// The shared mailboxes of the account shown, in the app and as saved.
-fn shared(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> (Vec<String>, Vec<String>) {
-    let id = nimbra.read_with(cx, |n, _| n.account_id.clone());
+fn shared(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+) -> (Vec<String>, Vec<String>) {
+    let id = hitechcloudmail.read_with(cx, |n, _| n.account_id.clone());
     let addresses = |account: Option<&crate::settings::AccountRef>| -> Vec<String> {
         account
             .map(|a| {
@@ -1377,7 +1421,7 @@ fn shared(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> (Vec<String>, 
             })
             .unwrap_or_default()
     };
-    let shown = nimbra.read_with(cx, |n, _| {
+    let shown = hitechcloudmail.read_with(cx, |n, _| {
         addresses(n.settings.accounts.iter().find(|a| a.id == id))
     });
     let saved = saved();
@@ -1397,8 +1441,9 @@ fn shared_error(
 #[test]
 fn only_a_microsoft_accounts_page_has_shared_mailboxes() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = account_page(&nimbra, cx);
+    let (_one, ids, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = account_page(&hitechcloudmail, cx);
     let shown_for = |cx: &mut VisualTestContext| {
         settings
             .read_with(cx, |s, _| s.shared_for.clone())
@@ -1406,7 +1451,7 @@ fn only_a_microsoft_accounts_page_has_shared_mailboxes() {
     };
     // An IMAP account's page has none.
     assert_eq!(shown_for(cx), None);
-    crate::app::app_tests::as_microsoft(&nimbra, cx);
+    crate::app::app_tests::as_microsoft(&hitechcloudmail, cx);
     settings
         .update(cx, |_, _, cx| cx.notify())
         .expect("the Settings window is open");
@@ -1417,9 +1462,10 @@ fn only_a_microsoft_accounts_page_has_shared_mailboxes() {
 #[test]
 fn a_shared_mailbox_is_checked_then_added_and_saved() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    crate::app::app_tests::as_microsoft(&nimbra, cx);
-    let settings = account_page(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    crate::app::app_tests::as_microsoft(&hitechcloudmail, cx);
+    let settings = account_page(&hitechcloudmail, cx);
     // Refused before Microsoft is asked, in the page's words.
     for (address, why) in [
         ("support", t!("errors-shared-mailbox-not-an-address")),
@@ -1431,7 +1477,7 @@ fn a_shared_mailbox_is_checked_then_added_and_saved() {
             Some(why.to_string()),
             "{address}"
         );
-        assert_eq!(shared(&nimbra, cx), (vec![], vec![]));
+        assert_eq!(shared(&hitechcloudmail, cx), (vec![], vec![]));
     }
     // Microsoft doesn't let the user in: said under the field, and nothing is added.
     add_shared(settings, cx, "noaccess@work.example");
@@ -1440,12 +1486,12 @@ fn a_shared_mailbox_is_checked_then_added_and_saved() {
         why.contains("noaccess@work.example") && why.contains("Full Access"),
         "{why}"
     );
-    assert_eq!(shared(&nimbra, cx), (vec![], vec![]));
+    assert_eq!(shared(&hitechcloudmail, cx), (vec![], vec![]));
     // Typing again clears it.
     add_shared(settings, cx, "support@work.example");
     assert_eq!(shared_error(settings, cx), None);
     let added = vec!["support@work.example".to_string()];
-    assert_eq!(shared(&nimbra, cx), (added.clone(), added.clone()));
+    assert_eq!(shared(&hitechcloudmail, cx), (added.clone(), added.clone()));
     let (busy, left) = settings
         .read_with(cx, |s, cx| {
             (
@@ -1461,15 +1507,16 @@ fn a_shared_mailbox_is_checked_then_added_and_saved() {
         shared_error(settings, cx),
         Some(t!("errors-shared-mailbox-already-there").to_string())
     );
-    assert_eq!(shared(&nimbra, cx), (added.clone(), added));
+    assert_eq!(shared(&hitechcloudmail, cx), (added.clone(), added));
 }
 
 #[test]
 fn a_shared_mailbox_removed_is_saved_without_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    crate::app::app_tests::as_microsoft(&nimbra, cx);
-    let settings = account_page(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    crate::app::app_tests::as_microsoft(&hitechcloudmail, cx);
+    let settings = account_page(&hitechcloudmail, cx);
     add_shared(settings, cx, "support@work.example");
     add_shared(settings, cx, "billing@work.example");
     // The first one's Remove, from the keyboard.
@@ -1491,7 +1538,7 @@ fn a_shared_mailbox_removed_is_saved_without_it() {
         .expect("the Settings window is open");
     cx.run_until_parked();
     let left = vec!["billing@work.example".to_string()];
-    assert_eq!(shared(&nimbra, cx), (left.clone(), left));
+    assert_eq!(shared(&hitechcloudmail, cx), (left.clone(), left));
 }
 
 /// Assistants turned on, what they may do kept in memory (`mcp::access` in tests), for
@@ -1524,9 +1571,10 @@ fn an_accounts_level_for_assistants_is_what_they_are_allowed() {
     use crate::mcp::access::Level;
     let _on = AssistantsOn::with(Default::default());
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let id = nimbra.read_with(cx, |n, _| n.settings.accounts[0].id.clone());
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let id = hitechcloudmail.read_with(cx, |n, _| n.settings.accounts[0].id.clone());
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-8");
     assert_eq!(section(settings, cx), Tab::Assistants.label());
     assert_eq!(access_now().level(&id), Level::Off);
@@ -1550,8 +1598,9 @@ fn files_for_assistants_are_none_a_folder_picked_or_any() {
     use crate::mcp::local::Files;
     let _on = AssistantsOn::with(Default::default());
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-8");
     assert_eq!(access_now().files, Files::Off);
     let folder = crate::folders::data().expect("the tests' folder");
@@ -1598,8 +1647,9 @@ fn an_assistant_answered_for_is_forgotten_from_the_keyboard() {
     });
     let _on = AssistantsOn::with(access);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-8");
     // Its Forget, with Space: asked again the next time it connects.
     press(settings, cx, ("mcp-forget", 0usize), "space");
@@ -1613,10 +1663,10 @@ fn an_assistant_answered_for_is_forgotten_from_the_keyboard() {
 /// Settings › Spaces open on the app launched in Spaces (`spaces_tests`): Home (`h1`) then
 /// Work (`w1`, `w2`). The Settings window's own test context, for the pointer.
 fn spaces_page(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
 ) -> (WindowHandle<SettingsWindow>, VisualTestContext) {
-    let settings = open_settings(nimbra, cx);
+    let settings = open_settings(hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.tab = Tab::Spaces;
@@ -1647,9 +1697,9 @@ fn bounds_of(scx: &mut VisualTestContext, what: String) -> gpui::Bounds<gpui::Pi
 fn an_account_dragged_to_another_space_opens_its_place_there_and_settles_into_it() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, _work, home) =
+    let (_one, ids, hitechcloudmail, cx, _work, home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    let (settings, mut scx) = spaces_page(&nimbra, cx);
+    let (settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     let none = Modifiers::none();
     // Work's first account, onto Home's card.
     let row = bounds_of(&mut scx, "space-account-1-0".into());
@@ -1690,7 +1740,7 @@ fn an_account_dragged_to_another_space_opens_its_place_there_and_settles_into_it
         (tall - f32::from(row.size.height) - 1.).abs() < 0.5,
         "{tall} {row:?}"
     );
-    let work = nimbra.read_with(cx, |n, _| n.settings.space_of(&ids[0]).to_string());
+    let work = hitechcloudmail.read_with(cx, |n, _| n.settings.space_of(&ids[0]).to_string());
     assert_eq!(
         super::settings_spaces::part_height(&work, &format!("row/{}", ids[0])),
         Some(0.),
@@ -1711,7 +1761,7 @@ fn an_account_dragged_to_another_space_opens_its_place_there_and_settles_into_it
     assert!(landed);
     assert_ne!(to, from);
     assert!(grown.contains(&to), "{to:?} in {grown:?}");
-    nimbra.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[0]), home));
+    hitechcloudmail.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[0]), home));
     settle(&mut scx, 80);
     assert!(!crate::glide::flying(key));
 }
@@ -1720,9 +1770,9 @@ fn an_account_dragged_to_another_space_opens_its_place_there_and_settles_into_it
 fn esc_lets_go_of_a_dragged_account_and_it_flies_back() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, work, _home) =
+    let (_one, ids, hitechcloudmail, cx, work, _home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    let (_settings, mut scx) = spaces_page(&nimbra, cx);
+    let (_settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     let none = Modifiers::none();
     let row = bounds_of(&mut scx, "space-account-1-1".into());
     let target = bounds_of(&mut scx, "space-card-0".into());
@@ -1741,20 +1791,20 @@ fn esc_lets_go_of_a_dragged_account_and_it_flies_back() {
     let (to, landed) = *crate::glide::ghost_targets().last().expect("its card");
     assert!(!landed);
     assert_eq!(to, from, "back where it was");
-    nimbra.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[1]), work));
+    hitechcloudmail.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[1]), work));
     // The button coming up later drops nothing.
     scx.simulate_mouse_up(target.center(), MouseButton::Left, none);
     settle(&mut scx, 80);
-    nimbra.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[1]), work));
+    hitechcloudmail.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[1]), work));
 }
 
 #[test]
 fn a_space_card_lifts_whole_and_lands_in_the_place_it_opened() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, work, _home) =
+    let (_one, _ids, hitechcloudmail, cx, work, _home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    let (_settings, mut scx) = spaces_page(&nimbra, cx);
+    let (_settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     let none = Modifiers::none();
     let (first, second) = (
         bounds_of(&mut scx, "space-card-0".into()),
@@ -1780,7 +1830,7 @@ fn a_space_card_lifts_whole_and_lands_in_the_place_it_opened() {
     let (to, landed) = *crate::glide::ghost_targets().last().expect("its card");
     assert!(landed);
     assert_eq!(to, first.origin);
-    nimbra.read_with(cx, |n, _| assert_eq!(n.settings.spaces[0].id, work));
+    hitechcloudmail.read_with(cx, |n, _| assert_eq!(n.settings.spaces[0].id, work));
 }
 
 /// One frame of the Settings window `ms` later on the test's clock (the cards' heights ease
@@ -1798,8 +1848,12 @@ fn height(b: gpui::Bounds<gpui::Pixels>) -> f32 {
 
 /// Spaces Work (`w1`, `w2`), Empty (no accounts) and Home (`h1`), in that order, on
 /// Settings › Spaces: the empty Space's id.
-fn with_an_empty_space(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, home: &str) -> String {
-    let empty = nimbra.update(cx, |n, cx| {
+fn with_an_empty_space(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+    home: &str,
+) -> String {
+    let empty = hitechcloudmail.update(cx, |n, cx| {
         let id = n.settings.add_space("Home", "Empty", None, None);
         n.settings.move_space(home, 2);
         cx.notify();
@@ -1813,13 +1867,13 @@ fn with_an_empty_space(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, home
 fn an_account_reorders_within_its_space_and_leaves_the_others_in_place() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, work, home) =
+    let (_one, ids, hitechcloudmail, cx, work, home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
     // Home's account between Work's two, among them all.
-    nimbra.update(cx, |n, _| {
+    hitechcloudmail.update(cx, |n, _| {
         n.settings.move_account(&ids[2], 1);
     });
-    let (_settings, mut scx) = spaces_page(&nimbra, cx);
+    let (_settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     let none = Modifiers::none();
     // Work's second account dragged onto its first: the first slides down to open the gap.
     let (first, second) = (
@@ -1851,13 +1905,13 @@ fn an_account_reorders_within_its_space_and_leaves_the_others_in_place() {
     assert!(landed);
     assert_eq!(to, first.origin - point(px(0.), px(1.)));
     settle(&mut scx, 80);
-    let order = |n: &Nimbra, space: &str| -> Vec<String> {
+    let order = |n: &HiTechCloudMail, space: &str| -> Vec<String> {
         n.settings
             .accounts_in_space(space)
             .map(|a| a.id.clone())
             .collect()
     };
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         assert_eq!(order(n, &work), [ids[1].clone(), ids[0].clone()]);
         assert_eq!(order(n, &home), [ids[2].clone()]);
         // Work is shown: the sidebar's and All inboxes' order is the new one.
@@ -1873,7 +1927,7 @@ fn an_account_reorders_within_its_space_and_leaves_the_others_in_place() {
         .iter()
         .map(|a| a.id.clone())
         .collect();
-    let kept: Vec<String> = nimbra.read_with(cx, |n, _| {
+    let kept: Vec<String> = hitechcloudmail.read_with(cx, |n, _| {
         n.settings.accounts.iter().map(|a| a.id.clone()).collect()
     });
     assert_eq!(saved, kept, "kept");
@@ -1883,9 +1937,9 @@ fn an_account_reorders_within_its_space_and_leaves_the_others_in_place() {
 fn dropped_on_its_own_place_an_account_keeps_its_order() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, work, _home) =
+    let (_one, ids, hitechcloudmail, cx, work, _home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    let (_settings, mut scx) = spaces_page(&nimbra, cx);
+    let (_settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     let none = Modifiers::none();
     let row = bounds_of(&mut scx, "space-account-1-0".into());
     scx.simulate_mouse_down(row.center(), MouseButton::Left, none);
@@ -1898,7 +1952,7 @@ fn dropped_on_its_own_place_an_account_keeps_its_order() {
     scx.simulate_mouse_up(row.center(), MouseButton::Left, none);
     scx.run_until_parked();
     settle(&mut scx, 80);
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         let order: Vec<&str> = n
             .settings
             .accounts_in_space(&work)
@@ -1941,10 +1995,10 @@ fn monotonic(values: &[f32], up: bool) -> bool {
 fn an_empty_space_turns_its_line_into_the_slot_in_one_height_and_the_drop_settles_in_it() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, _work, home) =
+    let (_one, ids, hitechcloudmail, cx, _work, home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    let empty = with_an_empty_space(&nimbra, cx, &home);
-    let (_settings, mut scx) = spaces_page(&nimbra, cx);
+    let empty = with_an_empty_space(&hitechcloudmail, cx, &home);
+    let (_settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     let none = Modifiers::none();
     // Work, Empty, Home: Home's only account into Empty, above it.
     let (target, next, row) = (
@@ -2001,7 +2055,7 @@ fn an_empty_space_turns_its_line_into_the_slot_in_one_height_and_the_drop_settle
     assert!(landed);
     assert!(place.contains(&to), "{to:?} in {place:?}");
     assert_eq!(to.y, place.top());
-    nimbra.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[2]), empty));
+    hitechcloudmail.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[2]), empty));
     for _ in 0..40 {
         frame(&mut scx, 16);
         let now = bounds_of(&mut scx, "space-card-1".into());
@@ -2023,10 +2077,10 @@ fn an_empty_space_turns_its_line_into_the_slot_in_one_height_and_the_drop_settle
 fn off_the_empty_space_the_slot_turns_back_into_its_line() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, work, home) =
+    let (_one, ids, hitechcloudmail, cx, work, home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    let _empty = with_an_empty_space(&nimbra, cx, &home);
-    let (_settings, mut scx) = spaces_page(&nimbra, cx);
+    let _empty = with_an_empty_space(&hitechcloudmail, cx, &home);
+    let (_settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     let none = Modifiers::none();
     // Work's first account over Empty (below it), halfway, then off every card.
     let (target, row) = (
@@ -2059,7 +2113,7 @@ fn off_the_empty_space_the_slot_turns_back_into_its_line() {
     );
     scx.simulate_mouse_up(away, MouseButton::Left, none);
     settle(&mut scx, 80);
-    nimbra.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[0]), work));
+    hitechcloudmail.read_with(cx, |n, _| assert_eq!(n.settings.space_of(&ids[0]), work));
 }
 
 /// Settings › Spaces with no Spaces (two accounts), `width` wide.
@@ -2067,7 +2121,7 @@ fn no_spaces_page(
     app: &mut gpui::TestAppContext,
 ) -> (
     crate::app::app_tests::OneApp,
-    Entity<Nimbra>,
+    Entity<HiTechCloudMail>,
     WindowHandle<SettingsWindow>,
     VisualTestContext,
 ) {
@@ -2075,15 +2129,15 @@ fn no_spaces_page(
         server_with("me@work.example", "w1"),
         server_with("me@home.example", "h1"),
     ];
-    let (one, _, nimbra, cx) = launched_with(app, &servers);
-    let (settings, scx) = spaces_page(&nimbra, cx);
-    (one, nimbra, settings, scx)
+    let (one, _, hitechcloudmail, cx) = launched_with(app, &servers);
+    let (settings, scx) = spaces_page(&hitechcloudmail, cx);
+    (one, hitechcloudmail, settings, scx)
 }
 
 #[test]
 fn spaces_page_without_spaces_draws_the_illustration_points_button_and_switch() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, settings, mut scx) = no_spaces_page(&mut app);
+    let (_one, hitechcloudmail, settings, mut scx) = no_spaces_page(&mut app);
     settle(&mut scx, 2);
     for what in [
         "spaces-illustration",
@@ -2108,19 +2162,19 @@ fn spaces_page_without_spaces_draws_the_illustration_points_button_and_switch() 
     }
     // The switch flips the setting, and the main window's band follows.
     press(settings, &mut scx, "space-switcher-shown", "space");
-    nimbra.read_with(&scx, |n, _| {
+    hitechcloudmail.read_with(&scx, |n, _| {
         assert!(!n.sidebar_prefs.show_space_switcher && !n.band_shown())
     });
     press(settings, &mut scx, "space-switcher-shown", "space");
-    nimbra.read_with(&scx, |n, _| assert!(n.band_shown()));
+    hitechcloudmail.read_with(&scx, |n, _| assert!(n.band_shown()));
 }
 
 #[test]
 fn spaces_page_with_spaces_has_the_compact_intro_and_the_switch() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, work, home) =
+    let (_one, _ids, hitechcloudmail, cx, work, home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    let (_settings, mut scx) = spaces_page(&nimbra, cx);
+    let (_settings, mut scx) = spaces_page(&hitechcloudmail, cx);
     settle(&mut scx, 2);
     assert!(scx.debug_bounds("spaces-intro-switcher").is_some());
     assert!(scx.debug_bounds("spaces-illustration").is_none());
@@ -2137,14 +2191,14 @@ fn spaces_page_with_spaces_has_the_compact_intro_and_the_switch() {
         gpui::Modifiers::none(),
     );
     scx.run_until_parked();
-    nimbra.read_with(&scx, |n, _| assert_eq!(n.settings.active_space_id(), home));
+    hitechcloudmail.read_with(&scx, |n, _| assert_eq!(n.settings.active_space_id(), home));
 }
 
 #[test]
 fn spaces_page_without_spaces_fits_down_to_the_narrowest_window() {
     use gpui::px;
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, _settings, mut scx) = no_spaces_page(&mut app);
+    let (_one, _hitechcloud_mail, _settings, mut scx) = no_spaces_page(&mut app);
     for width in [860., 640., 560., 480., 420.] {
         scx.simulate_resize(gpui::size(crate::ui::to_screen(width), px(900.)));
         settle(&mut scx, 2);
@@ -2183,8 +2237,9 @@ fn spaces_page_without_spaces_fits_down_to_the_narrowest_window() {
 #[test]
 fn privacy_and_security_keeps_its_rows_while_the_window_comes_forward() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@example.com", "t1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@example.com", "t1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |settings, _, cx| settings.show(Tab::Privacy, None, cx))
         .expect("the Settings window is open");
@@ -2216,12 +2271,13 @@ fn privacy_and_security_keeps_its_rows_while_the_window_comes_forward() {
 
 #[test]
 fn a_mailbox_picked_on_the_account_page_is_saved() {
-    use nimbra_core::mail::Role;
+    use hitechcloud_mail_core::mail::Role;
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let _settings = account_page(&nimbra, cx);
+    let (_one, ids, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let _settings = account_page(&hitechcloudmail, cx);
     let id = ids[0].clone();
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.set_mailbox(&id, Role::Archive, Some("f4f6c64".into()), cx);
         // One folder does one job.
         n.set_mailbox(&id, Role::Trash, Some("f4f6c64".into()), cx);
@@ -2241,7 +2297,7 @@ fn a_mailbox_picked_on_the_account_page_is_saved() {
 }
 
 /// The folder chosen for `role` by `account`, as saved on disk.
-fn saved_mailbox(account: &str, role: nimbra_core::mail::Role) -> Option<String> {
+fn saved_mailbox(account: &str, role: hitechcloud_mail_core::mail::Role) -> Option<String> {
     saved()
         .accounts
         .iter()
@@ -2254,7 +2310,7 @@ fn pick_mailbox(
     settings: WindowHandle<SettingsWindow>,
     cx: &mut VisualTestContext,
     account: &str,
-    role: nimbra_core::mail::Role,
+    role: hitechcloud_mail_core::mail::Role,
     label: Option<&str>,
 ) {
     let pick = MailboxPick {
@@ -2280,8 +2336,9 @@ fn mailbox_asked(settings: WindowHandle<SettingsWindow>, cx: &mut VisualTestCont
 #[test]
 fn archive_says_it_shows_as_done_also_to_a_screen_reader() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = account_page(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = account_page(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     crate::app::a11y_tests::screen_reader_on(&mut scx);
     let archive = crate::app::a11y_tests::A11yTree::of(&mut scx)
@@ -2292,10 +2349,11 @@ fn archive_says_it_shows_as_done_also_to_a_screen_reader() {
 
 #[test]
 fn a_folder_picked_for_trash_asks_first_and_cancel_keeps_the_one_before() {
-    use nimbra_core::mail::Role;
+    use hitechcloud_mail_core::mail::Role;
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = account_page(&nimbra, cx);
+    let (_one, ids, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = account_page(&hitechcloudmail, cx);
     let id = ids[0].clone();
     // Trash asks first, and nothing changes until it is answered.
     pick_mailbox(settings, cx, &id, Role::Trash, Some("Old mail"));
@@ -2339,7 +2397,7 @@ fn a_folder_picked_for_trash_asks_first_and_cancel_keeps_the_one_before() {
 
 #[test]
 fn tags_and_folders_with_a_job_of_the_servers_are_not_offered() {
-    use nimbra_core::mail::Role;
+    use hitechcloud_mail_core::mail::Role;
     let labels = vec![
         mail::Label::new("work", "Work"),
         mail::Label::tag("urgent", "Urgent"),
@@ -2351,7 +2409,7 @@ fn tags_and_folders_with_a_job_of_the_servers_are_not_offered() {
         (Role::Trash, mail::Label::new("bin", "Bin")),
         (Role::Sent, mail::Label::new("sent", "Sent Items")),
     ];
-    let mut chosen = nimbra_core::settings::Mailboxes::default();
+    let mut chosen = hitechcloud_mail_core::settings::Mailboxes::default();
     chosen.set(Role::Trash, Some("bin"));
     let server = vec!["deleted".to_string(), "sent".to_string()];
     let offered = |role| -> Vec<String> {
@@ -2368,15 +2426,15 @@ fn tags_and_folders_with_a_job_of_the_servers_are_not_offered() {
 
 #[test]
 fn a_choice_for_an_account_not_shown_builds_its_connection_again() {
-    use nimbra_core::mail::Role;
+    use hitechcloud_mail_core::mail::Role;
     let (work, home) = (
         server_with("me@work.example", "w1"),
         server_with("me@home.example", "h1"),
     );
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work, home.clone()]);
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &[work, home.clone()]);
     let connected = |cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        hitechcloudmail.read_with(cx, |n, _| {
             n.others
                 .get(&ids[1])
                 .map(|c| Arc::as_ptr(c) as *const () as usize)
@@ -2396,13 +2454,13 @@ fn a_choice_for_an_account_not_shown_builds_its_connection_again() {
     let again = server_with("me@home.example", "h1");
     let now = Arc::as_ptr(&again) as *const () as usize;
     crate::app::app_tests::sign_in_anew(&ids[1], again);
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.set_mailbox(&ids[1], Role::Archive, Some("Old mail".into()), cx)
     });
     cx.run_until_parked();
     assert_eq!(connected(cx), Some(now));
     // The account shown kept its own.
-    let shown = nimbra.read_with(cx, |n, _| n.account_id.clone());
+    let shown = hitechcloudmail.read_with(cx, |n, _| n.account_id.clone());
     assert_eq!(shown, ids[0]);
     assert_eq!(
         saved_mailbox(&ids[1], Role::Archive).as_deref(),
@@ -2412,12 +2470,13 @@ fn a_choice_for_an_account_not_shown_builds_its_connection_again() {
 
 #[test]
 fn a_folder_picked_comes_back_with_a_backup_and_a_launch() {
-    use nimbra_core::mail::Role;
+    use hitechcloud_mail_core::mail::Role;
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, ids, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     let id = ids[0].clone();
     let chosen = |cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        hitechcloudmail.read_with(cx, |n, _| {
             n.settings
                 .accounts
                 .iter()
@@ -2425,7 +2484,7 @@ fn a_folder_picked_comes_back_with_a_backup_and_a_launch() {
                 .and_then(|a| a.mailboxes.get(Role::Archive).map(str::to_string))
         })
     };
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.set_mailbox(&id, Role::Archive, Some("Old mail".into()), cx)
     });
     cx.run_until_parked();
@@ -2435,16 +2494,16 @@ fn a_folder_picked_comes_back_with_a_backup_and_a_launch() {
         Some("Old mail")
     );
     // Exported, then the server's own picked again, then imported: back.
-    let settings = open_settings(&nimbra, cx);
+    let settings = open_settings(&hitechcloudmail, cx);
     let file = crate::folders::data()
         .expect("the tests' folder")
-        .join(nimbra_core::backup::FILE_NAME);
+        .join(hitechcloud_mail_core::backup::FILE_NAME);
     press(settings, cx, "backup-export", "space");
     let saved_to = file.clone();
     cx.simulate_new_path_selection(move |_| Some(saved_to));
     cx.run_until_parked();
     assert!(file.exists());
-    nimbra.update(cx, |n, cx| n.set_mailbox(&id, Role::Archive, None, cx));
+    hitechcloudmail.update(cx, |n, cx| n.set_mailbox(&id, Role::Archive, None, cx));
     cx.run_until_parked();
     assert_eq!(chosen(cx), None);
     press(settings, cx, "backup-import", "space");
@@ -2462,10 +2521,10 @@ fn a_folder_picked_comes_back_with_a_backup_and_a_launch() {
 #[test]
 fn notifications_mutes_a_space_and_keeps_one_off_the_badge() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, work, home) =
+    let (_one, _ids, hitechcloudmail, cx, work, home) =
         crate::app::spaces_tests::launched_in_spaces(&mut app);
-    nimbra.update(cx, |n, _| n.settings.dock_badge = true);
-    let settings = open_settings(&nimbra, cx);
+    hitechcloudmail.update(cx, |n, _| n.settings.dock_badge = true);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.tab = Tab::Notifications;
@@ -2484,7 +2543,7 @@ fn notifications_mutes_a_space_and_keeps_one_off_the_badge() {
     // Spaces in their order: Home, then Work. Work off the badge, Home muted.
     click(&mut scx, "badge-space-1");
     click(&mut scx, "mute-space-0");
-    nimbra.read_with(&scx, |n, _| {
+    hitechcloudmail.read_with(&scx, |n, _| {
         assert!(n.settings.unbadged_spaces.contains(&work));
         assert!(!n.settings.muted_spaces.contains(&work));
         assert!(n.settings.muted_spaces.contains(&home));
@@ -2492,13 +2551,13 @@ fn notifications_mutes_a_space_and_keeps_one_off_the_badge() {
     });
     // Muted, Home's badge switch is inert: a click changes nothing.
     click(&mut scx, "badge-space-0");
-    nimbra.read_with(&scx, |n, _| {
+    hitechcloudmail.read_with(&scx, |n, _| {
         assert!(!n.settings.unbadged_spaces.contains(&home))
     });
     // And back.
     click(&mut scx, "badge-space-1");
     click(&mut scx, "mute-space-0");
-    nimbra.read_with(&scx, |n, _| {
+    hitechcloudmail.read_with(&scx, |n, _| {
         assert!(n.settings.unbadged_spaces.is_empty());
         assert!(n.settings.muted_spaces.is_empty());
     });
@@ -2507,7 +2566,7 @@ fn notifications_mutes_a_space_and_keeps_one_off_the_badge() {
 #[test]
 fn notifications_lists_no_spaces_without_them() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, settings, mut scx) = no_spaces_page(&mut app);
+    let (_one, _hitechcloud_mail, settings, mut scx) = no_spaces_page(&mut app);
     settings
         .update(&mut scx, |s, _, cx| {
             s.tab = Tab::Notifications;
@@ -2522,8 +2581,9 @@ fn notifications_lists_no_spaces_without_them() {
 #[test]
 fn the_results_keep_their_gap_above_the_first_and_below_the_last_while_scrolling() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     // Short, so the results scroll.
     scx.simulate_resize(gpui::size(gpui::px(900.), gpui::px(420.)));
@@ -2575,8 +2635,9 @@ fn the_results_keep_their_gap_above_the_first_and_below_the_last_while_scrolling
 fn diagnostics_fits_and_lines_up_at_every_width() {
     use gpui::px;
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.diagnostics_sample = true;
@@ -2753,8 +2814,9 @@ fn diagnostics_fits_and_lines_up_at_every_width() {
 fn diagnostics_log_scrolls_inside_its_block() {
     use gpui::{Modifiers, ScrollDelta, ScrollEvent, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.diagnostics_sample = true;
@@ -2771,7 +2833,11 @@ fn diagnostics_log_scrolls_inside_its_block() {
             } else {
                 String::new()
             };
-            format!("09:{:02}:{:02} nimbra: line {i} {long}", i / 60, i % 60)
+            format!(
+                "09:{:02}:{:02} hitechcloud-mail: line {i} {long}",
+                i / 60,
+                i % 60
+            )
         })
         .collect();
     let wheel = |scx: &mut VisualTestContext, x: f32, y: f32| {
@@ -2910,8 +2976,9 @@ fn diagnostics_log_scrolls_inside_its_block() {
 fn diagnostics_opens_without_a_jump_and_refreshes_in_place() {
     use gpui::px;
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     scx.simulate_resize(gpui::size(crate::ui::to_screen(860.), px(3000.)));
     settle(&mut scx, 2);
@@ -2967,7 +3034,7 @@ fn diagnostics_opens_without_a_jump_and_refreshes_in_place() {
     assert!(!reading(&mut scx));
     assert!(scx.debug_bounds("diagnostics-log-loading").is_none());
     let lines: Vec<String> = (0..200)
-        .map(|i| format!("09:{:02}:{:02} nimbra: line {i}", i / 60, i % 60))
+        .map(|i| format!("09:{:02}:{:02} hitechcloud-mail: line {i}", i / 60, i % 60))
         .collect();
     settings
         .update(&mut scx, |s, _, cx| {
@@ -3007,8 +3074,9 @@ fn diagnostics_opens_without_a_jump_and_refreshes_in_place() {
 #[test]
 fn a_search_result_opens_its_fold_on_diagnostics() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.show(Tab::Diagnostics, None, cx);
@@ -3027,14 +3095,15 @@ fn a_search_result_opens_its_fold_on_diagnostics() {
 #[test]
 fn clear_log_asks_first_and_empties_both_logs() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     // The tests' own folder (`folders::sandbox`), never the app's.
     let path = crate::logging::file().expect("a log file");
     let old = path.with_extension("old.log");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, "09:41:07 nimbra: listed Inbox\n").unwrap();
-    std::fs::write(&old, "09:00:00 nimbra: started\n").unwrap();
-    let settings = open_settings(&nimbra, cx);
+    std::fs::write(&path, "09:41:07 hitechcloud-mail: listed Inbox\n").unwrap();
+    std::fs::write(&old, "09:00:00 hitechcloud-mail: started\n").unwrap();
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.diagnostics_log = true;
@@ -3057,11 +3126,11 @@ fn clear_log_asks_first_and_empties_both_logs() {
     assert!(!asking(&mut scx));
     assert_eq!(
         std::fs::read_to_string(&path).unwrap(),
-        "09:41:07 nimbra: listed Inbox\n"
+        "09:41:07 hitechcloud-mail: listed Inbox\n"
     );
     assert_eq!(
         std::fs::read_to_string(&old).unwrap(),
-        "09:00:00 nimbra: started\n"
+        "09:00:00 hitechcloud-mail: started\n"
     );
     click(&mut scx, "diagnostics-clear");
     click(&mut scx, "confirm-clear-log");
@@ -3077,7 +3146,7 @@ fn clear_log_asks_first_and_empties_both_logs() {
 }
 
 /// A server whose account has the folder GitHub and the tag Todo.
-fn server_with_places() -> Arc<nimbra_core::testing::Fake> {
+fn server_with_places() -> Arc<hitechcloud_mail_core::testing::Fake> {
     let server = server_with("me@work.example", "w1");
     let places = [
         mail::Label::new("github", "GitHub"),
@@ -3110,8 +3179,8 @@ fn a_quick_action_made_from_the_keyboard_runs_by_its_key() {
     use crate::quick_actions::Then;
     let mut app = gpui::TestAppContext::single();
     let server = server_with_places();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&server));
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&server));
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-9");
     press(settings, cx, "quick-new", "space");
     // The name has the keyboard; with nothing else set yet, Return saves nothing.
@@ -3169,8 +3238,9 @@ fn a_quick_action_made_from_the_keyboard_runs_by_its_key() {
 #[test]
 fn a_key_moves_between_shortcuts_and_quick_actions_only_when_asked() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-9");
     let wait = |cx: &mut VisualTestContext| {
         cx.executor()
@@ -3206,7 +3276,7 @@ fn a_key_moves_between_shortcuts_and_quick_actions_only_when_asked() {
     press(settings, cx, "quick-save", "space");
     assert!(done().is_empty());
     assert_eq!(quick_list()[1], ("Two".to_string(), Some("q".to_string())));
-    // Every shortcut as it came again: a key Nimbra's own have wins.
+    // Every shortcut as it came again: a key HiTechCloud Mail's own have wins.
     settings
         .update(cx, |s, _, cx| {
             s.keep_quick(vec![quick("One", Some("e"))], cx);
@@ -3219,8 +3289,9 @@ fn a_key_moves_between_shortcuts_and_quick_actions_only_when_asked() {
 #[test]
 fn quick_actions_are_put_in_order_and_deleted_from_the_keyboard() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-9");
     settings
         .update(cx, |s, _, cx| {
@@ -3265,13 +3336,14 @@ fn quick_actions_are_put_in_order_and_deleted_from_the_keyboard() {
 #[test]
 fn deleting_a_space_is_answered_from_the_keyboard() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = rich_settings(&mut app);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) = rich_settings(&mut app);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| s.show(Tab::Spaces, None, cx))
         .unwrap();
     cx.run_until_parked();
-    let spaces = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.settings.spaces.len());
+    let spaces =
+        |cx: &mut VisualTestContext| hitechcloudmail.read_with(cx, |n, _| n.settings.spaces.len());
     assert_eq!(spaces(cx), 2);
     press(settings, cx, ("space-delete", 0usize), "space");
     assert!(settings.read_with(cx, |s, _| s.dialog_open()).unwrap());
@@ -3290,14 +3362,15 @@ fn deleting_a_space_is_answered_from_the_keyboard() {
 #[test]
 fn a_filter_is_deleted_once_its_question_is_answered() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let account = nimbra.read_with(cx, |n, _| n.settings.accounts[0].id.clone());
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let account = hitechcloudmail.read_with(cx, |n, _| n.settings.accounts[0].id.clone());
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| s.show(Tab::Filters, None, cx))
         .unwrap();
     cx.run_until_parked();
-    let filter = |id: &str, query: &str| nimbra_core::filters::Filter {
+    let filter = |id: &str, query: &str| hitechcloud_mail_core::filters::Filter {
         id: id.into(),
         query: query.into(),
         archive: true,
@@ -3357,14 +3430,15 @@ fn a_list_stays_on_the_screen() {
 #[test]
 fn a_theme_is_pasted_undone_and_copied_as_json() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-3");
     let clip = |cx: &mut VisualTestContext, text: &str| {
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.into()));
     };
     let shown = |cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        hitechcloudmail.read_with(cx, |n, _| {
             (n.settings.theme_colors, n.settings.custom_colors.clone())
         })
     };
@@ -3400,7 +3474,7 @@ fn a_theme_is_pasted_undone_and_copied_as_json() {
 
     // A colour changed since is not thrown away by an Undo.
     press(settings, cx, "theme-json-paste", "space");
-    nimbra.update(cx, |n, cx| n.set_custom_color(true, 0, 0x101010, cx));
+    hitechcloudmail.update(cx, |n, cx| n.set_custom_color(true, 0, 0x101010, cx));
     assert!(!undo(cx));
 
     // Copy gives JSON that Paste takes, with every colour in it.
@@ -3415,12 +3489,13 @@ fn a_theme_is_pasted_undone_and_copied_as_json() {
 #[test]
 fn community_themes_open_in_the_browser() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let settings = open_settings(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
     keys(settings, cx, "secondary-3");
     press(settings, cx, "community-themes", "space");
     let opened = cx.opened_url();
-    assert_eq!(opened.as_deref(), Some("https://themes.nimbra.me/"));
+    assert_eq!(opened.as_deref(), Some("https://hitechcloud.vn/"));
 }
 
 #[test]
@@ -3430,11 +3505,11 @@ fn a_new_filters_account_is_picked_in_the_field_composing_has() {
         server_with("me@work.example", "w1"),
         server_with("me@home.example", "h1"),
     ];
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &servers);
-    let ids: Vec<String> = nimbra.read_with(cx, |n, _| {
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, &servers);
+    let ids: Vec<String> = hitechcloudmail.read_with(cx, |n, _| {
         n.settings.accounts.iter().map(|a| a.id.clone()).collect()
     });
-    let settings = open_settings(&nimbra, cx);
+    let settings = open_settings(&hitechcloudmail, cx);
     settings
         .update(cx, |s, _, cx| {
             s.tab = Tab::Filters;

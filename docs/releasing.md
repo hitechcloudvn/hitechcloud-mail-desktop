@@ -1,4 +1,4 @@
-# Releasing Nimbra
+# Releasing HiTechCloud Mail
 
 A release is one command on the maintainer's Mac:
 
@@ -22,7 +22,7 @@ Every file a release ships can be traced to the commit it was built from: see [V
    `--local`, updates Homebrew).
 2. **For `--local` only** (building on your Mac instead, see [Building on your Mac](#building-on-your-mac)):
    Xcode 26, the Developer ID Application certificate in the login keychain, a notarytool profile and
-   `~/.config/nimbra/build.env` and `oauth.env`, as described there.
+   `~/.config/hitechcloud-mail/build.env` and `oauth.env`, as described there.
 
 ### On GitHub
 
@@ -36,8 +36,8 @@ repository secret, so only the job that signs can read it, and only for a releas
 | Environment | Used by | Its secrets |
 | --- | --- | --- |
 | `macos-release` | `macos.yml` › `sign` | the Developer ID and the notary key (below) |
-| `windows-release` | `windows.yml` › `publish` | `NIMBRA_WINDOWS_UPDATE_KEY` |
-| `linux-release` | `linux.yml` › `publish` | `NIMBRA_APT_SIGNING_KEY`, `NIMBRA_WINDOWS_UPDATE_KEY` |
+| `windows-release` | `windows.yml` › `publish` | `HITECHCLOUD_MAIL_WINDOWS_UPDATE_KEY` |
+| `linux-release` | `linux.yml` › `publish` | `HITECHCLOUD_MAIL_APT_SIGNING_KEY`, `HITECHCLOUD_MAIL_WINDOWS_UPDATE_KEY` |
 | `homebrew-tap` | `macos.yml` › `homebrew` | `HOMEBREW_TAP_DEPLOY_KEY` |
 
 Each has:
@@ -53,21 +53,21 @@ The secrets:
 
 | Secret | Environment | What it is |
 | --- | --- | --- |
-| `MACOS_CERTIFICATE_P12` | macos-release | The Developer ID Application identity (certificate and private key) for team `62TSR9B3L6`, with Apple's intermediate, as a base64 `.p12` |
+| `MACOS_CERTIFICATE_P12` | macos-release | The Developer ID Application identity (certificate and private key) for team `HITECHCLOUD_TEAM_ID`, with Apple's intermediate, as a base64 `.p12` |
 | `MACOS_CERTIFICATE_PASSWORD` | macos-release | That `.p12`'s password |
 | `APPLE_API_KEY_P8` | macos-release | An App Store Connect API key with the **Developer** role: the text of its `AuthKey_<id>.p8` |
 | `APPLE_API_KEY_ID` | macos-release | Its key ID |
 | `APPLE_API_ISSUER_ID` | macos-release | The issuer ID shown above the keys |
-| `NIMBRA_WINDOWS_UPDATE_KEY` | windows-release, linux-release | The Ed25519 private key (PEM) that signs the Windows installer's and the Linux tarball's and AppImage's update feeds; its public half is `UPDATE_KEY` in `src/update.rs` |
-| `NIMBRA_APT_SIGNING_KEY` | linux-release | The OpenPGP private key (`DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`) that signs the .rpm packages and the APT, DNF and pacman repositories; its public half is `linux/nimbra-archive-key.asc` |
-| `HOMEBREW_TAP_DEPLOY_KEY` | homebrew-tap | The private half of a deploy key (Ed25519) on [nimbra-mail/homebrew-tap](https://github.com/nimbra-mail/homebrew-tap) with write access, and on no other repository. To replace it, make a new key pair, add the public half to the tap (Settings › Deploy keys, Allow write access), set this secret from the private half and delete the old key |
+| `HITECHCLOUD_MAIL_WINDOWS_UPDATE_KEY` | windows-release, linux-release | The Ed25519 private key (PEM) that signs the Windows installer's and the Linux tarball's and AppImage's update feeds; its public half is `UPDATE_KEY` in `src/update.rs` |
+| `HITECHCLOUD_MAIL_APT_SIGNING_KEY` | linux-release | The OpenPGP private key (`DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`) that signs the .rpm packages and the APT, DNF and pacman repositories; its public half is `linux/hitechcloud-mail-archive-key.asc` |
+| `HOMEBREW_TAP_DEPLOY_KEY` | homebrew-tap | The private half of a deploy key (Ed25519) on [hitechcloudvn/homebrew-tap](https://github.com/hitechcloudvn/homebrew-tap) with write access, and on no other repository. To replace it, make a new key pair, add the public half to the tap (Settings › Deploy keys, Allow write access), set this secret from the private half and delete the old key |
 
-The maintainer keeps a copy of the last two off the repo, in `~/.config/nimbra/` (`windows-update-key.pem`,
+The maintainer keeps a copy of the last two off the repo, in `~/.config/hitechcloud-mail/` (`windows-update-key.pem`,
 `apt-signing-key.asc`, mode 600). GitHub never shows a secret again, so that copy is the only way to put one back.
 
-The builds use repository secrets, which aren't signing keys: `NIMBRA_GOOGLE_CLIENT_ID`,
-`NIMBRA_GOOGLE_CLIENT_SECRET`, `NIMBRA_MICROSOFT_CLIENT_ID` (the [sign-in clients](#sign-in-clients)) and
-`NIMBRA_POSTHOG_KEY` (see Telemetry in [privacy.md](privacy.md)).
+The builds use repository secrets, which aren't signing keys: `HITECHCLOUD_MAIL_GOOGLE_CLIENT_ID`,
+`HITECHCLOUD_MAIL_GOOGLE_CLIENT_SECRET`, `HITECHCLOUD_MAIL_MICROSOFT_CLIENT_ID` (the [sign-in clients](#sign-in-clients)) and
+`HITECHCLOUD_MAIL_POSTHOG_KEY` (see Telemetry in [privacy.md](privacy.md)).
 
 #### Adding or replacing the certificate
 
@@ -92,7 +92,7 @@ the same way, and replace both secrets. Apps signed before keep working: their s
 #### Adding or replacing the notary key
 
 1. In [App Store Connect](https://appstoreconnect.apple.com) › Users and Access › Integrations › **Team Keys**, generate
-   a key named "Nimbra notarization" with the **Developer** role (it can notarize, nothing that changes the account).
+   a key named "HiTechCloud Mail notarization" with the **Developer** role (it can notarize, nothing that changes the account).
 2. Download `AuthKey_<id>.p8`. Apple offers it **once**.
 3. Upload it with its key ID and the issuer ID shown above the list:
 
@@ -108,15 +108,15 @@ If a key may have leaked, revoke it in the same page and make a new one: nothing
 
 #### Putting back the Windows and Linux keys
 
-From the copies in `~/.config/nimbra/`, without printing them:
+From the copies in `~/.config/hitechcloud-mail/`, without printing them:
 
 ```sh
-gh secret set NIMBRA_WINDOWS_UPDATE_KEY --env windows-release < ~/.config/nimbra/windows-update-key.pem
-gh secret set NIMBRA_WINDOWS_UPDATE_KEY --env linux-release   < ~/.config/nimbra/windows-update-key.pem
-gh secret set NIMBRA_APT_SIGNING_KEY    --env linux-release   < ~/.config/nimbra/apt-signing-key.asc
+gh secret set HITECHCLOUD_MAIL_WINDOWS_UPDATE_KEY --env windows-release < ~/.config/hitechcloud-mail/windows-update-key.pem
+gh secret set HITECHCLOUD_MAIL_WINDOWS_UPDATE_KEY --env linux-release   < ~/.config/hitechcloud-mail/windows-update-key.pem
+gh secret set HITECHCLOUD_MAIL_APT_SIGNING_KEY    --env linux-release   < ~/.config/hitechcloud-mail/apt-signing-key.asc
 ```
 
-To check a copy is the key in use: `openssl pkey -in ~/.config/nimbra/windows-update-key.pem -pubout` must end in the
+To check a copy is the key in use: `openssl pkey -in ~/.config/hitechcloud-mail/windows-update-key.pem -pubout` must end in the
 bytes of `UPDATE_KEY` (`41ec2d10…9ea4`), and the OpenPGP key's fingerprint must be `DFD9…28D5`.
 
 **Replacing them is not like the Apple keys.** Installed apps trust these two by their public halves, so a new one
@@ -125,7 +125,7 @@ reaches people only through an update signed with the old one:
 - **The update key:** release a version with the new public key in `UPDATE_KEY`, signed with the old key; switch the
   secret to the new key only for the release after. If the old key is lost or leaked, Windows PCs and Linux tarballs
   and AppImages have to install the next version by hand once.
-- **The packages' key:** publish the new public key in `linux/` and on nimbra.me/apt beside the old one, ship a
+- **The packages' key:** publish the new public key in `linux/` and on github.com/hitechcloudvn/hitechcloud-mail-desktop/releases beside the old one, ship a
   release whose .deb and .rpm add it, then sign with the new one. If the old key leaked, say so on the website and
   in the release notes, since people's systems trust it until they remove it.
 
@@ -144,15 +144,15 @@ until the checks pass and the notes are written (the version in `Cargo.toml` is 
    pushes both.
 5. **The build on GitHub.** The tag starts the three release workflows. The script follows the macOS one and prints
    its address: **approve it there** (Review deployments › macos-release). It then:
-   - **builds** `Nimbra.app` for Apple silicon and for Intel Macs, unsigned, in a job with no signing key (the crates'
+   - **builds** `HiTechCloudMail.app` for Apple silicon and for Intel Macs, unsigned, in a job with no signing key (the crates'
      build scripts run there, so they never see it);
    - **signs** both with the Developer ID (hardened runtime, secure timestamp: `scripts/sign-macos.sh`) in a keychain
      made for the run, **notarizes and staples** them and their disk images with the API key
      (`scripts/notarize-macos.sh`), and checks them with Gatekeeper, all through `scripts/build-macos-release.sh`;
    - **attests** the disk images (`actions/attest-build-provenance`): a signed record, kept by GitHub, of the
      workflow, the commit and the tag each was built from;
-   - **publishes** the GitHub Release `v<version>` with `Nimbra-<version>.dmg`, a copy named `Nimbra.dmg`,
-     `latest.json`, the Intel Macs' `Nimbra-Intel-<version>.dmg`, a copy named `Nimbra-Intel.dmg` and
+   - **publishes** the GitHub Release `v<version>` with `HiTechCloud Mail-<version>.dmg`, a copy named `HiTechCloudMail.dmg`,
+     `latest.json`, the Intel Macs' `HiTechCloudMail-Intel-<version>.dmg`, a copy named `HiTechCloudMail-Intel.dmg` and
      `latest-intel.json`, and `SHA256SUMS.txt`, with
      the changelog section as its notes.
 
@@ -161,9 +161,9 @@ until the checks pass and the notes are written (the version in `Cargo.toml` is 
    open their runs in the Actions tab), then attest and attach their installers, packages and update feeds, and add
    theirs to `SHA256SUMS.txt`, one after the other. The whole Mac build takes about 45 minutes.
 6. **Homebrew.** Once the release is out, the workflow's `homebrew` job (after your approval, homebrew-tap) sets the
-   new version, the DMG's SHA-256 and the oldest macOS in `Casks/nimbra.rb` of
-   [nimbra-mail/homebrew-tap](https://github.com/nimbra-mail/homebrew-tap), commits `chore: nimbra <version>` and
-   pushes it with the tap's deploy key, so `brew install --cask nimbra-mail/tap/nimbra` installs the new version. An
+   new version, the DMG's SHA-256 and the oldest macOS in `Casks/hitechcloud-mail.rb` of
+   [hitechcloudvn/homebrew-tap](https://github.com/hitechcloudvn/homebrew-tap), commits `chore: hitechcloud-mail <version>` and
+   pushes it with the tap's deploy key, so `brew install --cask hitechcloudvn/tap/hitechcloud-mail` installs the new version. An
    alpha or beta is left out. With `--local` the script does it instead, with your own `gh` sign-in; if that fails,
    the release is still out and it prints the lines to set by hand.
 
@@ -180,8 +180,8 @@ gh workflow run macos.yml --ref main
 ```
 
 Approve it when it asks. It builds, signs, notarizes and attests, and keeps the disk images as the run's artifact
-(`nimbra-macos-release`), but publishes nothing. Download and open them to check:
-`gh run download <run> -n nimbra-macos-release`.
+(`hitechcloud-mail-macos-release`), but publishes nothing. Download and open them to check:
+`gh run download <run> -n hitechcloud-mail-macos-release`.
 
 `--skip-ci` skips the CI check, for when CI is down and you've run the checks yourself.
 
@@ -197,7 +197,7 @@ that section into `## [<version>] - <date>` and uses it as the release notes; wi
 ./scripts/release 0.1.0 --alpha
 ```
 
-marks the GitHub Release as a pre-release titled "Nimbra 0.1.0 alpha" (`--beta` for a beta): the tag's message says so,
+marks the GitHub Release as a pre-release titled "HiTechCloud Mail 0.1.0 alpha" (`--beta` for a beta): the tag's message says so,
 and the workflow reads it. The version stays a plain
 `0.1.0`, as macOS wants numbers only in an app's version. A pre-release is not what GitHub's "latest release" links
 point to, so the README links to the Releases page.
@@ -205,20 +205,20 @@ point to, so the README links to the Releases page.
 ### Updates
 
 Each release also gets a `latest.json` (its version, the DMG's address and SHA-256, and the release page). The website
-serves the newest release's copy, alphas included, at `https://nimbra.me/releases/latest.json`, and release builds of
+serves the newest release's copy, alphas included, at `https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest/download/latest.json`, and release builds of
 the app check it (`src/update.rs`). A release reaches installed apps within a few minutes of being published and an app
-check after that. Only builds made with `NIMBRA_RELEASE=1` know the address; any other build never updates.
+check after that. Only builds made with `HITECHCLOUD_MAIL_RELEASE=1` know the address; any other build never updates.
 
 The app installs an update only when the download's SHA-256 matches `latest.json`, it is signed by a Developer ID of
-team `62TSR9B3L6`, and Apple notarized it. Where it was built doesn't matter to it: a disk image the workflow made and
+team `HITECHCLOUD_TEAM_ID`, and Apple notarized it. Where it was built doesn't matter to it: a disk image the workflow made and
 one made on your Mac pass the same checks.
 
 ### Sign-in clients
 
-A release build includes the Google and Microsoft OAuth clients, so that people who download Nimbra can add those
+A release build includes the Google and Microsoft OAuth clients, so that people who download HiTechCloud Mail can add those
 accounts without setting up their own. The workflows pass them from the repository secrets; a `--local` build reads
-the three `NIMBRA_*_CLIENT_*` lines from `~/.config/nimbra/oauth.env`. `scripts/bundle-macos.sh` stops a release build
-(`NIMBRA_RELEASE=1`) that has any of them missing. None of them is secret (Google treats a desktop app's client
+the three `HITECHCLOUD_MAIL_*_CLIENT_*` lines from `~/.config/hitechcloud-mail/oauth.env`. `scripts/bundle-macos.sh` stops a release build
+(`HITECHCLOUD_MAIL_RELEASE=1`) that has any of them missing. None of them is secret (Google treats a desktop app's client
 secret as public, and sign-in uses PKCE), but they still stay out of the repo.
 
 ## Verifying a download
@@ -227,14 +227,14 @@ Anyone can check that a file from a release was built by this repo's workflows f
 computer:
 
 ```sh
-gh attestation verify Nimbra-0.2.0.dmg --repo nimbra-mail/desktop
+gh attestation verify HiTechCloudMail-0.2.0.dmg --repo hitechcloudvn/hitechcloud-mail-desktop
 ```
 
-It prints the workflow, the commit and the tag the file came from. The same works for `Nimbra-Setup-<version>.exe`, `Nimbra-Portable-<version>.zip`, the
+It prints the workflow, the commit and the tag the file came from. The same works for `HiTechCloudMail-Setup-<version>.exe`, `HiTechCloudMail-Portable-<version>.zip`, the
 `.deb`, `.rpm`, `.AppImage` and tarballs. On a Mac, `spctl --assess --type open --context context:primary-signature -v
-Nimbra-0.2.0.dmg` also shows Apple's notarization, and `SHA256SUMS.txt` in each release lists every file's checksum.
+HiTechCloudMail-0.2.0.dmg` also shows Apple's notarization, and `SHA256SUMS.txt` in each release lists every file's checksum.
 
-The mail engine, [nimbra-core](https://github.com/nimbra-mail/core), is part of the same build: `Cargo.lock` pins it
+The mail engine, [hitechcloud-mail-core](https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core), is part of the same build: `Cargo.lock` pins it
 to a release tag of that repo, or a merged commit by its hash between core releases (CI rejects anything else), so the
 commit a download names also fixes the engine's source.
 
@@ -255,39 +255,39 @@ prefer the workflow.
 `--skip-intel` leaves the Intel Macs' build out of a local release. It needs, on that Mac:
 
 1. **Xcode 26** (for the icon compiler and `notarytool`).
-2. **The Developer ID Application certificate** for team `62TSR9B3L6`, in the login keychain.
-   `security find-identity -v -p codesigning` should list `Developer ID Application: Luan Gjokaj (62TSR9B3L6)`.
+2. **The Developer ID Application certificate** for team `HITECHCLOUD_TEAM_ID`, in the login keychain.
+   `security find-identity -v -p codesigning` should list `Developer ID Application: <HiTechCloud's Apple team> (HITECHCLOUD_TEAM_ID)`.
 3. **A notarytool profile** for the same team, saved in the keychain:
 
    ```sh
-   xcrun notarytool store-credentials nimbra --apple-id <your Apple ID> --team-id 62TSR9B3L6
+   xcrun notarytool store-credentials hitechcloud-mail --apple-id <your Apple ID> --team-id HITECHCLOUD_TEAM_ID
    ```
 
    It asks for an app-specific password (appleid.apple.com › Sign-In and Security › App-Specific Passwords).
-   `xcrun notarytool history --keychain-profile nimbra` should then work. `scripts/notarize-macos.sh` uses the API
-   key instead when `NIMBRA_NOTARY_KEY`, `NIMBRA_NOTARY_KEY_ID` and `NIMBRA_NOTARY_ISSUER` are set.
-4. **`~/.config/nimbra/build.env`** and **`~/.config/nimbra/oauth.env`** (mode 600, never in the repo):
+   `xcrun notarytool history --keychain-profile hitechcloud-mail` should then work. `scripts/notarize-macos.sh` uses the API
+   key instead when `HITECHCLOUD_MAIL_NOTARY_KEY`, `HITECHCLOUD_MAIL_NOTARY_KEY_ID` and `HITECHCLOUD_MAIL_NOTARY_ISSUER` are set.
+4. **`~/.config/hitechcloud-mail/build.env`** and **`~/.config/hitechcloud-mail/oauth.env`** (mode 600, never in the repo):
 
    ```sh
    # build.env
-   NIMBRA_POSTHOG_KEY=phc_…        # the PostHog project key; release builds carry it (see Telemetry in docs/privacy.md)
-   NIMBRA_NOTARY_PROFILE=nimbra    # the notarytool profile above (default: nimbra)
+   HITECHCLOUD_MAIL_POSTHOG_KEY=phc_…        # the PostHog project key; release builds carry it (see Telemetry in docs/privacy.md)
+   HITECHCLOUD_MAIL_NOTARY_PROFILE=hitechcloud-mail    # the notarytool profile above (default: hitechcloud-mail)
    ```
 
-The build (`scripts/build-macos-release.sh`, the same the workflow runs) makes `Nimbra.app`
-(`scripts/bundle-macos.sh`), signs, notarizes and staples it, packs `Nimbra-<version>.dmg` (`scripts/dmg-macos.sh`: it
+The build (`scripts/build-macos-release.sh`, the same the workflow runs) makes `HiTechCloudMail.app`
+(`scripts/bundle-macos.sh`), signs, notarizes and staples it, packs `HiTechCloud Mail-<version>.dmg` (`scripts/dmg-macos.sh`: it
 opens on the Inbox zero sky, `assets/dmg/background.png` and `@2x`, laid out by `scripts/dmg-settings.py` with
-[dmgbuild](https://dmgbuild.readthedocs.io), installed once into `~/.cache/nimbra`, by the versions and hashes in
+[dmgbuild](https://dmgbuild.readthedocs.io), installed once into `~/.cache/hitechcloud-mail`, by the versions and hashes in
 `scripts/dmg-requirements.txt`), signs, notarizes and staples that
-too, and checks both with Gatekeeper; then the same for Intel Macs (`NIMBRA_MAC_TARGET=x86_64-apple-darwin`, with
+too, and checks both with Gatekeeper; then the same for Intel Macs (`HITECHCLOUD_MAIL_MAC_TARGET=x86_64-apple-darwin`, with
 rustup's toolchain, since Homebrew's Rust builds only for this Mac). The Intel build reads its own feed,
 `latest-intel.json`, straight from the newest release, and under Rosetta the main one instead (`src/update.rs`). It is
-not on Homebrew. Export `NIMBRA_PROVISIONING_PROFILE` first to ship notifications that show the sender in place of the
+not on Homebrew. Export `HITECHCLOUD_MAIL_PROVISIONING_PROFILE` first to ship notifications that show the sender in place of the
 app's icon ([Developing](development.md#building)); the workflow doesn't embed one.
 
 ## Versions
 
-Nimbra follows [semantic versioning](https://semver.org). You pick the number:
+HiTechCloud Mail follows [semantic versioning](https://semver.org). You pick the number:
 
 | Since the last release | Example |
 | --- | --- |
@@ -305,7 +305,7 @@ words are for the people reading the release notes.
   "Snoozed threads show when they come back", not "add snooze_chip to list.rs".
 - Lead with the change in bold when it matters most: `- **Block senders.** Their mail goes straight to Blocked.`
 - Add the issue or pull request number where it helps: `(#42)`.
-- Credit contributors. When a merged pull request's author is anyone other than the owner (`luangjokaj`), its line
+- Credit contributors. When a merged pull request's author is anyone other than the owner, its line
   ends with a thanks linking their GitHub profile, by their login: `Thanks, [slukedev](https://github.com/slukedev).`
   `gh pr view <number> --json author` shows the author. The credit stays when the release turns Unreleased into a
   version.
@@ -315,15 +315,15 @@ The draft from commits is a starting point. Rewrite its lines the way you'd tell
 
 ## Downloads
 
-Every release has `Nimbra.dmg`, and `Nimbra-Intel.dmg` for Intel Macs. For a link that always gets the newest version, alphas and
+Every release has `HiTechCloudMail.dmg`, and `HiTechCloudMail-Intel.dmg` for Intel Macs. For a link that always gets the newest version, alphas and
 betas included, use the website's:
 
 ```
-https://nimbra.me/download
+https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest
 ```
 
 It redirects to the newest release's DMG, found the same way as the update feed. GitHub's
-`/releases/latest/download/Nimbra.dmg` (and `Nimbra-Intel.dmg`) skips pre-releases, so it only
+`/releases/latest/download/HiTechCloudMail.dmg` (and `HiTechCloudMail-Intel.dmg`) skips pre-releases, so it only
 works once there is a stable release.
 
 ## When something goes wrong
@@ -345,7 +345,7 @@ works once there is a stable release.
   in it (keeping the Windows and Linux lines in `SHA256SUMS.txt`). If GitHub's Macs can't build it at all, delete the
   tag (`git push --delete origin v<version>`, `git tag -d v<version>`) only if nothing was published, revert the
   release commit, and release with `--local`.
-- **The notary profile doesn't work** (`--local`). Run `xcrun notarytool history --keychain-profile nimbra`; if it
+- **The notary profile doesn't work** (`--local`). Run `xcrun notarytool history --keychain-profile hitechcloud-mail`; if it
   fails, save the profile again. The keychain item can't be read while the screen is locked.
 - **A release went out broken.** Don't delete or move its tag. Fix the problem and release the next patch version.
 
@@ -369,4 +369,4 @@ number for the same version: raise `build` in the lock, then step 2. How the bui
 
 ## Later
 
-- **Attesting nimbra-core's releases** in its own repo, for those who use the engine on its own.
+- **Attesting hitechcloud-mail-core's releases** in its own repo, for those who use the engine on its own.

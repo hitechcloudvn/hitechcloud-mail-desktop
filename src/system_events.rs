@@ -7,7 +7,7 @@ use crate::integration::{Event, NoteAction};
 use crate::settings::ThemeChoice;
 
 actions!(
-    nimbra,
+    hitechcloudmail,
     [
         DockInbox,
         DockStarred,
@@ -46,8 +46,8 @@ pub(super) fn flipped(shown_dark: bool, mac_dark: bool) -> ThemeChoice {
 }
 
 // The Dock badge's number: the engine's (both apps count the same).
-use nimbra_core::notifying::badge;
-use nimbra_core::settings::{BadgeCount, CategoryStyle, NotifyAbout};
+use hitechcloud_mail_core::notifying::badge;
+use hitechcloud_mail_core::settings::{BadgeCount, CategoryStyle, NotifyAbout};
 
 thread_local! {
     /// What counting each account's own folders gave last (`log_elsewhere`), so the log says
@@ -65,9 +65,9 @@ pub(super) fn theme_label(choice: ThemeChoice) -> SharedString {
     }
 }
 
-/// Whether the system shows dark, whatever Nimbra forces. GPUI reads it from NSApp on the
+/// Whether the system shows dark, whatever HiTechCloud Mail forces. GPUI reads it from NSApp on the
 /// Mac, Windows' UI settings and Linux's settings portal; but NSApp takes the appearance
-/// Nimbra forces (`set_app_appearance`), so while it does, the Mac's own comes from its
+/// HiTechCloud Mail forces (`set_app_appearance`), so while it does, the Mac's own comes from its
 /// defaults.
 pub(super) fn system_is_dark(cx: &App) -> bool {
     let forced = APPLIED.with(|applied| applied.get()).flatten().is_some();
@@ -90,12 +90,16 @@ thread_local! {
 
 /// The app-wide actions: they work from the Dock and menu bar with no window in front.
 pub fn install(cx: &mut App) {
-    fn on_main(cx: &mut App, act: impl FnOnce(&mut Nimbra, &mut Context<Nimbra>) + 'static) {
+    fn on_main(
+        cx: &mut App,
+        act: impl FnOnce(&mut HiTechCloudMail, &mut Context<HiTechCloudMail>) + 'static,
+    ) {
         crate::show_main_window(cx);
         let Some(main) = crate::main_window(cx) else {
             return;
         };
-        main.update(cx, |nimbra, _, cx| act(nimbra, cx)).ok();
+        main.update(cx, |hitechcloudmail, _, cx| act(hitechcloudmail, cx))
+            .ok();
     }
     cx.on_action(|_: &Compose, cx| {
         on_main(cx, |n, cx| n.open_compose_from(ComposeKind::New, None, cx))
@@ -108,19 +112,20 @@ pub fn install(cx: &mut App) {
     cx.on_action(|_: &DockSnoozed, cx| on_main(cx, |n, cx| n.go_to(View::Snoozed, cx)));
     cx.on_action(|_: &DockDrafts, cx| on_main(cx, |n, cx| n.go_to(View::Drafts, cx)));
     cx.on_action(|_: &DockSent, cx| on_main(cx, |n, cx| n.go_to(View::Sent, cx)));
-    let with_main = |cx: &mut App, act: fn(&mut Nimbra, &mut Context<Nimbra>)| {
+    let with_main = |cx: &mut App, act: fn(&mut HiTechCloudMail, &mut Context<HiTechCloudMail>)| {
         if let Some(main) = crate::main_window(cx) {
-            main.update(cx, |nimbra, _, cx| act(nimbra, cx)).ok();
+            main.update(cx, |hitechcloudmail, _, cx| act(hitechcloudmail, cx))
+                .ok();
         }
     };
-    cx.on_action(move |_: &ToggleTheme, cx| with_main(cx, Nimbra::toggle_theme));
-    cx.on_action(move |_: &MenuToggleTheme, cx| with_main(cx, Nimbra::toggle_theme));
+    cx.on_action(move |_: &ToggleTheme, cx| with_main(cx, HiTechCloudMail::toggle_theme));
+    cx.on_action(move |_: &MenuToggleTheme, cx| with_main(cx, HiTechCloudMail::toggle_theme));
     cx.on_action(move |_: &ZoomIn, cx| with_main(cx, |n, cx| n.step_zoom(1, cx)));
     cx.on_action(move |_: &ZoomOut, cx| with_main(cx, |n, cx| n.step_zoom(-1, cx)));
     cx.on_action(move |_: &ActualSize, cx| with_main(cx, |n, cx| n.set_interface_zoom(100, cx)));
     cx.on_action(move |_: &TextBigger, cx| with_main(cx, |n, cx| n.step_text_size(1, cx)));
     cx.on_action(move |_: &TextSmaller, cx| with_main(cx, |n, cx| n.step_text_size(-1, cx)));
-    cx.on_action(move |_: &TextDefault, cx| with_main(cx, Nimbra::default_text_size));
+    cx.on_action(move |_: &TextDefault, cx| with_main(cx, HiTechCloudMail::default_text_size));
     cx.on_action(move |_: &UseSystemAppearance, cx| {
         with_main(cx, |n, cx| n.set_theme(ThemeChoice::System, cx))
     });
@@ -159,7 +164,7 @@ pub(crate) fn off_badge(settings: &crate::settings::Settings, account: &str) -> 
     settings.muted_accounts.contains(account) || !settings.badges_account(account)
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// What the user has on screen, for an assistant that asks (`get_open`): the
     /// conversation in the message window used last, else the one open in the main
     /// window's reader; and the rows picked in the list, two or more. Sample mail (no
@@ -267,7 +272,7 @@ impl Nimbra {
         .detach();
     }
 
-    /// Nimbra › Check for Updates…, and the button in Settings › About: checks now, even
+    /// HiTechCloud Mail › Check for Updates…, and the button in Settings › About: checks now, even
     /// with automatic updates off, and says what it found.
     pub(super) fn check_for_updates(&mut self, cx: &mut Context<Self>) {
         // The sample shows what a check says when there is nothing newer, after a moment
@@ -390,7 +395,7 @@ impl Nimbra {
                     Ok(crate::update::Found::Ready(version)) => {
                         this.update_available = None;
                         // Count only; never more than the version.
-                        eprintln!("nimbra: update {version} ready");
+                        eprintln!("hitechcloud-mail: update {version} ready");
                         this.update_status = Some(t!("system-update-ready", version = &version));
                         // Said where the download was shown, in the same card, with its
                         // Restart button.
@@ -398,7 +403,7 @@ impl Nimbra {
                         this.update_ready = Some(version);
                     }
                     Ok(crate::update::Found::Available(version)) => {
-                        eprintln!("nimbra: update {version} available");
+                        eprintln!("hitechcloud-mail: update {version} available");
                         this.update_status =
                             Some(t!("system-update-available", version = &version));
                         this.show_update_available(&version, cx);
@@ -413,7 +418,7 @@ impl Nimbra {
                     }
                     // Offline, or a download that was not right: tried again later.
                     Err(error) => {
-                        eprintln!("nimbra: no update: {error:#}");
+                        eprintln!("hitechcloud-mail: no update: {error:#}");
                         let (status, notice) = match kind {
                             Job::Check => (
                                 t!("system-update-check-failed"),
@@ -573,7 +578,10 @@ impl Nimbra {
                     return;
                 }
                 // A link to an email opens it in a window of its own (`message_links`).
-                if let Some(link) = urls.iter().find(|url| nimbra_core::links::is_link(url)) {
+                if let Some(link) = urls
+                    .iter()
+                    .find(|url| hitechcloud_mail_core::links::is_link(url))
+                {
                     self.open_message_link(link, cx);
                     return;
                 }
@@ -667,7 +675,7 @@ impl Nimbra {
                     return;
                 }
                 self.confirm = Some(Ask::AllowAssistant(client, Answer::new(answer)));
-                // Nimbra may be in the background (the helper starts it that way), or
+                // HiTechCloud Mail may be in the background (the helper starts it that way), or
                 // Settings in front of the window the sheet is in.
                 cx.activate(true);
                 cx.defer(crate::show_main_window);
@@ -846,7 +854,7 @@ impl Nimbra {
 
     /// Archive or Mark as Read from a notification does what the same action does in the
     /// app, to the thread and account the notification is about; a click opens it.
-    /// Copy code on a new mail's notification: Nimbra stays where it is, and says whether the
+    /// Copy code on a new mail's notification: HiTechCloud Mail stays where it is, and says whether the
     /// code was copied. The click took the notification away, so on Windows and Linux another
     /// says so in its place, for a moment; a Mac's would be one banner too many.
     fn copy_notified_code(
@@ -935,7 +943,7 @@ impl Nimbra {
         }
         // Not in the open list: changed in Gmail all the same, through its account.
         let Some(client) = self.client_for(Some(&account)) else {
-            // Not connected yet, as when the banner opened Nimbra: done once it is.
+            // Not connected yet, as when the banner opened HiTechCloud Mail: done once it is.
             self.pending_notes
                 .push((std::time::Instant::now(), account, thread, action));
             // A last look once the wait is over, in case nothing else changes meanwhile.
@@ -1177,7 +1185,9 @@ impl Nimbra {
             cx.spawn(async move |this, cx| {
                 let counted = cx
                     .background_executor()
-                    .spawn(async move { nimbra_core::mail::Provider::unread_elsewhere(&*client) })
+                    .spawn(async move {
+                        hitechcloud_mail_core::mail::Provider::unread_elsewhere(&*client)
+                    })
                     .await;
                 this.update(cx, |this, cx| {
                     this.log_elsewhere(&id, &counted);
@@ -1218,7 +1228,7 @@ impl Nimbra {
                 .iter()
                 .position(|a| a.id == account)
                 .map_or_else(|| "?".to_string(), |i| (i + 1).to_string());
-            eprintln!("nimbra: account {place}'s own folders: {said}");
+            eprintln!("hitechcloud-mail: account {place}'s own folders: {said}");
         }
     }
 
@@ -1366,11 +1376,10 @@ impl Nimbra {
         hex: u32,
         cx: &mut Context<Self>,
     ) {
-        let mut custom = self
-            .settings
-            .custom_colors
-            .clone()
-            .unwrap_or_else(|| crate::theme::custom_from(crate::theme::Colors::Nimbra));
+        let mut custom =
+            self.settings.custom_colors.clone().unwrap_or_else(|| {
+                crate::theme::custom_from(crate::theme::Colors::HiTechCloudMail)
+            });
         let side = if dark {
             &mut custom.dark
         } else {
@@ -1403,11 +1412,10 @@ impl Nimbra {
         plain: bool,
         cx: &mut Context<Self>,
     ) {
-        let mut custom = self
-            .settings
-            .custom_colors
-            .clone()
-            .unwrap_or_else(|| crate::theme::custom_from(crate::theme::Colors::Nimbra));
+        let mut custom =
+            self.settings.custom_colors.clone().unwrap_or_else(|| {
+                crate::theme::custom_from(crate::theme::Colors::HiTechCloudMail)
+            });
         if dark {
             custom.dark.sidebar_icons_plain = plain;
         } else {
@@ -1432,9 +1440,9 @@ impl Nimbra {
     /// Makes every window, and AppKit's own panels and window buttons, follow the choice.
     pub(super) fn apply_theme(&mut self, cx: &mut Context<Self>) {
         let forced = match self.settings.theme {
-            // NIMBRA_THEME (screenshots and test copies) wins over what is saved.
-            _ if std::env::var_os("NIMBRA_THEME").is_some() => {
-                Some(std::env::var("NIMBRA_THEME").as_deref() != Ok("light"))
+            // HITECHCLOUD_MAIL_THEME (screenshots and test copies) wins over what is saved.
+            _ if std::env::var_os("HITECHCLOUD_MAIL_THEME").is_some() => {
+                Some(std::env::var("HITECHCLOUD_MAIL_THEME").as_deref() != Ok("light"))
             }
             ThemeChoice::Light => Some(false),
             ThemeChoice::Dark => Some(true),
@@ -1459,14 +1467,14 @@ impl Nimbra {
     }
 }
 
-impl Nimbra {
-    /// NIMBRA_SCREEN=update-download: the progress of a pretend download, then its notice.
+impl HiTechCloudMail {
+    /// HITECHCLOUD_MAIL_SCREEN=update-download: the progress of a pretend download, then its notice.
     pub(super) fn pretend_update_download(&mut self, cx: &mut Context<Self>) {
         use crate::update::{Progress, Stage};
         const TOTAL: u64 = 24 * 1024 * 1024;
         cx.spawn(async move |this, cx| {
             let set = |progress: Option<Progress>,
-                       this: &gpui::WeakEntity<Nimbra>,
+                       this: &gpui::WeakEntity<HiTechCloudMail>,
                        cx: &mut gpui::AsyncApp| {
                 this.update(cx, |this, cx| {
                     this.update_progress = progress;
@@ -1518,7 +1526,7 @@ impl Nimbra {
         self.show_update_card(ready, seconds, cx);
     }
 
-    /// Linux: "Nimbra 0.1.28 is available", with its Update button, in the update's card.
+    /// Linux: "HiTechCloud Mail 0.1.28 is available", with its Update button, in the update's card.
     pub(super) fn show_update_available(&mut self, version: &str, cx: &mut Context<Self>) {
         let available = crate::update::Progress {
             version: version.to_string(),
@@ -1682,10 +1690,16 @@ mod tests {
 mod window_tests {
     use super::*;
     use crate::app::app_tests::{asked_of, rows, sent, signed_in, undo_time, wait, write_new};
-    use nimbra_core::testing::Fake;
+    use hitechcloud_mail_core::testing::Fake;
 
-    fn event(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, event: Event) {
-        nimbra.update(cx, |nimbra, cx| nimbra.on_system_event(event, cx));
+    fn event(
+        hitechcloudmail: &Entity<HiTechCloudMail>,
+        cx: &mut gpui::VisualTestContext,
+        event: Event,
+    ) {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.on_system_event(event, cx)
+        });
         cx.run_until_parked();
     }
 
@@ -1695,13 +1709,19 @@ mod window_tests {
     }
 
     /// The account the open composer writes from, and the address From shows.
-    fn writes_from(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> (String, String) {
-        nimbra.read_with(cx, |nimbra, _| {
-            let account = nimbra.compose_from().expect("a composer");
-            let alias = nimbra.compose.as_ref().and_then(|c| c.from.clone());
+    fn writes_from(
+        hitechcloudmail: &Entity<HiTechCloudMail>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> (String, String) {
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            let account = hitechcloudmail.compose_from().expect("a composer");
+            let alias = hitechcloudmail
+                .compose
+                .as_ref()
+                .and_then(|c| c.from.clone());
             let address = alias.map_or_else(
                 || {
-                    nimbra
+                    hitechcloudmail
                         .account_ref(&account)
                         .map(|a| a.email.clone())
                         .unwrap_or_default()
@@ -1719,10 +1739,15 @@ mod window_tests {
             crate::app::app_tests::server_with("me@home.example", "h1"),
         );
         let mut app = gpui::TestAppContext::single();
-        let (_one, ids, nimbra, cx) = crate::app::app_tests::launched_with(&mut app, &[work, home]);
+        let (_one, ids, hitechcloudmail, cx) =
+            crate::app::app_tests::launched_with(&mut app, &[work, home]);
         // The home account can also send as papers@uni.example (Settings › Composing).
-        nimbra.update(cx, |nimbra, _| {
-            let home = nimbra.settings.accounts.iter_mut().find(|a| a.id == ids[1]);
+        hitechcloudmail.update(cx, |hitechcloudmail, _| {
+            let home = hitechcloudmail
+                .settings
+                .accounts
+                .iter_mut()
+                .find(|a| a.id == ids[1]);
             home.expect("the home account")
                 .aliases
                 .push(crate::settings::Alias {
@@ -1731,9 +1756,10 @@ mod window_tests {
                     ..Default::default()
                 });
         });
-        let close = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-            nimbra.update(cx, |nimbra, cx| {
-                nimbra.compose = None;
+        let close = |hitechcloudmail: &Entity<HiTechCloudMail>,
+                     cx: &mut gpui::VisualTestContext| {
+            hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+                hitechcloudmail.compose = None;
                 cx.notify();
             });
             cx.run_until_parked();
@@ -1741,52 +1767,54 @@ mod window_tests {
 
         // The second account's own address, in any case.
         event(
-            &nimbra,
+            &hitechcloudmail,
             cx,
             from_app("mailto:ana@example.com?from=ME@home.example&subject=Hi"),
         );
         assert_eq!(
-            writes_from(&nimbra, cx),
+            writes_from(&hitechcloudmail, cx),
             (ids[1].clone(), "me@home.example".into())
         );
-        close(&nimbra, cx);
+        close(&hitechcloudmail, cx);
 
         // One of its aliases: that account, From that address.
         event(
-            &nimbra,
+            &hitechcloudmail,
             cx,
             from_app("mailto:ana@example.com?from=papers@uni.example"),
         );
         assert_eq!(
-            writes_from(&nimbra, cx),
+            writes_from(&hitechcloudmail, cx),
             (ids[1].clone(), "papers@uni.example".into())
         );
-        close(&nimbra, cx);
+        close(&hitechcloudmail, cx);
 
         // An address that is none of the user's: the default, as without it.
         event(
-            &nimbra,
+            &hitechcloudmail,
             cx,
             from_app("mailto:ana@example.com?from=someone@else.example"),
         );
-        let default = writes_from(&nimbra, cx);
+        let default = writes_from(&hitechcloudmail, cx);
         assert_ne!(default.1, "someone@else.example");
         assert_eq!(
             default.0, ids[0],
             "the first account, as Send new messages from says"
         );
-        close(&nimbra, cx);
+        close(&hitechcloudmail, cx);
 
         // A link clicked in mail never chooses: from= there is ignored.
-        nimbra.update(cx, |nimbra, cx| nimbra.switch_account(ids[0].clone(), cx));
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.switch_account(ids[0].clone(), cx)
+        });
         cx.run_until_parked();
         event(
-            &nimbra,
+            &hitechcloudmail,
             cx,
             mailto("mailto:ana@example.com?from=me@home.example"),
         );
         assert_ne!(
-            writes_from(&nimbra, cx).0,
+            writes_from(&hitechcloudmail, cx).0,
             ids[1],
             "not the account the link names"
         );
@@ -1800,8 +1828,11 @@ mod window_tests {
         }
     }
 
-    fn notice(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<SharedString> {
-        nimbra.read_with(cx, |nimbra, _| nimbra.notice.clone())
+    fn notice(
+        hitechcloudmail: &Entity<HiTechCloudMail>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Option<SharedString> {
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.notice.clone())
     }
 
     fn inbox() -> std::sync::Arc<Fake> {
@@ -1823,13 +1854,13 @@ mod window_tests {
     #[test]
     fn a_mailto_message_keeps_its_text_when_the_editor_cannot_start() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         // The first message of the run, where the rich editor can't start (as in the tests,
         // or on Linux without WPE WebKit): it is written in the plain fields.
         let link = "mailto:mira@example.com?subject=Lunch&body=See%20you%20at%20noon";
-        event(&nimbra, cx, mailto(link));
-        let typed = nimbra.update(cx, |nimbra, cx| {
-            let composer = nimbra.compose.as_ref().expect("a new message");
+        event(&hitechcloudmail, cx, mailto(link));
+        let typed = hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            let composer = hitechcloudmail.compose.as_ref().expect("a new message");
             (composer.rich, composer.typed(cx))
         });
         assert_eq!(typed, (false, "See you at noon".to_string()));
@@ -1839,7 +1870,7 @@ mod window_tests {
     fn the_first_mailto_link_from_another_app_is_written_as_it_asks_and_sent() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
         let links = vec![
             "https://example.com/page".to_string(),
             "mailto:mira@example.com?subject=Lunch&body=See%20you%20at%20noon".to_string(),
@@ -1847,9 +1878,9 @@ mod window_tests {
         ];
         // The first message of the run, where the rich editor can't start (as in the tests,
         // or on Linux without WPE WebKit): it is written in the plain fields.
-        event(&nimbra, cx, Event::OpenUrls(links));
+        event(&hitechcloudmail, cx, Event::OpenUrls(links));
         cx.simulate_keystrokes("secondary-enter");
-        let undo = undo_time(&nimbra, cx);
+        let undo = undo_time(&hitechcloudmail, cx);
         wait(cx, undo);
         let lunch = (
             "mira@example.com".to_string(),
@@ -1862,26 +1893,36 @@ mod window_tests {
     #[test]
     fn a_web_link_from_another_app_opens_no_message() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         event(
-            &nimbra,
+            &hitechcloudmail,
             cx,
             Event::OpenUrls(vec!["https://example.com".into()]),
         );
-        assert!(nimbra.read_with(cx, |nimbra, _| nimbra.compose.is_none()));
-        assert_eq!(notice(&nimbra, cx), None, "not taken for a mailto link");
+        assert!(
+            hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.compose.is_none())
+        );
+        assert_eq!(
+            notice(&hitechcloudmail, cx),
+            None,
+            "not taken for a mailto link"
+        );
     }
 
     #[test]
     fn a_mailto_link_never_goes_into_a_message_being_written() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "ana@example.com", "Plans", "Tomorrow");
-        event(&nimbra, cx, mailto("mailto:mira@example.com?subject=Lunch"));
-        assert_eq!(notice(&nimbra, cx), Some(t!("system-mailto-busy")));
+        event(
+            &hitechcloudmail,
+            cx,
+            mailto("mailto:mira@example.com?subject=Lunch"),
+        );
+        assert_eq!(notice(&hitechcloudmail, cx), Some(t!("system-mailto-busy")));
         cx.simulate_keystrokes("secondary-enter");
-        let undo = undo_time(&nimbra, cx);
+        let undo = undo_time(&hitechcloudmail, cx);
         wait(cx, undo);
         let plans = (
             "ana@example.com".to_string(),
@@ -1895,17 +1936,23 @@ mod window_tests {
     fn new_message_from_the_apps_icon_opens_one_or_leaves_the_one_being_written() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-        // What the launcher's action starts Nimbra with (linux/com.riangle.nimbra.desktop).
-        event(&nimbra, cx, from_app("mailto:"));
-        assert!(nimbra.read_with(cx, |nimbra, _| nimbra.compose.is_some()));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+        // What the launcher's action starts HiTechCloud Mail with (linux/vn.hitechcloud.mail.desktop).
+        event(&hitechcloudmail, cx, from_app("mailto:"));
+        assert!(
+            hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.compose.is_some())
+        );
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
         write_new(cx, "ana@example.com", "Plans", "Tomorrow");
-        event(&nimbra, cx, from_app("mailto:"));
-        assert_eq!(notice(&nimbra, cx), None, "it is no link to open again");
+        event(&hitechcloudmail, cx, from_app("mailto:"));
+        assert_eq!(
+            notice(&hitechcloudmail, cx),
+            None,
+            "it is no link to open again"
+        );
         cx.simulate_keystrokes("secondary-enter");
-        let undo = undo_time(&nimbra, cx);
+        let undo = undo_time(&hitechcloudmail, cx);
         wait(cx, undo);
         let plans = (
             "ana@example.com".to_string(),
@@ -1919,39 +1966,43 @@ mod window_tests {
     fn a_notification_marks_its_thread_read_archives_or_trashes_it() {
         let fake = inbox();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-        event(&nimbra, cx, note(None, "t1", NoteAction::MarkRead));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+        event(&hitechcloudmail, cx, note(None, "t1", NoteAction::MarkRead));
         assert_eq!(asked_of(&fake, "t1"), ["MarkRead"]);
-        assert_eq!(rows(&nimbra, cx)[0], "t1", "read, it stays listed");
-        event(&nimbra, cx, note(None, "t2", NoteAction::Archive));
+        assert_eq!(rows(&hitechcloudmail, cx)[0], "t1", "read, it stays listed");
+        event(&hitechcloudmail, cx, note(None, "t2", NoteAction::Archive));
         assert_eq!(asked_of(&fake, "t2"), ["Archive"]);
-        event(&nimbra, cx, note(None, "t3", NoteAction::Trash));
+        event(&hitechcloudmail, cx, note(None, "t3", NoteAction::Trash));
         assert_eq!(asked_of(&fake, "t3"), ["Trash"]);
         // "more" stands for several threads: only opening it means something.
-        event(&nimbra, cx, note(None, "more", NoteAction::Archive));
+        event(
+            &hitechcloudmail,
+            cx,
+            note(None, "more", NoteAction::Archive),
+        );
         assert!(asked_of(&fake, "more").is_empty());
     }
 
     #[test]
     fn copy_code_on_a_notification_copies_the_code_and_says_so() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
         let copy = Event::CopyCode {
             account: None,
             thread: "t1".into(),
             code: "482913".into(),
         };
-        event(&nimbra, cx, copy);
+        event(&hitechcloudmail, cx, copy);
         let copied = cx.read_from_clipboard().and_then(|item| item.text());
         assert_eq!(copied.as_deref(), Some("482913"));
         assert_eq!(
-            notice(&nimbra, cx),
+            notice(&hitechcloudmail, cx),
             Some(t!("system-notification-code-copied"))
         );
     }
 
     #[test]
-    fn only_a_click_on_a_notification_brings_nimbra_forward() {
+    fn only_a_click_on_a_notification_brings_hitechcloud_mail_forward() {
         assert!(NoteAction::Open.brings_forward());
         for button in [NoteAction::Archive, NoteAction::MarkRead, NoteAction::Trash] {
             assert!(
@@ -1965,18 +2016,20 @@ mod window_tests {
     fn a_notification_archives_a_listed_thread_without_the_undo_pill() {
         let fake = inbox();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
         let listed = |cx: &mut gpui::VisualTestContext| {
-            rows(&nimbra, cx)
+            rows(&hitechcloudmail, cx)
                 .iter()
                 .any(|row| row.trim_end_matches(['*', '+']) == "t2")
         };
         assert!(listed(cx));
-        event(&nimbra, cx, note(None, "t2", NoteAction::Archive));
+        event(&hitechcloudmail, cx, note(None, "t2", NoteAction::Archive));
         assert_eq!(asked_of(&fake, "t2"), ["Archive"]);
         assert!(!listed(cx), "gone from the list");
         // The pill would bring the window forward (a child window of it on a Mac).
-        assert!(nimbra.read_with(cx, |nimbra, _| nimbra.undo_window.is_none()));
+        assert!(hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail.undo_window.is_none()
+        }));
     }
 
     #[test]
@@ -1989,29 +2042,39 @@ mod window_tests {
             let work = crate::app::app_tests::server_with("me@work.example", "w1");
             let home = Fake::new("me@home.example");
             let mut app = gpui::TestAppContext::single();
-            let (_one, ids, nimbra, cx) =
+            let (_one, ids, hitechcloudmail, cx) =
                 crate::app::app_tests::launched_with(&mut app, &[work.clone(), home.clone()]);
             cx.run_until_parked();
             // Just arrived, as its notification shows.
             let new = Fake::thread("h1", &["INBOX", "UNREAD"], 1_000);
             home.add(new.clone());
-            let unread_here = nimbra.update(cx, |nimbra, cx| {
-                nimbra.arrived(&ids[1], vec![crate::data::Mail::from_summary(new)], cx);
-                nimbra.account_unread.insert(ids[1].clone(), 1);
-                nimbra.counts.get("INBOX").copied()
+            let unread_here = hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+                hitechcloudmail.arrived(&ids[1], vec![crate::data::Mail::from_summary(new)], cx);
+                hitechcloudmail.account_unread.insert(ids[1].clone(), 1);
+                hitechcloudmail.counts.get("INBOX").copied()
             });
-            event(&nimbra, cx, note(Some(ids[1].clone()), "h1", action));
+            event(
+                &hitechcloudmail,
+                cx,
+                note(Some(ids[1].clone()), "h1", action),
+            );
             assert_eq!(asked_of(&home, "h1"), [asked]);
             assert!(asked_of(&work, "h1").is_empty());
-            nimbra.read_with(cx, |nimbra, _| {
-                assert_eq!(nimbra.account_unread[&ids[1]], 0, "{asked}");
-                assert_eq!(nimbra.counts.get("INBOX").copied(), unread_here);
+            hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+                assert_eq!(hitechcloudmail.account_unread[&ids[1]], 0, "{asked}");
+                assert_eq!(hitechcloudmail.counts.get("INBOX").copied(), unread_here);
             });
             // Its inbox, shown next, has it as the change left it.
-            nimbra.update(cx, |nimbra, cx| nimbra.switch_account(ids[1].clone(), cx));
+            hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+                hitechcloudmail.switch_account(ids[1].clone(), cx)
+            });
             cx.run_until_parked();
-            let listed = nimbra.read_with(cx, |nimbra, _| {
-                nimbra.mails.iter().map(|m| m.unread).collect::<Vec<_>>()
+            let listed = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+                hitechcloudmail
+                    .mails
+                    .iter()
+                    .map(|m| m.unread)
+                    .collect::<Vec<_>>()
             });
             assert_eq!(listed, Vec::from_iter(left), "{asked}");
         }
@@ -2021,10 +2084,15 @@ mod window_tests {
     fn a_notification_for_an_account_not_connected_yet_waits_for_it() {
         let fake = inbox();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
         let elsewhere = Some("not-connected".to_string());
-        event(&nimbra, cx, note(elsewhere, "t1", NoteAction::Archive));
-        let waiting = nimbra.read_with(cx, |nimbra, _| nimbra.pending_notes.len());
+        event(
+            &hitechcloudmail,
+            cx,
+            note(elsewhere, "t1", NoteAction::Archive),
+        );
+        let waiting =
+            hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.pending_notes.len());
         assert_eq!(waiting, 1);
         assert!(fake.asked().is_empty());
     }
@@ -2032,11 +2100,15 @@ mod window_tests {
     #[test]
     fn a_notification_clicked_opens_its_thread() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, inbox());
-        event(&nimbra, cx, note(None, "t3", NoteAction::Open));
-        let open = nimbra.read_with(cx, |nimbra, _| {
-            nimbra.opened.as_ref()?;
-            nimbra.mails.get(nimbra.selected)?.id.clone()
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+        event(&hitechcloudmail, cx, note(None, "t3", NoteAction::Open));
+        let open = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail.opened.as_ref()?;
+            hitechcloudmail
+                .mails
+                .get(hitechcloudmail.selected)?
+                .id
+                .clone()
         });
         assert_eq!(open.as_deref(), Some("t3"));
     }
@@ -2044,23 +2116,26 @@ mod window_tests {
     #[test]
     fn a_quit_put_off_says_what_would_be_lost() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
-        event(&nimbra, cx, Event::QuitPutOff);
-        assert_eq!(notice(&nimbra, cx), Some(t!("system-quit-would-lose")));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        event(&hitechcloudmail, cx, Event::QuitPutOff);
+        assert_eq!(
+            notice(&hitechcloudmail, cx),
+            Some(t!("system-quit-would-lose"))
+        );
     }
 
     #[test]
     fn an_assistant_reaches_only_the_accounts_signed_in() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
-        nimbra.update(cx, |nimbra, _| {
-            let mut away = nimbra.settings.accounts[0].clone();
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        hitechcloudmail.update(cx, |hitechcloudmail, _| {
+            let mut away = hitechcloudmail.settings.accounts[0].clone();
             away.id = "not-connected".into();
             away.email = "away@example.com".into();
-            nimbra.settings.accounts.push(away);
+            hitechcloudmail.settings.accounts.push(away);
         });
         let (tell, mut answer) = futures::channel::oneshot::channel();
-        event(&nimbra, cx, Event::McpAccounts(tell));
+        event(&hitechcloudmail, cx, Event::McpAccounts(tell));
         let linked = answer.try_recv().expect("answered").expect("an answer");
         let emails: Vec<_> = linked.iter().map(|l| l.email.as_str()).collect();
         assert_eq!(emails, ["me@example.com"]);
@@ -2069,17 +2144,17 @@ mod window_tests {
     #[test]
     fn an_assistant_hears_which_drafts_the_user_scheduled() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let scheduled = |cx: &mut gpui::VisualTestContext| {
             let (tell, mut answer) = futures::channel::oneshot::channel();
-            event(&nimbra, cx, Event::McpAccounts(tell));
+            event(&hitechcloudmail, cx, Event::McpAccounts(tell));
             let linked = answer.try_recv().expect("answered").expect("an answer");
             linked[0].scheduled.clone()
         };
         assert!(scheduled(cx).is_empty());
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.open_compose(ComposeKind::New, cx);
-            let composer = nimbra.compose.as_mut().expect("a composer");
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.open_compose(ComposeKind::New, cx);
+            let composer = hitechcloudmail.compose.as_mut().expect("a composer");
             composer.chips[0].push("sam@example.com".into());
             composer
                 .subject
@@ -2087,13 +2162,15 @@ mod window_tests {
                 .update(cx, |input, cx| input.set("Offer".into(), usize::MAX, cx));
         });
         let at = chrono::Utc::now().timestamp_millis() + 3_600_000;
-        nimbra.update(cx, |nimbra, cx| nimbra.schedule_send(at, cx));
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.schedule_send(at, cx)
+        });
         // The list is written on a thread of its own: it takes the time it takes.
         let mut waiting: Vec<String> = Vec::new();
         for _ in 0..1_000 {
             crate::app::app_tests::wait(cx, std::time::Duration::from_millis(10));
-            waiting = nimbra.read_with(cx, |nimbra, _| {
-                let drafts = nimbra.scheduled.iter().map(|s| s.draft_id.clone());
+            waiting = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+                let drafts = hitechcloudmail.scheduled.iter().map(|s| s.draft_id.clone());
                 drafts.collect()
             });
             if !waiting.is_empty() {
@@ -2108,13 +2185,13 @@ mod window_tests {
     /// What an assistant is told is on screen (`get_open`): (thread, subject) open, whether
     /// in its own window, and the threads picked.
     fn on_screen(
-        nimbra: &Entity<Nimbra>,
+        hitechcloudmail: &Entity<HiTechCloudMail>,
         cx: &mut gpui::VisualTestContext,
     ) -> (Option<(String, String)>, bool, Vec<String>) {
         let (tell, mut answer) = futures::channel::oneshot::channel();
-        event(nimbra, cx, Event::McpOnScreen(tell));
+        event(hitechcloudmail, cx, Event::McpOnScreen(tell));
         let shown = answer.try_recv().expect("answered").expect("an answer");
-        let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
+        let account = hitechcloudmail.read_with(cx, |n, _| n.account_id.clone());
         let mut all = shown.open.iter().chain(&shown.picked);
         assert!(all.all(|s| s.account == account), "named by its account");
         (
@@ -2131,55 +2208,61 @@ mod window_tests {
         fake.add(Fake::thread("t1", &["INBOX"], 3_000));
         fake.add(Fake::thread("t2", &["INBOX"], 2_000));
         fake.add(Fake::thread("t3", &["INBOX"], 1_000));
-        let (_one, nimbra, cx) = signed_in(&mut app, fake);
-        assert_eq!(rows(&nimbra, cx), ["t1", "t2", "t3"]);
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+        assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2", "t3"]);
         // Nothing open yet: the reader waits.
-        assert_eq!(on_screen(&nimbra, cx), (None, false, vec![]));
+        assert_eq!(on_screen(&hitechcloudmail, cx), (None, false, vec![]));
         // The second conversation opened beside the list.
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.selected = n.visible()[1];
             n.open_selected(cx);
         });
         cx.run_until_parked();
         let open = Some(("t2".to_string(), "Subject t2".to_string()));
-        assert_eq!(on_screen(&nimbra, cx), (open.clone(), false, vec![]));
+        assert_eq!(
+            on_screen(&hitechcloudmail, cx),
+            (open.clone(), false, vec![])
+        );
         // Two rows picked: those, and no conversation open (the reader shows the picked).
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             let rows = n.visible();
             n.picked.insert(rows[0]);
             n.picked.insert(rows[2]);
             cx.notify();
         });
         let picked = vec!["t1".to_string(), "t3".to_string()];
-        assert_eq!(on_screen(&nimbra, cx), (None, false, picked));
+        assert_eq!(on_screen(&hitechcloudmail, cx), (None, false, picked));
         // Unpicked, and the list across the whole window: nothing is open.
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.picked.clear();
             n.look.no_split = true;
             n.list_open = true;
             cx.notify();
         });
-        assert_eq!(on_screen(&nimbra, cx), (None, false, vec![]));
+        assert_eq!(on_screen(&hitechcloudmail, cx), (None, false, vec![]));
     }
 
     #[test]
     fn the_assistants_connected_are_listed_until_they_leave() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         for (client, on) in [("claude", true), ("cursor", true), ("claude", false)] {
             let client = client.to_string();
-            event(&nimbra, cx, Event::McpConnected { client, on });
+            event(&hitechcloudmail, cx, Event::McpConnected { client, on });
         }
-        let connected = nimbra.read_with(cx, |nimbra, _| nimbra.assistants_connected.clone());
+        let connected = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail.assistants_connected.clone()
+        });
         assert_eq!(connected, ["cursor"]);
     }
 
     #[test]
     fn an_assistant_asking_to_pair_is_asked_about_one_at_a_time() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
-        let asking = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-            nimbra.read_with(cx, |nimbra, _| match &nimbra.confirm {
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let asking = |hitechcloudmail: &Entity<HiTechCloudMail>,
+                      cx: &mut gpui::VisualTestContext| {
+            hitechcloudmail.read_with(cx, |hitechcloudmail, _| match &hitechcloudmail.confirm {
                 Some(Ask::AllowAssistant(client, _)) => Some(client.clone()),
                 _ => None,
             })
@@ -2187,18 +2270,18 @@ mod window_tests {
         let (first, _first_answer) = futures::channel::oneshot::channel();
         let client = "claude".to_string();
         event(
-            &nimbra,
+            &hitechcloudmail,
             cx,
             Event::McpPair {
                 client,
                 answer: first,
             },
         );
-        assert_eq!(asking(&nimbra, cx).as_deref(), Some("claude"));
+        assert_eq!(asking(&hitechcloudmail, cx).as_deref(), Some("claude"));
         let (second, _second_answer) = futures::channel::oneshot::channel();
         let client = "cursor".to_string();
         event(
-            &nimbra,
+            &hitechcloudmail,
             cx,
             Event::McpPair {
                 client,
@@ -2206,7 +2289,7 @@ mod window_tests {
             },
         );
         assert_eq!(
-            asking(&nimbra, cx).as_deref(),
+            asking(&hitechcloudmail, cx).as_deref(),
             Some("claude"),
             "the second waits"
         );
@@ -2215,13 +2298,13 @@ mod window_tests {
     #[test]
     fn an_assistants_filter_waits_for_a_yes() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let ask = |delete| {
             let (answer, answered) = futures::channel::oneshot::channel();
             let asked = crate::mcp::FilterAsked {
                 client: "claude".into(),
                 email: "me@example.com".into(),
-                filter: nimbra_core::filters::Filter {
+                filter: hitechcloud_mail_core::filters::Filter {
                     query: "from:bank".into(),
                     trash: true,
                     ..Default::default()
@@ -2232,14 +2315,15 @@ mod window_tests {
             };
             (Event::McpFilter(Box::new(asked)), answered)
         };
-        let asking = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-            nimbra.read_with(cx, |n, _| {
+        let asking = |hitechcloudmail: &Entity<HiTechCloudMail>,
+                      cx: &mut gpui::VisualTestContext| {
+            hitechcloudmail.read_with(cx, |n, _| {
                 matches!(n.confirm, Some(Ask::FilterForAssistant(_)))
             })
         };
         let (first, mut answered) = ask(false);
-        event(&nimbra, cx, first);
-        assert!(asking(&nimbra, cx));
+        event(&hitechcloudmail, cx, first);
+        assert!(asking(&hitechcloudmail, cx));
         assert_eq!(
             answered.try_recv(),
             Ok(None),
@@ -2247,9 +2331,9 @@ mod window_tests {
         );
         // Another meanwhile is told to come back, and the first stays.
         let (second, mut busy) = ask(true);
-        event(&nimbra, cx, second);
+        event(&hitechcloudmail, cx, second);
         assert_eq!(busy.try_recv(), Ok(Some(false)));
-        assert!(asking(&nimbra, cx));
+        assert!(asking(&hitechcloudmail, cx));
         // Yes, by the sheet's button.
         crate::app::a11y_tests::screen_reader_on(cx);
         crate::app::a11y_tests::redraw(cx);
@@ -2261,13 +2345,13 @@ mod window_tests {
                 .is_some_and(|d| d.contains("me@example.com"))
         );
         tree.expect("Button", &t!("settings-filter-create"));
-        nimbra.update(cx, |n, cx| n.confirm_yes(cx));
+        hitechcloudmail.update(cx, |n, cx| n.confirm_yes(cx));
         assert_eq!(answered.try_recv(), Ok(Some(true)));
-        assert!(!asking(&nimbra, cx));
+        assert!(!asking(&hitechcloudmail, cx));
         // Closed: no.
         let (third, mut closed) = ask(true);
-        event(&nimbra, cx, third);
-        nimbra.update(cx, |n, _| n.confirm = None);
+        event(&hitechcloudmail, cx, third);
+        hitechcloudmail.update(cx, |n, _| n.confirm = None);
         assert!(closed.try_recv().is_err());
     }
 }

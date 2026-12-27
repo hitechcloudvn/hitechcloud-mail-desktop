@@ -5,7 +5,7 @@
 
 use super::app_tests::{OneApp, launched_with};
 use super::*;
-use nimbra_core::testing::Fake;
+use hitechcloud_mail_core::testing::Fake;
 
 /// Made-up choices, the same each time from the same seed.
 struct Dice(u64);
@@ -81,7 +81,7 @@ fn two_accounts(
 ) -> (
     OneApp,
     Vec<String>,
-    Entity<Nimbra>,
+    Entity<HiTechCloudMail>,
     &mut gpui::VisualTestContext,
 ) {
     let now = chrono::Utc::now().timestamp_millis();
@@ -99,16 +99,17 @@ pub(super) fn both_connected<'a>(
 ) -> (
     OneApp,
     Vec<String>,
-    Entity<Nimbra>,
+    Entity<HiTechCloudMail>,
     &'a mut gpui::VisualTestContext,
 ) {
-    let (one, ids, nimbra, cx) = launched_with(app, servers);
+    let (one, ids, hitechcloudmail, cx) = launched_with(app, servers);
     for _ in 0..50 {
-        let ready = nimbra.read_with(cx, |nimbra, _| {
-            nimbra.others.contains_key(&ids[1]) && nimbra.other_stores.contains_key(&ids[1])
+        let ready = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail.others.contains_key(&ids[1])
+                && hitechcloudmail.other_stores.contains_key(&ids[1])
         });
         if ready {
-            return (one, ids, nimbra, cx);
+            return (one, ids, hitechcloudmail, cx);
         }
         cx.executor().advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
@@ -117,13 +118,17 @@ pub(super) fn both_connected<'a>(
 }
 
 /// The action on all of the picked rows, as its key does it.
-fn at_once(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
+fn at_once(
+    hitechcloudmail: &mut HiTechCloudMail,
+    action: Action,
+    cx: &mut Context<HiTechCloudMail>,
+) {
     match action {
-        Action::Done => nimbra.mark_done(cx),
-        Action::Trash => nimbra.trash(cx),
-        Action::Star => nimbra.toggle_star(cx),
-        Action::Unread => nimbra.toggle_unread(cx),
-        Action::Move => nimbra.move_selected(labels::MoveTarget::Label("work".into()), cx),
+        Action::Done => hitechcloudmail.mark_done(cx),
+        Action::Trash => hitechcloudmail.trash(cx),
+        Action::Star => hitechcloudmail.toggle_star(cx),
+        Action::Unread => hitechcloudmail.toggle_unread(cx),
+        Action::Move => hitechcloudmail.move_selected(labels::MoveTarget::Label("work".into()), cx),
         Action::Snooze => {
             let choice = threads::SnoozeChoice {
                 icon: "clock",
@@ -132,71 +137,77 @@ fn at_once(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
                 until_ms: 4_102_444_800_000,
                 no_reply: false,
             };
-            nimbra.snooze(choice, cx)
+            hitechcloudmail.snooze(choice, cx)
         }
-        Action::Undo => nimbra.undo(cx),
+        Action::Undo => hitechcloudmail.undo(cx),
     }
 }
 
 /// The same, a row at a time (snoozing is only undone so).
-fn one_by_one(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
-    let rows = nimbra.targets();
-    let take_out = |nimbra: &mut Nimbra, change: mail::Change, cx: &mut Context<Nimbra>| {
+fn one_by_one(
+    hitechcloudmail: &mut HiTechCloudMail,
+    action: Action,
+    cx: &mut Context<HiTechCloudMail>,
+) {
+    let rows = hitechcloudmail.targets();
+    let take_out = |hitechcloudmail: &mut HiTechCloudMail,
+                    change: mail::Change,
+                    cx: &mut Context<HiTechCloudMail>| {
         for &row in &rows {
-            nimbra.recount(row, change);
-            nimbra.done[row] = true;
-            nimbra.history.push(row);
-            if let Some(key) = nimbra.undo_key(row) {
-                nimbra.removed_by.insert(key, change);
+            hitechcloudmail.recount(row, change);
+            hitechcloudmail.done[row] = true;
+            hitechcloudmail.history.push(row);
+            if let Some(key) = hitechcloudmail.undo_key(row) {
+                hitechcloudmail.removed_by.insert(key, change);
             }
-            nimbra.sync(row, change, true, cx);
+            hitechcloudmail.sync(row, change, true, cx);
         }
-        nimbra.history_groups.push(rows.len());
-        nimbra.picked.clear();
-        nimbra.selected = nimbra.visible().first().copied().unwrap_or(0);
-        nimbra.after_removed(cx);
+        hitechcloudmail.history_groups.push(rows.len());
+        hitechcloudmail.picked.clear();
+        hitechcloudmail.selected = hitechcloudmail.visible().first().copied().unwrap_or(0);
+        hitechcloudmail.after_removed(cx);
     };
     match action {
-        Action::Done => match nimbra.done_change() {
-            Some(change) => take_out(nimbra, change, cx),
-            None => nimbra.mark_done(cx),
+        Action::Done => match hitechcloudmail.done_change() {
+            Some(change) => take_out(hitechcloudmail, change, cx),
+            None => hitechcloudmail.mark_done(cx),
         },
-        Action::Trash => take_out(nimbra, mail::Change::Trash, cx),
+        Action::Trash => take_out(hitechcloudmail, mail::Change::Trash, cx),
         Action::Star => {
-            let starred = !rows.iter().all(|&row| nimbra.mails[row].starred);
+            let starred = !rows.iter().all(|&row| hitechcloudmail.mails[row].starred);
             let change = if starred {
                 mail::Change::Star
             } else {
                 mail::Change::Unstar
             };
             for &row in &rows {
-                if nimbra.mails[row].starred != starred {
-                    nimbra.mails[row].starred = starred;
-                    nimbra.sync(row, change, false, cx);
+                if hitechcloudmail.mails[row].starred != starred {
+                    hitechcloudmail.mails[row].starred = starred;
+                    hitechcloudmail.sync(row, change, false, cx);
                 }
             }
         }
         Action::Unread => {
-            let unread = !rows.iter().all(|&row| nimbra.mails[row].unread);
+            let unread = !rows.iter().all(|&row| hitechcloudmail.mails[row].unread);
             for &row in &rows {
-                nimbra.set_unread(row, unread, cx);
+                hitechcloudmail.set_unread(row, unread, cx);
             }
         }
         Action::Move => {
-            drop(nimbra.labelled("work".into(), false, cx));
+            drop(hitechcloudmail.labelled("work".into(), false, cx));
             for &row in &rows {
-                let key = nimbra.undo_key(row).expect("a listed thread");
-                nimbra.moved.insert(key, "work".into());
+                let key = hitechcloudmail.undo_key(row).expect("a listed thread");
+                hitechcloudmail.moved.insert(key, "work".into());
             }
-            take_out(nimbra, mail::Change::Archive, cx);
+            take_out(hitechcloudmail, mail::Change::Archive, cx);
         }
-        Action::Snooze => at_once(nimbra, action, cx),
+        Action::Snooze => at_once(hitechcloudmail, action, cx),
         Action::Undo => {
-            let group = nimbra.history_groups.pop().unwrap_or(1);
+            let group = hitechcloudmail.history_groups.pop().unwrap_or(1);
             let ones = std::iter::repeat_n(1, group);
-            nimbra.history_groups.extend(ones);
+            hitechcloudmail.history_groups.extend(ones);
             for _ in 0..group {
-                nimbra.undo(cx);
+                hitechcloudmail.undo(cx);
             }
         }
     }
@@ -204,7 +215,7 @@ fn one_by_one(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
 
 /// All an action changes here, a line each, to compare: the list, those kept for a return,
 /// the counts, what is pending, and what Undo knows. The accounts by their place in `ids`.
-fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
+fn state(hitechcloudmail: &mut HiTechCloudMail, ids: &[String]) -> Vec<String> {
     fn add<T: std::fmt::Debug>(said: &mut Vec<String>, what: &str, all: impl Iterator<Item = T>) {
         said.extend(all.map(|one| format!("{what} {one:?}")));
     }
@@ -213,16 +224,27 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
         (id, account, mail.starred, mail.unread, mail.labels.clone())
     }
     let mut said = vec![
-        format!("{:?} at {:?}", nimbra.mailbox, nimbra.selected),
-        format!("undo {:?} {:?}", nimbra.history, nimbra.history_groups),
+        format!(
+            "{:?} at {:?}",
+            hitechcloudmail.mailbox, hitechcloudmail.selected
+        ),
+        format!(
+            "undo {:?} {:?}",
+            hitechcloudmail.history, hitechcloudmail.history_groups
+        ),
     ];
-    let rows = nimbra.mails.iter().map(row).zip(&nimbra.done).enumerate();
+    let rows = hitechcloudmail
+        .mails
+        .iter()
+        .map(row)
+        .zip(&hitechcloudmail.done)
+        .enumerate();
     add(&mut said, "row", rows);
-    for (view, mails) in &nimbra.cache {
+    for (view, mails) in &hitechcloudmail.cache {
         let what = format!("kept {view:?}");
         add(&mut said, &what, mails.iter().map(row).enumerate());
     }
-    for (thread, taken) in &nimbra.pruned {
+    for (thread, taken) in &hitechcloudmail.pruned {
         let what = format!("pruned {thread:?}");
         add(
             &mut said,
@@ -230,28 +252,36 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
             taken.iter().map(|(view, m)| (view, row(m))),
         );
     }
-    add(&mut said, "removed by", nimbra.removed_by.iter());
-    add(&mut said, "moved", nimbra.moved.iter());
-    add(&mut said, "left", nimbra.left_label.iter());
-    add(&mut said, "drafted", nimbra.drafted.iter());
-    add(&mut said, "count", nimbra.counts.iter());
-    add(&mut said, "inbox of", nimbra.account_unread.iter());
-    add(&mut said, "elsewhere", nimbra.unread_elsewhere.iter());
+    add(&mut said, "removed by", hitechcloudmail.removed_by.iter());
+    add(&mut said, "moved", hitechcloudmail.moved.iter());
+    add(&mut said, "left", hitechcloudmail.left_label.iter());
+    add(&mut said, "drafted", hitechcloudmail.drafted.iter());
+    add(&mut said, "count", hitechcloudmail.counts.iter());
+    add(&mut said, "inbox of", hitechcloudmail.account_unread.iter());
+    add(
+        &mut said,
+        "elsewhere",
+        hitechcloudmail.unread_elsewhere.iter(),
+    );
     let snoozes = |list: &[Snooze]| {
         let of = |s: &Snooze| (s.mail.account.clone(), s.thread_id.clone(), s.until_ms);
         list.iter().map(of).collect::<Vec<_>>()
     };
-    add(&mut said, "snoozed", snoozes(&nimbra.snoozed).iter());
-    for (account, (_, list)) in &nimbra.snoozed_away {
+    add(
+        &mut said,
+        "snoozed",
+        snoozes(&hitechcloudmail.snoozed).iter(),
+    );
+    for (account, (_, list)) in &hitechcloudmail.snoozed_away {
         let what = format!("snoozed in {account}");
         add(&mut said, &what, snoozes(list).iter());
     }
-    for (account, counts) in &nimbra.account_counts {
+    for (account, counts) in &hitechcloudmail.account_counts {
         let what = format!("count of {account}");
         add(&mut said, &what, counts.iter());
     }
     // What is pending, by what it does to a list of every row and to an empty one.
-    let shown = nimbra.account_id.clone();
+    let shown = hitechcloudmail.account_id.clone();
     for base in [
         View::Inbox,
         View::Updates,
@@ -260,7 +290,7 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
         View::Trash,
         View::AllMail,
     ] {
-        let whole = nimbra.mails.clone();
+        let whole = hitechcloudmail.mails.clone();
         for (view, mut mails) in [
             (base, whole.clone()),
             (View::every(base), whole),
@@ -269,15 +299,16 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
             let what = format!("pending {view:?} of {}", mails.len());
             let account_of = |m: &Mail| m.account.clone().unwrap_or_else(|| shown.clone());
             let (keep, every) = (|_: &Mail| false, |_: &str| true);
-            nimbra
+            hitechcloudmail
                 .pending
                 .apply(view, &shown, &mut mails, false, keep, account_of, every);
             add(&mut said, &what, mails.iter().map(row).enumerate());
         }
     }
-    let mut visible = nimbra.visible();
+    let mut visible = hitechcloudmail.visible();
     visible.sort();
-    let one_at_a_time = (0..nimbra.mails.len() + 1).filter(|&row| nimbra.is_visible(row));
+    let one_at_a_time =
+        (0..hitechcloudmail.mails.len() + 1).filter(|&row| hitechcloudmail.is_visible(row));
     assert_eq!(one_at_a_time.collect::<Vec<_>>(), visible);
     for (place, id) in ids.iter().enumerate() {
         for line in &mut said {
@@ -291,13 +322,15 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
 /// A made-up afternoon of actions, and all there was after each, with `act` making them.
 fn played(
     seed: u64,
-    act: fn(&mut Nimbra, Action, &mut Context<Nimbra>),
+    act: fn(&mut HiTechCloudMail, Action, &mut Context<HiTechCloudMail>),
 ) -> Vec<(String, Vec<String>)> {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = two_accounts(&mut app);
+    let (_one, ids, hitechcloudmail, cx) = two_accounts(&mut app);
     // Both shown once, for their labels.
     for id in [&ids[1], &ids[0]] {
-        nimbra.update(cx, |nimbra, cx| nimbra.switch_account(id.clone(), cx));
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.switch_account(id.clone(), cx)
+        });
         cx.run_until_parked();
     }
     // Listed once, and so kept in memory for a return.
@@ -310,7 +343,9 @@ fn played(
         View::Inbox,
         View::ALL_INBOXES,
     ] {
-        nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(view, cx));
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.select_mailbox(view, cx)
+        });
         cx.run_until_parked();
     }
     let mut dice = Dice(seed);
@@ -326,7 +361,9 @@ fn played(
                 View::Starred,
             ];
             let view = views[dice.below(views.len())];
-            nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(view, cx));
+            hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+                hitechcloudmail.select_mailbox(view, cx)
+            });
             cx.run_until_parked();
         }
         let mut action = [
@@ -340,31 +377,35 @@ fn played(
             Action::Undo,
             Action::Undo,
         ][dice.below(9)];
-        let after = nimbra.update(cx, |nimbra, cx| {
-            if matches!(action, Action::Trash) && nimbra.mailbox.base() == View::Trash {
+        let after = hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            if matches!(action, Action::Trash) && hitechcloudmail.mailbox.base() == View::Trash {
                 action = Action::Done;
             }
             // A label is one account's: only its conversations are moved.
             let one = ids[dice.below(2)].clone();
             let moving = matches!(action, Action::Move);
-            let mut rows = nimbra.visible();
+            let mut rows = hitechcloudmail.visible();
             rows.retain(|&row| {
-                let its = nimbra.account_of(&nimbra.mails[row]) == one;
+                let its = hitechcloudmail.account_of(&hitechcloudmail.mails[row]) == one;
                 dice.below(3) > 0 && (its || !moving)
             });
-            let work = nimbra.labels_of(&one).iter().any(|l| l.id == "work");
+            let work = hitechcloudmail
+                .labels_of(&one)
+                .iter()
+                .any(|l| l.id == "work");
             let leaves = moving && work || matches!(action, Action::Snooze);
-            if rows.len() < 2 || moving && !work || leaves && !inbox_like(nimbra.mailbox) {
+            if rows.len() < 2 || moving && !work || leaves && !inbox_like(hitechcloudmail.mailbox) {
                 action = Action::Undo;
             }
-            nimbra.picked = rows.into_iter().collect();
-            act(nimbra, action, cx);
-            nimbra.picked.clear();
-            state(nimbra, &ids)
+            hitechcloudmail.picked = rows.into_iter().collect();
+            act(hitechcloudmail, action, cx);
+            hitechcloudmail.picked.clear();
+            state(hitechcloudmail, &ids)
         });
         said.push((format!("turn {turn}, {action:?}"), after));
         cx.run_until_parked();
-        let answered = nimbra.update(cx, |nimbra, _| state(nimbra, &ids));
+        let answered =
+            hitechcloudmail.update(cx, |hitechcloudmail, _| state(hitechcloudmail, &ids));
         said.push((format!("turn {turn}, answered"), answered));
     }
     said
@@ -398,23 +439,23 @@ fn acting_on_a_selection_does_what_acting_on_each_in_turn_would() {
 #[test]
 fn an_action_names_each_of_its_threads_from_its_own_accounts_row() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = two_accounts(&mut app);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.select_mailbox(View::ALL_INBOXES, cx)
+    let (_one, _ids, hitechcloudmail, cx) = two_accounts(&mut app);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::ALL_INBOXES, cx)
     });
     cx.run_until_parked();
-    nimbra.update(cx, |nimbra, cx| {
-        let rows = nimbra.visible();
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        let rows = hitechcloudmail.visible();
         let row = |&row: &usize| {
-            let mail = &nimbra.mails[row];
-            let (id, account) = nimbra.undo_key(row).expect("a listed thread");
+            let mail = &hitechcloudmail.mails[row];
+            let (id, account) = hitechcloudmail.undo_key(row).expect("a listed thread");
             ((account, id), mail.sender.clone(), mail.subject.clone())
         };
         let listed: Vec<_> = rows.iter().map(row).collect();
-        nimbra.picked = rows.into_iter().collect();
-        nimbra.mark_done(cx);
-        nimbra.jobs.open = nimbra.jobs.first();
-        let detail = nimbra.queue_rows().detail.expect("its threads");
+        hitechcloudmail.picked = rows.into_iter().collect();
+        hitechcloudmail.mark_done(cx);
+        hitechcloudmail.jobs.open = hitechcloudmail.jobs.first();
+        let detail = hitechcloudmail.queue_rows().detail.expect("its threads");
         let items = detail.items.into_iter();
         let named: Vec<_> = items.map(|i| (i.key, i.from, i.subject)).collect();
         assert!(named.len() > 30);
@@ -425,33 +466,33 @@ fn an_action_names_each_of_its_threads_from_its_own_accounts_row() {
 #[test]
 fn undoing_a_snoozed_selection_changes_each_accounts_snoozed_list_once() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = two_accounts(&mut app);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.select_mailbox(View::ALL_INBOXES, cx)
+    let (_one, ids, hitechcloudmail, cx) = two_accounts(&mut app);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::ALL_INBOXES, cx)
     });
     cx.run_until_parked();
-    let snoozed = |nimbra: &Nimbra| {
-        let away = nimbra.snoozed_away.get(&ids[1]);
+    let snoozed = |hitechcloudmail: &HiTechCloudMail| {
+        let away = hitechcloudmail.snoozed_away.get(&ids[1]);
         let (changes, away) = away.map_or((0, 0), |(changes, list)| (*changes, list.len()));
-        (changes, away, nimbra.snoozed.len())
+        (changes, away, hitechcloudmail.snoozed.len())
     };
-    let before = nimbra.update(cx, |nimbra, cx| {
-        nimbra.picked = nimbra.visible().into_iter().collect();
-        at_once(nimbra, Action::Snooze, cx);
-        snoozed(nimbra)
+    let before = hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.picked = hitechcloudmail.visible().into_iter().collect();
+        at_once(hitechcloudmail, Action::Snooze, cx);
+        snoozed(hitechcloudmail)
     });
     assert!(before.1 > 10 && before.2 > 10, "{before:?}");
     cx.run_until_parked();
-    let after = nimbra.update(cx, |nimbra, cx| {
-        nimbra.undo(cx);
-        snoozed(nimbra)
+    let after = hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.undo(cx);
+        snoozed(hitechcloudmail)
     });
     assert_eq!(after, (before.0 + 1, 0, 0));
     cx.run_until_parked();
     // Gone from their stores too, for the next launch.
-    let kept = nimbra.read_with(cx, |nimbra, _| {
-        let stores = ids.iter().filter_map(|id| nimbra.store_of(id));
-        let lists = stores.map(|s| s.load::<Vec<Snooze>>(nimbra_core::snooze::LIST));
+    let kept = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let stores = ids.iter().filter_map(|id| hitechcloudmail.store_of(id));
+        let lists = stores.map(|s| s.load::<Vec<Snooze>>(hitechcloud_mail_core::snooze::LIST));
         lists
             .map(|list| list.unwrap_or_default().len())
             .collect::<Vec<_>>()

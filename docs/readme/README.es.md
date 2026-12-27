@@ -1,10 +1,10 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/icon-dark.png" />
-    <img src="../../.github/assets/icon-light.png" alt="Nimbra" width="128" height="128" />
+    <img src="../../.github/assets/icon-light.png" alt="HiTechCloud Mail" width="128" height="128" />
   </picture>
 
-  <h1>Nimbra</h1>
+  <h1>HiTechCloud Mail</h1>
 
   <p>
     <a href="../../README.md">English</a> ·
@@ -32,25 +32,25 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="Licencia GPL-3.0" /></a>
-    <a href="https://nimbra.me/discord"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
+    <a href="https://support.hitechcloud.vn"><img src="https://img.shields.io/badge/support-HiTechCloud-0b6fb8?style=flat" alt="HiTechCloud Support" /></a>
   </p>
 
   <p>
-    <a href="https://nimbra.me"><strong>nimbra.me</strong></a> ·
+    <a href="https://hitechcloud.vn"><strong>hitechcloud.vn</strong></a> ·
     <a href="#features">Funciones</a> ·
     <a href="#install">Instalar</a> ·
     <a href="#keys">Teclas</a> ·
     <a href="#privacy">Privacidad</a> ·
     <a href="../../docs/guide.md">Guía</a> ·
     <a href="../../CONTRIBUTING.md">Contribuir</a> ·
-    <a href="https://nimbra.me/discord">Discord</a>
+    <a href="https://support.hitechcloud.vn">Support</a>
   </p>
 </div>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="La ventana de Nimbra: la barra lateral con la bandeja dividida, los buzones y las etiquetas, la lista de conversaciones y un correo abierto." width="100%" />
+    <img src="../../.github/assets/showcase-light.png" alt="La ventana de HiTechCloud Mail: la barra lateral con la bandeja dividida, los buzones y las etiquetas, la lista de conversaciones y un correo abierto." width="100%" />
   </picture>
 </p>
 
@@ -61,21 +61,21 @@
 - **Rápido por naturaleza.** Rust nativo en la GPU, sin Electron.
 - **Una tecla para todo.** `E` hecho, `H` posponer, `R` responder, `⌘K` cualquier acción.
 - **Todas las cuentas, una bandeja.** Gmail, Microsoft, IMAP, JMAP, una búsqueda.
-- **[Espacios](https://nimbra.me/spaces).** Trabajo, Personal y más, cada uno con su bandeja.
+- **[Espacios](https://hitechcloud.vn/).** Trabajo, Personal y más, cada uno con su bandeja.
 - **Bandeja dividida.** Principal, Notificaciones, Promociones y Social.
 - **Posponer y recordatorios,** deshacer envío y enviar más tarde.
 - **Privado.** Tu correo se queda en tu equipo, cifrado y también sin conexión.
-- **[Escritura con IA](https://nimbra.me/ai).** Con el modelo que elijas, apagada hasta que quieras.
-- **[Asistentes](https://nimbra.me/assistants).** Claude, Cursor o cualquier app MCP, en las cuentas permitidas.
-- **[Temas](https://nimbra.me/themes) claros y oscuros,** y también [los de la comunidad](https://themes.nimbra.me/).
+- **[Escritura con IA](https://hitechcloud.vn/).** Con el modelo que elijas, apagada hasta que quieras.
+- **[Asistentes](https://hitechcloud.vn/).** Claude, Cursor o cualquier app MCP, en las cuentas permitidas.
+- **[Temas](https://hitechcloud.vn/) claros y oscuros,** y también [los de la comunidad](https://hitechcloud.vn/).
 - **Habla tu idioma,** el de tu sistema.
-- **[Accesible para todos](https://nimbra.me/accessibility).** Lectores de pantalla y teclado, en todas partes.
+- **[Accesible para todos](https://hitechcloud.vn/).** Lectores de pantalla y teclado, en todas partes.
 
 [Todo lo que hace](../../docs/guide.md#features)
 
 ## Temas
 
-Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu manera: junto al panel de lectura o a lo ancho de la ventana, en tres densidades. Todo en Ajustes › Apariencia. [Pruébalos todos en nimbra.me/themes](https://nimbra.me/themes).
+Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu manera: junto al panel de lectura o a lo ancho de la ventana, en tres densidades. Todo en Ajustes › Apariencia. [Pruébalos todos en hitechcloud.vn](https://hitechcloud.vn/).
 
 ### Diseños
 
@@ -87,14 +87,10 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="La lista junto al panel de lectura, con la densidad Predeterminada." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/layout-no-split-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/layout-no-split-light.webp" alt="La lista a lo ancho de toda la ventana, una línea por fila (Cómoda)." width="100%" />
       </picture>
     </td>
   </tr>
@@ -104,20 +100,16 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
 
 <table>
   <tr>
-    <th>Nimbra</th>
+    <th>HiTechCloud Mail</th>
     <th>Mono</th>
   </tr>
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="Nimbra con los colores Nimbra: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="Nimbra con los colores Mono: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
   </tr>
@@ -128,14 +120,10 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/one-light.webp" alt="Nimbra con los colores One: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="Nimbra con los colores Nord: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
   </tr>
@@ -146,14 +134,10 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="Nimbra con los colores JetBrains: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="Nimbra con los colores Meridian: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
   </tr>
@@ -164,14 +148,10 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="Nimbra con los colores Catppuccin: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Nimbra con los colores Tokyo Night: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
   </tr>
@@ -182,26 +162,22 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="Nimbra con los colores Gruvbox: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Nimbra con los colores Rosé Pine: la barra lateral, la lista y un boletín abierto." width="100%" />
       </picture>
     </td>
   </tr>
 </table>
 
-¿Quieres más? [Explora los temas de la comunidad](https://themes.nimbra.me/) o comparte el tuyo.
+¿Quieres más? [Explora los temas de la comunidad](https://hitechcloud.vn/) o comparte el tuyo.
 
 ## Cuentas
 
-| Cuenta | Cómo se conecta Nimbra |
+| Cuenta | Cómo se conecta HiTechCloud Mail |
 | --- | --- |
-| Gmail, Google Workspace | IMAP y SMTP con una [contraseña de aplicación](https://nimbra.me/help/app-passwords#gmail) mientras Google revisa Nimbra; las cuentas que ya iniciaron sesión con Google siguen con la API de Gmail |
+| Gmail, Google Workspace | IMAP y SMTP con una [contraseña de aplicación](https://support.hitechcloud.vn) mientras Google revisa HiTechCloud Mail; las cuentas que ya iniciaron sesión con Google siguen con la API de Gmail |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP y SMTP, con inicio de sesión de Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, cualquier servidor JMAP | JMAP, con un token de API o la contraseña |
 | iCloud, Yahoo, Zoho, cualquier otra | IMAP y SMTP, con la contraseña o una contraseña de aplicación |
@@ -212,15 +188,15 @@ El correo nuevo llega al instante donde el servidor lo permite (IMAP IDLE, JMAP 
 
 ## Instalar
 
-- **Mac** (macOS 12+): [`Nimbra.dmg`](https://nimbra.me/download), o `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 y 11): [`Nimbra-Setup.exe`](https://github.com/nimbra-mail/desktop/releases/latest). Puede que Windows avise de un editor desconocido: elige **Más información** y después **Ejecutar de todas formas**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 y arm64): `sudo apt install ./nimbra_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./nimbra-<version>-1.<arch>.rpm` (`zypper install` en openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** añade una vez el repositorio de Nimbra, como indica [nimbra.me/downloads](https://nimbra.me/downloads), y después `sudo pacman -Syu nimbra-bin`. O descarga el `PKGBUILD` de la versión y después `makepkg -si`.
-- **Cualquier distribución, sin instalar nada:** el AppImage de la versión (`nimbra-<version>-linux-<arch>.AppImage`, con WPE WebKit dentro): dale `chmod +x` y ejecútalo. Necesita glibc 2.35 o posterior (Ubuntu 22.04, Debian 12, Fedora 36 y posteriores).
+- **Mac** (macOS 12+): [`HiTechCloudMail.dmg`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), o `brew install --cask hitechcloudvn/tap/hitechcloud-mail`
+- **Windows** (10 y 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Puede que Windows avise de un editor desconocido: elige **Más información** y después **Ejecutar de todas formas**.
+- **Linux** (Ubuntu 24.04+, Debian; x86_64 y arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
+- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (`zypper install` en openSUSE)
+- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** añade una vez el repositorio de HiTechCloud Mail, como indica [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), y después `sudo pacman -Syu hitechcloud-mail-bin`. O descarga el `PKGBUILD` de la versión y después `makepkg -si`.
+- **Cualquier distribución, sin instalar nada:** el AppImage de la versión (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, con WPE WebKit dentro): dale `chmod +x` y ejecútalo. Necesita glibc 2.35 o posterior (Ubuntu 22.04, Debian 12, Fedora 36 y posteriores).
 - **O** el tarball de la versión y después `./install.sh` (en `~/.local`, sin root).
 
-Nimbra se actualiza solo en Mac y Windows, y con las actualizaciones del sistema en Linux: el .deb y el .rpm añaden el repositorio de Nimbra (apt, dnf, zypper), en Arch las versiones nuevas llegan con `pacman -Syu`, y el Nimbra del AppImage y del tarball se actualiza solo. Todos los paquetes y repositorios de Linux están firmados con la clave `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Está en fase alfa: cuenta con algunas asperezas. [Conectar tu correo](../../docs/accounts.md) cubre Gmail, Microsoft, IMAP y JMAP, [CHANGELOG.md](../../CHANGELOG.md) tiene las novedades y [Desarrollar Nimbra](../../docs/development.md) explica cómo compilarlo tú mismo.
+HiTechCloud Mail se actualiza solo en Mac y Windows, y con las actualizaciones del sistema en Linux: el .deb y el .rpm añaden el repositorio de HiTechCloud Mail (apt, dnf, zypper), en Arch las versiones nuevas llegan con `pacman -Syu`, y el HiTechCloud Mail del AppImage y del tarball se actualiza solo. Todos los paquetes y repositorios de Linux están firmados con la clave `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Está en fase alfa: cuenta con algunas asperezas. [Conectar tu correo](../../docs/accounts.md) cubre Gmail, Microsoft, IMAP y JMAP, [CHANGELOG.md](../../CHANGELOG.md) tiene las novedades y [Desarrollar HiTechCloud Mail](../../docs/development.md) explica cómo compilarlo tú mismo.
 
 <a id="keys"></a>
 
@@ -242,27 +218,27 @@ Puedes cambiar cualquier tecla en **Ajustes › Atajos**. La lista completa est�
 
 ## Privacidad
 
-- **Sin servidor de Nimbra.** Nimbra habla directamente con tus servidores de correo.
+- **Sin servidor de HiTechCloud Mail.** HiTechCloud Mail habla directamente con tus servidores de correo.
 - **Cifrado en reposo,** con los inicios de sesión y la clave en el llavero (el Administrador de credenciales en Windows, el anillo de claves de inicio de sesión en Linux).
 - **Correo blindado:** sin scripts, nada remoto salvo imágenes y, en el lector, imágenes solo cuando las pides.
 - **Asistentes solo cuando tú digas.** Desactivados por defecto y solo en local; el correo que lee un asistente va a su proveedor.
-- **Solo recuentos de uso anónimos:** cuántos equipos abren Nimbra cada día, con la versión de la app y del sistema. Nada sobre ti ni sobre tu correo. Desactívalo en **Ajustes › Privacidad y seguridad**; [`src/usage.rs`](../../src/usage.rs) es todo el código.
+- **Solo recuentos de uso anónimos:** cuántos equipos abren HiTechCloud Mail cada día, con la versión de la app y del sistema. Nada sobre ti ni sobre tu correo. Desactívalo en **Ajustes › Privacidad y seguridad**; [`src/usage.rs`](../../src/usage.rs) es todo el código.
 
 [Privacidad y seguridad](../../docs/privacy.md) tiene todos los detalles, incluido el evento de telemetría.
 
 ## Documentación
 
-- [Usar Nimbra](../../docs/guide.md): leer, organizar, posponer, bloquear, escribir
+- [Usar HiTechCloud Mail](../../docs/guide.md): leer, organizar, posponer, bloquear, escribir
 - [Atajos de teclado](../../docs/keys.md)
 - [Conectar tu correo](../../docs/accounts.md)
 - [Privacidad y seguridad](../../docs/privacy.md)
 - [Asistentes (MCP)](../../docs/assistants.md)
-- [Desarrollar Nimbra](../../docs/development.md) y [pruebas](../../docs/testing.md)
+- [Desarrollar HiTechCloud Mail](../../docs/development.md) y [pruebas](../../docs/testing.md)
 
 ## Contribuir
 
-Las correcciones de errores son bienvenidas; para algo más grande, abre primero una discusión. [CONTRIBUTING.md](../../CONTRIBUTING.md) explica cómo ejecutarlo y cómo es un buen cambio, y [Traducciones](../../CONTRIBUTING.md#translations), cómo ayudar a traducir. ¿Has encontrado un problema de seguridad? Infórmalo en privado: consulta [SECURITY.md](../../SECURITY.md). ¿Preguntas o ideas? Habla con nosotros en [Discord](https://nimbra.me/discord).
+Las correcciones de errores son bienvenidas; para algo más grande, abre primero una discusión. [CONTRIBUTING.md](../../CONTRIBUTING.md) explica cómo ejecutarlo y cómo es un buen cambio, y [Traducciones](../../CONTRIBUTING.md#translations), cómo ayudar a traducir. ¿Has encontrado un problema de seguridad? Infórmalo en privado: consulta [SECURITY.md](../../SECURITY.md). ¿Preguntas o ideas? Habla con nosotros en [HiTechCloud Support](https://support.hitechcloud.vn).
 
 ## Licencia
 
-Nimbra es software libre, con licencia GNU General Public License v3.0 o posterior ([LICENSE](../../LICENSE)), con un permiso adicional para las tiendas de aplicaciones ([APP_STORE_EXCEPTION.md](../../APP_STORE_EXCEPTION.md)): cualquiera puede distribuir Nimbra o un fork a través de la App Store, Google Play o la Microsoft Store, siempre que su código fuente siga disponible bajo la misma licencia. Las versiones publicadas antes de este cambio tenían licencia MIT ([../license-history/MIT-LICENSE.txt](../license-history/MIT-LICENSE.txt)).
+HiTechCloud Mail es software libre, con licencia GNU General Public License v3.0 o posterior ([LICENSE](../../LICENSE)), con un permiso adicional para las tiendas de aplicaciones ([APP_STORE_EXCEPTION.md](../../APP_STORE_EXCEPTION.md)): cualquiera puede distribuir HiTechCloud Mail o un fork a través de la App Store, Google Play o la Microsoft Store, siempre que su código fuente siga disponible bajo la misma licencia. Las versiones publicadas antes de este cambio tenían licencia MIT ([../license-history/MIT-LICENSE.txt](../license-history/MIT-LICENSE.txt)).

@@ -1,13 +1,13 @@
 # The menu bar (macOS), its menus and their items. A key shown after an item's name, as in
 # "Reply  (R)", is added by the app.
 
-menu-app-about-nimbra = Про Nimbra
+menu-app-about-hitechcloud-mail = Про HiTechCloud Mail
 menu-app-check-for-updates = Перевірити оновлення…
 menu-app-settings = Параметри…
-menu-app-hide-nimbra = Сховати Nimbra
+menu-app-hide-hitechcloud-mail = Сховати HiTechCloud Mail
 menu-app-hide-others = Сховати інші
 menu-app-show-all = Показати всі
-menu-app-quit-nimbra = Вийти з Nimbra
+menu-app-quit-hitechcloud-mail = Вийти з HiTechCloud Mail
 
 menu-file = Файл
 menu-file-new-message = Новий лист
@@ -71,7 +71,7 @@ menu-help-keyboard-shortcuts = Клавіатурні скорочення
 menu-help-release-notes = Нотатки до випуску
 menu-help-diagnostics = Діагностика…
 
-# The menu of Nimbra's icon in the Dock.
+# The menu of HiTechCloud Mail's icon in the Dock.
 menu-dock-new-message = Новий лист
 menu-dock-inbox = Вхідні
 menu-dock-starred = Із зірочкою

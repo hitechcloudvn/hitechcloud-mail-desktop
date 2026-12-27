@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// The glue's file (`build.rs`).
-const NAME: &str = "libnimbra_wpe.so";
+const NAME: &str = "libhitechcloud_mail_wpe.so";
 
-/// Which glue is this build's (`build.rs`), as its `nimbra_wpe_build` says; `None` in a build
+/// Which glue is this build's (`build.rs`), as its `hitechcloud_mail_wpe_build` says; `None` in a build
 /// without WPE WebKit. The packs compare the two (`scripts/bundle-linux.sh`).
-const BUILD: Option<&str> = option_env!("NIMBRA_WPE_BUILD");
+const BUILD: Option<&str> = option_env!("HITECHCLOUD_MAIL_WPE_BUILD");
 
-/// The glue's `NimbraWpeHost`: what WebKit's thread tells the app (`glue.c` says what each
+/// The glue's `HiTechCloudMailWpeHost`: what WebKit's thread tells the app (`glue.c` says what each
 /// is). Laid out as in C.
 #[repr(C)]
 pub struct Host {
@@ -53,10 +53,10 @@ pub struct Host {
     pub accessible: extern "C" fn(ctx: *mut c_void, plug: *const c_char),
 }
 
-/// A view of the glue's (`NimbraWpeView`), only ever touched on WebKit's thread.
+/// A view of the glue's (`HiTechCloudMailWpeView`), only ever touched on WebKit's thread.
 pub type View = *mut c_void;
 
-/// An answer to `nimbra_wpe_view_evaluate`: called once, with the data it was given.
+/// An answer to `hitechcloud_mail_wpe_view_evaluate`: called once, with the data it was given.
 pub type Answer = extern "C" fn(data: *mut c_void, result: *const c_char);
 
 /// The glue's functions: one line each, as in C.
@@ -85,37 +85,37 @@ macro_rules! functions {
 }
 
 functions! {
-    nimbra_wpe_init: fn(*const Host, *const c_char, *const c_char) -> c_int;
-    nimbra_wpe_set_dark: fn(c_int);
-    nimbra_wpe_set_clipboard_text: fn(*const c_char);
-    nimbra_wpe_set_clipboard_rich: fn(*const c_char, *const c_char, *const c_char, *const u8, usize);
-    nimbra_wpe_unicode_to_keyval: fn(u32) -> c_uint;
-    nimbra_wpe_draws_without_gpu: fn() -> c_int;
-    nimbra_wpe_view_new: fn(*mut c_void, c_int, c_int, c_double, c_int) -> View;
-    nimbra_wpe_view_free: fn(View);
-    nimbra_wpe_view_add_script: fn(View, *const c_char);
-    nimbra_wpe_view_load_html: fn(View, *const c_char);
-    nimbra_wpe_view_resize: fn(View, c_int, c_int);
-    nimbra_wpe_view_set_scale: fn(View, c_double);
-    nimbra_wpe_view_set_zoom: fn(View, c_double);
-    nimbra_wpe_view_set_visible: fn(View, c_int);
-    nimbra_wpe_view_set_background: fn(View, c_double, c_double, c_double);
-    nimbra_wpe_view_evaluate: fn(View, *const c_char, Answer, *mut c_void);
-    nimbra_wpe_view_scroll_to: fn(View, c_double, c_double);
-    nimbra_wpe_view_pointer: fn(View, c_int, c_double, c_double, c_uint, c_uint, c_uint);
-    nimbra_wpe_view_scroll: fn(View, c_double, c_double, c_int, c_double, c_double, c_uint);
-    nimbra_wpe_view_key: fn(View, c_int, c_uint, c_uint, c_uint);
-    nimbra_wpe_view_focus: fn(View, c_int);
-    nimbra_wpe_view_editing_command: fn(View, *const c_char);
-    nimbra_wpe_view_terminate: fn(View);
-    nimbra_wpe_editor_new: fn(*mut c_void, c_int, c_int, c_double) -> View;
-    nimbra_wpe_view_menu_guess: fn(View, c_int);
-    nimbra_wpe_view_key_ending: fn(View, c_uint, c_uint, c_uint, *const c_char);
-    nimbra_wpe_im_preedit: fn(View, *const c_char, c_uint);
-    nimbra_wpe_im_commit: fn(View, *const c_char);
+    hitechcloud_mail_wpe_init: fn(*const Host, *const c_char, *const c_char) -> c_int;
+    hitechcloud_mail_wpe_set_dark: fn(c_int);
+    hitechcloud_mail_wpe_set_clipboard_text: fn(*const c_char);
+    hitechcloud_mail_wpe_set_clipboard_rich: fn(*const c_char, *const c_char, *const c_char, *const u8, usize);
+    hitechcloud_mail_wpe_unicode_to_keyval: fn(u32) -> c_uint;
+    hitechcloud_mail_wpe_draws_without_gpu: fn() -> c_int;
+    hitechcloud_mail_wpe_view_new: fn(*mut c_void, c_int, c_int, c_double, c_int) -> View;
+    hitechcloud_mail_wpe_view_free: fn(View);
+    hitechcloud_mail_wpe_view_add_script: fn(View, *const c_char);
+    hitechcloud_mail_wpe_view_load_html: fn(View, *const c_char);
+    hitechcloud_mail_wpe_view_resize: fn(View, c_int, c_int);
+    hitechcloud_mail_wpe_view_set_scale: fn(View, c_double);
+    hitechcloud_mail_wpe_view_set_zoom: fn(View, c_double);
+    hitechcloud_mail_wpe_view_set_visible: fn(View, c_int);
+    hitechcloud_mail_wpe_view_set_background: fn(View, c_double, c_double, c_double);
+    hitechcloud_mail_wpe_view_evaluate: fn(View, *const c_char, Answer, *mut c_void);
+    hitechcloud_mail_wpe_view_scroll_to: fn(View, c_double, c_double);
+    hitechcloud_mail_wpe_view_pointer: fn(View, c_int, c_double, c_double, c_uint, c_uint, c_uint);
+    hitechcloud_mail_wpe_view_scroll: fn(View, c_double, c_double, c_int, c_double, c_double, c_uint);
+    hitechcloud_mail_wpe_view_key: fn(View, c_int, c_uint, c_uint, c_uint);
+    hitechcloud_mail_wpe_view_focus: fn(View, c_int);
+    hitechcloud_mail_wpe_view_editing_command: fn(View, *const c_char);
+    hitechcloud_mail_wpe_view_terminate: fn(View);
+    hitechcloud_mail_wpe_editor_new: fn(*mut c_void, c_int, c_int, c_double) -> View;
+    hitechcloud_mail_wpe_view_menu_guess: fn(View, c_int);
+    hitechcloud_mail_wpe_view_key_ending: fn(View, c_uint, c_uint, c_uint, *const c_char);
+    hitechcloud_mail_wpe_im_preedit: fn(View, *const c_char, c_uint);
+    hitechcloud_mail_wpe_im_commit: fn(View, *const c_char);
 }
 
-/// Where the glue is: in `../lib/nimbra` with WPE WebKit, as the packages have it, or beside
+/// Where the glue is: in `../lib/hitechcloud-mail` with WPE WebKit, as the packages have it, or beside
 /// the program, as cargo builds it. Always a full path, so nothing is looked for in the
 /// system's library folders. Found once, at launch (`super::chosen`), without opening it;
 /// `None` in a build without WPE WebKit, or with the file missing.
@@ -125,10 +125,13 @@ pub fn file() -> Option<&'static Path> {
         BUILD?;
         let program = std::env::current_exe().ok()?;
         let folder = program.parent()?;
-        [folder.parent()?.join("lib/nimbra"), folder.to_path_buf()]
-            .iter()
-            .map(|folder| folder.join(NAME))
-            .find(|file| file.is_file())
+        [
+            folder.parent()?.join("lib/hitechcloud-mail"),
+            folder.to_path_buf(),
+        ]
+        .iter()
+        .map(|folder| folder.join(NAME))
+        .find(|file| file.is_file())
     })
     .as_deref()
 }
@@ -147,7 +150,7 @@ fn glue() -> Option<&'static Glue> {
         open(file()?)
             .inspect_err(|why| {
                 eprintln!(
-                    "nimbra: WPE WebKit can't be opened: {why}. Emails show in Nimbra's own \
+                    "hitechcloud-mail: WPE WebKit can't be opened: {why}. Emails show in HiTechCloud Mail's own \
                      reader and messages use the plain editor"
                 )
             })
@@ -177,11 +180,11 @@ fn open(file: &Path) -> Result<Glue, String> {
         return Err(dl_error());
     }
     // SAFETY: the glue's own NUL-terminated string.
-    let build = unsafe { CStr::from_ptr(symbol(library, "nimbra_wpe_build")?.cast()) };
+    let build = unsafe { CStr::from_ptr(symbol(library, "hitechcloud_mail_wpe_build")?.cast()) };
     let (build, own) = (build.to_string_lossy(), BUILD.unwrap_or_default());
     if build != own {
         return Err(format!(
-            "{} is another version's ({build}, not {own}): Nimbra was updated, restart it",
+            "{} is another version's ({build}, not {own}): HiTechCloud Mail was updated, restart it",
             file.display()
         ));
     }
@@ -229,6 +232,9 @@ mod tests {
         let glue = open(&Path::new(env!("OUT_DIR")).join(NAME)).unwrap();
         // A WPE WebKit that renamed one of the settings would draw emails on the GPU again.
         // SAFETY: takes nothing, and needs no display or view.
-        assert_ne!(unsafe { (glue.web.nimbra_wpe_draws_without_gpu)() }, 0);
+        assert_ne!(
+            unsafe { (glue.web.hitechcloud_mail_wpe_draws_without_gpu)() },
+            0
+        );
     }
 }

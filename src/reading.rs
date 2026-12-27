@@ -10,7 +10,7 @@ use crate::print;
 use crate::ui::ATTACHED_GAP;
 
 /// Remote images kept in memory across conversations: past this many they go as the next
-/// conversation is opened (`Nimbra::images_on_open`).
+/// conversation is opened (`HiTechCloud Mail::images_on_open`).
 const KEPT_IMAGES: usize = 200;
 
 /// "Fri, Nov 21, 2026 at 9:41 PM", as the Mac shows dates (`when`); empty when unknown.
@@ -213,7 +213,7 @@ fn quarantine(file: &std::fs::File, _: &std::path::Path) {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |since| since.as_secs());
-    let value = format!("0081;{now:08x};Nimbra;");
+    let value = format!("0081;{now:08x};HiTechCloud Mail;");
     // SAFETY: `file` keeps the descriptor open for the call, the name is NUL-terminated and
     // `value` lives through the call with exactly `value.len()` bytes.
     let failed = unsafe {
@@ -227,7 +227,7 @@ fn quarantine(file: &std::fs::File, _: &std::path::Path) {
         )
     } != 0;
     if failed {
-        eprintln!("nimbra: a saved file could not be marked as downloaded");
+        eprintln!("hitechcloud-mail: a saved file could not be marked as downloaded");
     }
 }
 
@@ -240,7 +240,7 @@ fn quarantine(_: &std::fs::File, path: &std::path::Path) {
     let mut stream = path.as_os_str().to_owned();
     stream.push(":Zone.Identifier");
     if std::fs::write(stream, "[ZoneTransfer]\r\nZoneId=3\r\n").is_err() {
-        eprintln!("nimbra: a saved file could not be marked as downloaded");
+        eprintln!("hitechcloud-mail: a saved file could not be marked as downloaded");
     }
 }
 
@@ -249,7 +249,7 @@ fn quarantine(_: &std::fs::File, _: &std::path::Path) {}
 
 #[cfg(not(test))]
 fn previews_root() -> std::path::PathBuf {
-    std::env::temp_dir().join("nimbra-previews")
+    std::env::temp_dir().join("hitechcloud-mail-previews")
 }
 
 /// The tests' own, so they never touch (or race) the app's copies.
@@ -505,7 +505,7 @@ fn link_parts(link: &str) -> (String, String, String) {
 pub(super) fn sender_trusted(images_from: &[String], header: &Header, unlisted: bool) -> bool {
     !(unlisted || header.own_copy)
         && (!changeable(header) || header.authenticity == mail::Authenticity::Pass)
-        && nimbra_core::remote_images::trusted(
+        && hitechcloud_mail_core::remote_images::trusted(
             images_from,
             &header.from.address,
             header.authenticity,
@@ -548,7 +548,7 @@ fn any_changeable(mail: &Mail) -> bool {
 /// remote images says (`images_wait`), or its sender's always do (`sender_trusted`, `own`:
 /// in Drafts), never in Spam or Trash.
 fn loads_unasked(
-    settings: &nimbra_core::settings::Settings,
+    settings: &hitechcloud_mail_core::settings::Settings,
     mail: &Mail,
     header: &Header,
     own: bool,
@@ -592,9 +592,9 @@ pub(super) fn always_offer(header: &Header, unlisted: bool) -> Option<Offer> {
         mail::Authenticity::Unknown => false,
     };
     Some(Offer::Always {
-        address: nimbra_core::remote_images::entry(address, false)?,
+        address: hitechcloud_mail_core::remote_images::entry(address, false)?,
         domain: verified
-            .then(|| nimbra_core::remote_images::entry(address, true))
+            .then(|| hitechcloud_mail_core::remote_images::entry(address, true))
             .flatten(),
         verified,
     })
@@ -990,7 +990,7 @@ mod quick_look_macos {
         /// The panel's data source: the one file it shows.
         #[unsafe(super(NSObject))]
         #[thread_kind = MainThreadOnly]
-        #[name = "NimbraQuickLookSource"]
+        #[name = "HiTechCloudMailQuickLookSource"]
         #[ivars = Retained<NSURL>]
         struct Source;
 
@@ -1025,7 +1025,7 @@ mod quick_look_macos {
         // SAFETY: main thread; QLPreviewPanel's documented class method and setters, with a
         // data source answering its two required methods, kept alive in SHOWN. The source
         // is set directly, not through the responder chain's panel controller: nothing
-        // else in Nimbra drives the panel.
+        // else in HiTechCloud Mail drives the panel.
         unsafe {
             let panel: Option<Retained<AnyObject>> =
                 msg_send![objc2::class!(QLPreviewPanel), sharedPreviewPanel];
@@ -1182,7 +1182,7 @@ pub(crate) fn file_size(bytes: u64) -> String {
     }
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// Switches the open thread between the native reader and its original HTML.
     pub(super) fn toggle_original(&mut self, cx: &mut Context<Self>) {
         let has_html = self.open_mail().is_some_and(|mail| mail.has_html());
@@ -1486,7 +1486,7 @@ impl Nimbra {
     }
 
     /// ⌘P, ⇧⌘P and the More menu: prints the open conversation, or the message being read,
-    /// on Nimbra's page (`print.rs`). Each email prints as it is shown: its own HTML in the
+    /// on HiTechCloud Mail's page (`print.rs`). Each email prints as it is shown: its own HTML in the
     /// original view, the reader's text otherwise. A thread of one message prints it with
     /// its full headers either way.
     pub(super) fn print_selected(&mut self, scope: print::Scope, cx: &mut Context<Self>) {
@@ -1999,7 +1999,7 @@ impl Nimbra {
         .detach();
     }
 
-    /// Leaves a mailing list that takes it in one click (`Header::one_click`): Nimbra asks
+    /// Leaves a mailing list that takes it in one click (`Header::one_click`): HiTechCloud Mail asks
     /// it, and no page opens. What came of it is said in the window the button was in.
     fn leave_list(
         &mut self,
@@ -2019,7 +2019,7 @@ impl Nimbra {
         cx.spawn(async move |this, cx| {
             let asked = link.clone();
             let result = within(cx.background_executor(), move || {
-                nimbra_core::unsubscribe::leave(&asked)
+                hitechcloud_mail_core::unsubscribe::leave(&asked)
             })
             .await;
             this.update(cx, |this, cx| this.list_answered(link, result, host, cx))
@@ -2043,7 +2043,7 @@ impl Nimbra {
                 self.say_in(host, t!("reading-unsubscribe-sent", host = site));
                 self.unsubscribing.insert(link, Leaving::Left);
             }
-            Err(error) if error.is::<nimbra_core::unsubscribe::Refused>() => {
+            Err(error) if error.is::<hitechcloud_mail_core::unsubscribe::Refused>() => {
                 self.say_failure_in(host, t!("reading-unsubscribe-refused", host = site));
                 self.unsubscribing.insert(link, Leaving::Refused);
             }
@@ -2166,7 +2166,7 @@ impl Nimbra {
             .always_load_images(address, whole_domain)
             .is_none()
         {
-            eprintln!("nimbra: the senders whose images always load are full");
+            eprintln!("hitechcloud-mail: the senders whose images always load are full");
             return;
         }
         self.save_settings(cx);
@@ -5343,7 +5343,7 @@ impl Nimbra {
                 let (open, open_from) = (att.clone(), from.clone());
                 // Not in the sample mail, which has no account to fetch the file from (an
                 // email from a file has its files with it). A message attached opens in
-                // Nimbra, everywhere.
+                // HiTechCloud Mail, everywhere.
                 let opens = (!self.is_demo() || crate::eml_files::is_file(&att.message_id))
                     && (crate::eml_files::is_message(&att.name, &att.mime)
                         || (cfg!(not(target_os = "macos"))
@@ -7466,7 +7466,7 @@ pub(super) fn brief_frame(t: &Theme, inner: Div) -> Div {
         )
 }
 
-/// A conversation where it is drawn (`Nimbra::conversation`): the main window's reading
+/// A conversation where it is drawn (`HiTechCloud Mail::conversation`): the main window's reading
 /// pane, or a window of its own.
 pub(super) struct Conversation<'a> {
     /// The thread, as that place has it.
@@ -7583,7 +7583,7 @@ fn hidden(m: &Mail, revealed: bool) -> std::ops::Range<usize> {
 }
 
 /// The message a reply answers (`Composer::answers_at`), to write the reply under it
-/// (`Nimbra::reply_place`): its place in the conversation counted from the oldest, which
+/// (`HiTechCloud Mail::reply_place`): its place in the conversation counted from the oldest, which
 /// stays as newer messages come, and its provider id and Message-ID, which find it again
 /// when one before it goes. Sample mail has neither: its place alone says.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -7629,7 +7629,7 @@ fn reply_place_in(
     (place != last && shown).then_some(place)
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// Where in `mail`'s stack (`stack_order`) the reply docked in the main window's reading
     /// pane is written (`reply_place_in`); `None` docks it under the conversation.
     pub(super) fn reply_place(&self, mail: &Mail) -> Option<usize> {
@@ -7674,8 +7674,8 @@ const COPY_GAP: f32 = 6.;
 const CHIP_PAD: f32 = 7.;
 
 /// Makes a details chip for a person: its key and the chip.
-type ChipFn<'a> =
-    dyn FnMut(&mail::Person, Option<f32>, &mut Context<Nimbra>) -> (String, Stateful<Div>) + 'a;
+type ChipFn<'a> = dyn FnMut(&mail::Person, Option<f32>, &mut Context<HiTechCloudMail>) -> (String, Stateful<Div>)
+    + 'a;
 
 /// Where the width of a details chip's "Copied" is noted among `chip_sizes`, and what it
 /// is taken to be before it was ever shown (design points).
@@ -7915,7 +7915,7 @@ fn edits_on_click(
     edits: bool,
     index: usize,
     place: &super::selection::Place,
-    cx: &mut Context<Nimbra>,
+    cx: &mut Context<HiTechCloudMail>,
 ) -> Stateful<Div> {
     let body = body.debug_selector(|| format!("message-body-{index}"));
     if !edits {
@@ -8194,7 +8194,7 @@ pub(super) fn toolbar_rule(t: &Theme, before: f32, after: f32) -> Div {
         .bg(t.border_strong)
 }
 
-/// Where leaving a mailing list in one click has got to (`Nimbra::leave_list`).
+/// Where leaving a mailing list in one click has got to (`HiTechCloud Mail::leave_list`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Leaving {
     /// Asked, no answer yet.
@@ -8400,7 +8400,7 @@ fn no_content(m: &Mail) -> bool {
         && m.body.is_empty()
         && m.html
             .as_deref()
-            .is_none_or(|html| nimbra_core::rich::from_html(html).is_empty())
+            .is_none_or(|html| hitechcloud_mail_core::rich::from_html(html).is_empty())
 }
 
 /// A draft's own blocks: those before the quote of the message it answers or forwards,
@@ -8615,43 +8615,53 @@ mod tests {
     fn unsubscribe_says_what_the_list_answered() {
         use crate::app::a11y_tests::{A11yTree, launched_accessible, redraw};
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = launched_accessible(&mut app);
+        let (_one, hitechcloudmail, cx) = launched_accessible(&mut app);
         let link = "https://list.example/u?id=1".to_string();
-        let answer = |nimbra: &mut Nimbra, result, cx: &mut Context<Nimbra>| {
-            nimbra.list_answered(link.clone(), result, None, cx);
-            let notice = nimbra.notice.clone().unwrap_or_default().to_string();
-            (nimbra.unsubscribing.get(&link).copied(), notice)
-        };
+        let answer =
+            |hitechcloudmail: &mut HiTechCloudMail, result, cx: &mut Context<HiTechCloudMail>| {
+                hitechcloudmail.list_answered(link.clone(), result, None, cx);
+                let notice = hitechcloudmail
+                    .notice
+                    .clone()
+                    .unwrap_or_default()
+                    .to_string();
+                (hitechcloudmail.unsubscribing.get(&link).copied(), notice)
+            };
         // Not reached: the button asks again.
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.unsubscribing.insert(link.clone(), Leaving::Asked);
-            let (state, notice) = answer(nimbra, Err(mail::Offline.into()), cx);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail
+                .unsubscribing
+                .insert(link.clone(), Leaving::Asked);
+            let (state, notice) = answer(hitechcloudmail, Err(mail::Offline.into()), cx);
             assert_eq!(state, None);
-            assert!(nimbra.is_failure(&notice.into()));
+            assert!(hitechcloudmail.is_failure(&notice.into()));
         });
         // A no: the page is next.
-        nimbra.update(cx, |nimbra, cx| {
-            let refused = nimbra_core::unsubscribe::Refused;
-            let (state, notice) = answer(nimbra, Err(refused.into()), cx);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            let refused = hitechcloud_mail_core::unsubscribe::Refused;
+            let (state, notice) = answer(hitechcloudmail, Err(refused.into()), cx);
             assert_eq!(state, Some(Leaving::Refused));
             assert!(notice.contains("list.example"), "{notice}");
         });
-        nimbra.update(cx, |nimbra, cx| {
-            let (state, notice) = answer(nimbra, Ok(()), cx);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            let (state, notice) = answer(hitechcloudmail, Ok(()), cx);
             assert_eq!(state, Some(Leaving::Left));
             assert!(notice.contains("list.example"), "{notice}");
             // Left once is enough: nothing is asked again.
-            nimbra.leave_list(&link, None, cx);
-            assert_eq!(nimbra.unsubscribing.get(&link), Some(&Leaving::Left));
+            hitechcloudmail.leave_list(&link, None, cx);
+            assert_eq!(
+                hitechcloudmail.unsubscribing.get(&link),
+                Some(&Leaving::Left)
+            );
         });
         // The button says each: left, then what a press would do.
         crate::app::app_tests::open_the_top(cx);
         let shown = |state: Option<Leaving>, cx: &mut gpui::VisualTestContext| {
-            nimbra.update(cx, |nimbra, _| {
-                nimbra.mails[0].header.unsubscribe = Some(link.clone());
-                nimbra.mails[0].header.one_click = true;
-                nimbra.unsubscribing.clear();
-                nimbra
+            hitechcloudmail.update(cx, |hitechcloudmail, _| {
+                hitechcloudmail.mails[0].header.unsubscribe = Some(link.clone());
+                hitechcloudmail.mails[0].header.one_click = true;
+                hitechcloudmail.unsubscribing.clear();
+                hitechcloudmail
                     .unsubscribing
                     .extend(state.map(|state| (link.clone(), state)));
             });
@@ -8674,15 +8684,20 @@ mod tests {
     fn an_unsubscribe_message_keeps_the_lists_text_when_the_editor_cannot_start() {
         use crate::app::app_tests::signed_in;
         let mut app = gpui::TestAppContext::single();
-        let fake = nimbra_core::testing::Fake::new("me@example.com");
-        let (_one, nimbra, cx) = signed_in(&mut app, fake);
+        let fake = hitechcloud_mail_core::testing::Fake::new("me@example.com");
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
         // The first message of the run, where the rich editor can't start (as in the tests,
         // or on Linux without WPE WebKit): it is written in the plain fields.
         let link = "mailto:leave@list.example?subject=unsubscribe&body=Remove%20me";
-        nimbra.update(cx, |nimbra, cx| nimbra.unsubscribe(link, None, None, cx));
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.unsubscribe(link, None, None, cx)
+        });
         cx.run_until_parked();
-        let typed = nimbra.update(cx, |nimbra, cx| {
-            let composer = nimbra.compose.as_ref().expect("a message to the list");
+        let typed = hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            let composer = hitechcloudmail
+                .compose
+                .as_ref()
+                .expect("a message to the list");
             (composer.rich, composer.typed(cx))
         });
         assert_eq!(typed, (false, "Remove me".to_string()));
@@ -8691,29 +8706,34 @@ mod tests {
     #[test]
     fn an_unsubscribe_message_is_from_the_account_the_list_writes_to() {
         use crate::app::app_tests::{launched_with, undo_time, wait};
-        use nimbra_core::testing::Fake;
+        use hitechcloud_mail_core::testing::Fake;
         let mut app = gpui::TestAppContext::single();
         let work = Fake::new("me@work.example");
         let home = Fake::new("me@home.example");
-        let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work.clone(), home.clone()]);
+        let (_one, ids, hitechcloudmail, cx) =
+            launched_with(&mut app, &[work.clone(), home.clone()]);
         wait(cx, std::time::Duration::from_secs(20));
-        nimbra.update(cx, |nimbra, cx| {
-            let account = nimbra.settings.accounts.iter_mut().find(|a| a.id == ids[0]);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            let account = hitechcloudmail
+                .settings
+                .accounts
+                .iter_mut()
+                .find(|a| a.id == ids[0]);
             account.unwrap().aliases.push(crate::settings::Alias {
                 address: "private@work.example".into(),
                 name: "Work Me".into(),
-                source: nimbra_core::settings::AliasSource::Gmail,
+                source: hitechcloud_mail_core::settings::AliasSource::Gmail,
                 relay: String::new(),
                 reply_to: String::new(),
                 gmail_default: true,
                 gmail_signature: String::new(),
             });
             let link = "mailto:leave@list.example?subject=unsubscribe";
-            nimbra.unsubscribe(link, Some(ids[1].clone()), None, cx)
+            hitechcloudmail.unsubscribe(link, Some(ids[1].clone()), None, cx)
         });
         cx.run_until_parked();
-        nimbra.update(cx, |nimbra, cx| nimbra.send_mail(cx));
-        let undo = undo_time(&nimbra, cx);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.send_mail(cx));
+        let undo = undo_time(&hitechcloudmail, cx);
         wait(cx, undo + std::time::Duration::from_secs(2));
         assert!(work.sent.lock().unwrap().is_empty());
         let sent = home.sent.lock().unwrap();
@@ -8739,13 +8759,13 @@ mod tests {
     #[test]
     fn images_in_spam_and_trash_never_load_unasked() {
         use mail::Authenticity::Pass;
-        let mut settings = nimbra_core::settings::Settings {
+        let mut settings = hitechcloud_mail_core::settings::Settings {
             load_images: true,
             ..Default::default()
         };
         let mut mail = crate::data::inbox().remove(0);
         mail.header = from("news@shop.com", Pass);
-        let loads = |settings: &nimbra_core::settings::Settings, mail: &Mail| {
+        let loads = |settings: &hitechcloud_mail_core::settings::Settings, mail: &Mail| {
             loads_unasked(settings, mail, &mail.header, false)
         };
         mail.row.labels = vec!["INBOX".into()];
@@ -9145,7 +9165,7 @@ mod tests {
 
     #[test]
     fn a_draft_saved_here_shows_what_was_written_not_its_quote() {
-        let html = nimbra_core::composing::message_html(
+        let html = hitechcloud_mail_core::composing::message_html(
             "Sounds good, see you then.",
             Some("Luan"),
             Some(
@@ -9158,8 +9178,11 @@ mod tests {
         // its `<div>`), not a paragraph of its own.
         assert_eq!(own_texts(&blocks), ["Sounds good, see you then.\nLuan"]);
         // Without a date the attribution has no "On ": the quote under it gives it away.
-        let html =
-            nimbra_core::composing::message_html("Yes.", None, Some("Kristina wrote:\n> Lunch?"));
+        let html = hitechcloud_mail_core::composing::message_html(
+            "Yes.",
+            None,
+            Some("Kristina wrote:\n> Lunch?"),
+        );
         assert_eq!(own_texts(&rich::from_html(&html)), ["Yes."]);
     }
 
@@ -9435,7 +9458,8 @@ mod tests {
         fn new() -> Self {
             let mut id = [0u8; 8];
             getrandom::fill(&mut id).unwrap();
-            let dir = std::env::temp_dir().join(format!("nimbra-test-{}", u64::from_le_bytes(id)));
+            let dir = std::env::temp_dir()
+                .join(format!("hitechcloud-mail-test-{}", u64::from_le_bytes(id)));
             std::fs::create_dir(&dir).unwrap();
             Scratch(dir)
         }
@@ -9630,7 +9654,7 @@ mod tests {
 mod window_tests {
     use super::*;
     use crate::app::app_tests::signed_in;
-    use nimbra_core::testing::Fake;
+    use hitechcloud_mail_core::testing::Fake;
 
     /// The attachment `menu.txt` of message `t1` (the fake server gives `file` for any).
     fn menu() -> mail::Attachment {
@@ -9647,14 +9671,14 @@ mod window_tests {
     /// Settings › General's folder for attachments, an empty one in the tests' own folder:
     /// never the user's Downloads.
     fn saving_in(
-        nimbra: &Entity<Nimbra>,
+        hitechcloudmail: &Entity<HiTechCloudMail>,
         cx: &mut gpui::VisualTestContext,
         ask: bool,
     ) -> std::path::PathBuf {
         let dir = crate::folders::sandbox().join("saved");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the folder to save in");
-        nimbra.update(cx, |n, _| {
+        hitechcloudmail.update(cx, |n, _| {
             n.save_to = crate::saving::SaveTo {
                 folder: Some(dir.clone()),
                 ask,
@@ -9678,8 +9702,8 @@ mod window_tests {
     }
 
     /// What a click on the attachment's Save button does.
-    fn save(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-        nimbra.update(cx, |n, cx| {
+    fn save(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) {
+        hitechcloudmail.update(cx, |n, cx| {
             n.fetch_attachment(menu(), None, Fetch::Save, None, cx)
         });
         cx.run_until_parked();
@@ -9699,11 +9723,11 @@ mod window_tests {
     fn a_saved_attachment_never_writes_over_a_file_already_there() {
         let fake = one_thread();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake);
-        let dir = saving_in(&nimbra, cx, false);
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+        let dir = saving_in(&hitechcloudmail, cx, false);
         std::fs::write(dir.join("menu.txt"), b"mine").expect("the user's own file");
-        save(&nimbra, cx);
-        save(&nimbra, cx);
+        save(&hitechcloudmail, cx);
+        save(&hitechcloudmail, cx);
         assert_eq!(
             files_in(&dir),
             [
@@ -9712,7 +9736,7 @@ mod window_tests {
                 named("menu.txt", b"mine"),
             ]
         );
-        let notice = nimbra.read_with(cx, |n, _| n.notice.clone());
+        let notice = hitechcloudmail.read_with(cx, |n, _| n.notice.clone());
         assert_eq!(notice, None);
     }
 
@@ -9720,11 +9744,11 @@ mod window_tests {
     fn saved_where_the_save_dialog_says_it_replaces_what_the_user_agreed_to() {
         let fake = one_thread();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake);
-        let dir = saving_in(&nimbra, cx, true);
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+        let dir = saving_in(&hitechcloudmail, cx, true);
         // The dialog asked about replacing it, and the user said yes.
         std::fs::write(dir.join("lunch.txt"), b"an older menu").expect("a file");
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.fetch_attachment(menu(), None, Fetch::Save, None, cx)
         });
         cx.run_until_parked();
@@ -9742,13 +9766,13 @@ mod window_tests {
         mime: &str,
     ) -> (Option<std::path::PathBuf>, Option<SharedString>) {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, one_thread());
-        nimbra.update(cx, |n, cx| {
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, one_thread());
+        hitechcloudmail.update(cx, |n, cx| {
             n.open(0);
             n.open_selected(cx);
         });
         cx.run_until_parked();
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.mails[0].header.attachments = vec![mail::Attachment {
                 name: name.into(),
                 mime: mime.into(),
@@ -9762,7 +9786,7 @@ mod window_tests {
             .expect("the attachment's card");
         cx.simulate_click(card.center(), gpui::Modifiers::default());
         cx.run_until_parked();
-        let notice = nimbra.read_with(cx, |n, _| n.notice.clone());
+        let notice = hitechcloudmail.read_with(cx, |n, _| n.notice.clone());
         (cx.opened_path(), notice)
     }
 
@@ -9803,8 +9827,8 @@ mod window_tests {
     #[test]
     fn an_attachment_busy_in_another_message_holds_up_none_of_the_same_id_here() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, one_thread());
-        nimbra.update(cx, |n, _| {
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, one_thread());
+        hitechcloudmail.update(cx, |n, _| {
             n.attachment_busy
                 .insert(("t2".into(), "a1".into()), Fetch::Open);
         });
@@ -9813,18 +9837,18 @@ mod window_tests {
             mime: "message/rfc822".into(),
             ..menu()
         };
-        nimbra.update(cx, |n, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
             n.fetch_attachment(postacert, None, Fetch::Open, None, cx)
         });
         cx.run_until_parked();
         // Fetched: the fake server's `file` is no email, and it says so.
-        let notice = nimbra.read_with(cx, |n, _| n.notice.clone());
+        let notice = hitechcloudmail.read_with(cx, |n, _| n.notice.clone());
         assert_eq!(
             notice,
             Some(t!("system-eml-unreadable", name = "postacert.eml"))
         );
         // The other message's download goes on, and this one's is over.
-        let busy = nimbra.read_with(cx, |n, _| {
+        let busy = hitechcloudmail.read_with(cx, |n, _| {
             n.attachment_busy.keys().cloned().collect::<Vec<_>>()
         });
         assert_eq!(busy, [("t2".to_string(), "a1".to_string())]);
@@ -9834,9 +9858,9 @@ mod window_tests {
     fn a_save_dialog_closed_saves_nothing() {
         let fake = one_thread();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-        let dir = saving_in(&nimbra, cx, true);
-        nimbra.update(cx, |n, cx| {
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+        let dir = saving_in(&hitechcloudmail, cx, true);
+        hitechcloudmail.update(cx, |n, cx| {
             n.fetch_attachment(menu(), None, Fetch::Save, None, cx)
         });
         cx.run_until_parked();
@@ -9849,13 +9873,13 @@ mod window_tests {
     fn offline_nothing_is_saved_and_it_says_why() {
         let fake = one_thread();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-        let dir = saving_in(&nimbra, cx, false);
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+        let dir = saving_in(&hitechcloudmail, cx, false);
         fake.offline
             .store(true, std::sync::atomic::Ordering::SeqCst);
-        save(&nimbra, cx);
+        save(&hitechcloudmail, cx);
         assert!(files_in(&dir).is_empty());
-        let notice = nimbra.read_with(cx, |n, _| n.notice.clone());
+        let notice = hitechcloudmail.read_with(cx, |n, _| n.notice.clone());
         assert!(notice.is_some(), "it says the download failed");
     }
 }

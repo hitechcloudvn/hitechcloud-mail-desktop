@@ -72,12 +72,12 @@ sidebar-demo-accounts = Работа · 3 аккаунта
 sidebar-update-restart = Перезапустить
 sidebar-update-install = Обновить
 # $version is the new version's number, such as 1.4.0.
-sidebar-update-ready = Nimbra { $version } готова
-sidebar-update-available = Доступна Nimbra { $version }
-sidebar-update-restart-detail = Перезапустите Nimbra для обновления
+sidebar-update-ready = HiTechCloud Mail { $version } готова
+sidebar-update-available = Доступна HiTechCloud Mail { $version }
+sidebar-update-restart-detail = Перезапустите HiTechCloud Mail для обновления
 sidebar-update-install-detail = Установите обновление
 # $version is the version just installed.
-sidebar-just-updated = Nimbra обновлена до { $version }
+sidebar-just-updated = HiTechCloud Mail обновлена до { $version }
 sidebar-read-changelog = Читать список изменений
 sidebar-open-release-notes = Открыть примечания к выпуску
 sidebar-dismiss = Скрыть

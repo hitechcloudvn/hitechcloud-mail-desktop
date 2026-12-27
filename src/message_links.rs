@@ -1,20 +1,20 @@
-//! Links to an email (`nimbra://message/<Message-ID>`, `nimbra_core::links`; core's
-//! `docs/links.md`): opening one that another app hands over, and Copy Nimbra link in the list's
+//! Links to an email (`hitechcloud-mail://message/<Message-ID>`, `hitechcloud_mail_core::links`; core's
+//! `docs/links.md`): opening one that another app hands over, and Copy HiTechCloud Mail link in the list's
 //! and each message's menus.
 //!
 //! A link only ever opens its email, never acts on it: whoever made it can at most show
 //! someone their own mail.
 
 use super::*;
-use nimbra_core::links::{self, Link};
-use nimbra_core::listing::Row;
-use nimbra_core::mailstore::MailStore;
+use hitechcloud_mail_core::links::{self, Link};
+use hitechcloud_mail_core::listing::Row;
+use hitechcloud_mail_core::mailstore::MailStore;
 
 /// Where to look for a linked email: each account on, in the accounts' order, its kept mail
 /// and its connection (either may be missing).
 type Places = Vec<(String, Option<Arc<MailStore>>, Option<Arc<mail::Client>>)>;
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// Opens the email `link` names in a window of its own, as Apple Mail opens a
     /// `message://` link, whatever mailbox is shown. Looked for in every account's kept mail
     /// first (disk only), then by asking each account's server (`Provider::find_message`,

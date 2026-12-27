@@ -8,31 +8,31 @@ use crate::app::app_tests::{
     open_the_top, rows, server_with, signed_in, signed_in_to,
 };
 use gpui::VisualTestContext;
-use nimbra_core::testing::Fake;
+use hitechcloud_mail_core::testing::Fake;
 
 /// A right-click on the list's row `index` (`list.rs` calls this from the row's mouse down).
 fn right_click(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
     index: usize,
 ) -> gpui::AnyWindowHandle {
     cx.update(|window, cx| {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.open_row_menu(index, gpui::point(px(40.), px(80.)), window, cx)
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.open_row_menu(index, gpui::point(px(40.), px(80.)), window, cx)
         })
     });
     cx.run_until_parked();
-    shown(nimbra, cx)
+    shown(hitechcloudmail, cx)
 }
 
 /// Picks `action` from the open row menu with ↓ and Return.
 fn choose_row(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
     menu: gpui::AnyWindowHandle,
     action: RowAction,
 ) {
-    let at = nimbra
+    let at = hitechcloudmail
         .read_with(cx, |n, _| n.row_actions.iter().position(|a| *a == action))
         .expect("the row menu offers it");
     keys(menu, cx, &format!("{}enter", "down ".repeat(at + 1)));
@@ -40,10 +40,14 @@ fn choose_row(
 
 /// The window the open menu takes keys in: its own, or the one it is drawn in
 /// (`menu_inline`, `NOTICES_IN_WINDOW`).
-fn shown(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> gpui::AnyWindowHandle {
-    nimbra
-        .read_with(cx, |nimbra, _| {
-            (nimbra.menu_window.map(Into::into)).or(nimbra.menu_inline.as_ref().map(|m| m.2))
+fn shown(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+) -> gpui::AnyWindowHandle {
+    hitechcloudmail
+        .read_with(cx, |hitechcloudmail, _| {
+            (hitechcloudmail.menu_window.map(Into::into))
+                .or(hitechcloudmail.menu_inline.as_ref().map(|m| m.2))
         })
         .expect("the menu opens")
 }
@@ -57,40 +61,44 @@ fn keys(menu: gpui::AnyWindowHandle, cx: &mut VisualTestContext, keys: &str) {
 /// A reading toolbar's menu (⋯, Labels, Move to), as a click on its button opens it
 /// (`app.rs`).
 fn toolbar(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
     menu: Menu,
 ) -> gpui::AnyWindowHandle {
-    cx.update(|window, cx| nimbra.update(cx, |nimbra, cx| nimbra.toggle_menu(menu, window, cx)));
+    cx.update(|window, cx| {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.toggle_menu(menu, window, cx)
+        })
+    });
     cx.run_until_parked();
-    shown(nimbra, cx)
+    shown(hitechcloudmail, cx)
 }
 
-fn menu_open(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> bool {
-    nimbra.read_with(cx, |nimbra, _| nimbra.menu_open())
+fn menu_open(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext) -> bool {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.menu_open())
 }
 
 #[test]
 fn a_rows_menu_stars_it_with_the_arrow_keys_and_return() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let menu = right_click(&nimbra, cx, 0);
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = right_click(&hitechcloudmail, cx, 0);
     // Mark as unread, then Star.
     keys(menu, cx, "down down enter");
-    assert!(!menu_open(&nimbra, cx));
+    assert!(!menu_open(&hitechcloudmail, cx));
     assert_eq!(asked_of(&work, "w1"), ["Star"]);
-    assert_eq!(rows(&nimbra, cx), ["w1+"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["w1+"]);
 }
 
 #[test]
 fn escape_closes_a_menu_and_nothing_is_done() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let menu = right_click(&nimbra, cx, 0);
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = right_click(&hitechcloudmail, cx, 0);
     keys(menu, cx, "down escape");
-    assert!(!menu_open(&nimbra, cx));
+    assert!(!menu_open(&hitechcloudmail, cx));
     assert!(asked_of(&work, "w1").is_empty());
 }
 
@@ -99,54 +107,57 @@ fn escape_closes_a_menu_and_nothing_is_done() {
 #[test]
 fn a_menu_has_the_keys_of_its_window_while_it_is_open() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     let other = cx.cx.add_window(|_, _| gpui::Empty);
     let has_keys = |cx: &mut VisualTestContext| {
-        let here = cx.update(|window, cx| nimbra.read(cx).menu_has_keys(window, cx));
+        let here = cx.update(|window, cx| hitechcloudmail.read(cx).menu_has_keys(window, cx));
         let there = other.update(cx, |_, window, cx| {
-            nimbra.read(cx).menu_has_keys(window, cx)
+            hitechcloudmail.read(cx).menu_has_keys(window, cx)
         });
         (here, there.unwrap())
     };
     assert_eq!(has_keys(cx), (false, false));
-    let menu = right_click(&nimbra, cx, 0);
+    let menu = right_click(&hitechcloudmail, cx, 0);
     assert_eq!(has_keys(cx), (true, false));
     keys(menu, cx, "escape");
     assert_eq!(has_keys(cx), (false, false));
     // Home's, as a Space's: neither is a `MenuPopup`.
-    nimbra.update(cx, |n, cx| n.open_home_menu((40., 80.), cx));
+    hitechcloudmail.update(cx, |n, cx| n.open_home_menu((40., 80.), cx));
     assert_eq!(has_keys(cx), (true, false));
-    nimbra.update(cx, |n, cx| n.close_home_menu(cx));
+    hitechcloudmail.update(cx, |n, cx| n.close_home_menu(cx));
     assert_eq!(has_keys(cx), (false, false));
 }
 
 #[test]
 fn a_rows_menu_finds_the_mail_with_its_subject() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let menu = right_click(&nimbra, cx, 0);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let menu = right_click(&hitechcloudmail, cx, 0);
     choose_row(
-        &nimbra,
+        &hitechcloudmail,
         cx,
         menu,
         RowAction::Find(crate::app::finder::Related::Subject),
     );
-    let (mailbox, query) = nimbra.read_with(cx, |n, _| (n.mailbox.base(), n.query.clone()));
+    let (mailbox, query) =
+        hitechcloudmail.read_with(cx, |n, _| (n.mailbox.base(), n.query.clone()));
     assert!(mailbox == View::Search);
     assert_eq!(query, "subject:Subject subject:w1");
 }
 
 /// The item of an open menu at the place `find` gives, chosen (as a click on it does).
 fn choose(
-    nimbra: &Entity<Nimbra>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut VisualTestContext,
     menu: Menu,
-    find: impl Fn(&Nimbra) -> Option<usize>,
+    find: impl Fn(&HiTechCloudMail) -> Option<usize>,
 ) {
-    let index = nimbra
+    let index = hitechcloudmail
         .read_with(cx, |n, _| find(n))
         .expect("the menu offers it");
-    nimbra.update(cx, |n, cx| n.menu_choice(menu, index, cx));
+    hitechcloudmail.update(cx, |n, cx| n.menu_choice(menu, index, cx));
     cx.run_until_parked();
 }
 
@@ -154,27 +165,27 @@ fn choose(
 fn a_messages_own_menu_marks_it_unread_and_goes_back_to_the_list() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    toolbar(&nimbra, cx, Menu::Message(0));
-    choose(&nimbra, cx, Menu::Message(0), |n| {
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    toolbar(&hitechcloudmail, cx, Menu::Message(0));
+    choose(&hitechcloudmail, cx, Menu::Message(0), |n| {
         let wanted = MessageAction::MarkUnreadFromHere;
         n.message_actions.iter().position(|a| *a == wanted)
     });
     // A conversation of one message: the thread itself, as Mark as unread.
     assert_eq!(asked_of(&work, "w1"), ["MarkUnread"]);
-    assert_eq!(rows(&nimbra, cx), ["w1*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["w1*"]);
 }
 
 #[test]
 fn a_lone_messages_delete_trashes_its_conversation() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    toolbar(&nimbra, cx, Menu::Message(0));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    toolbar(&hitechcloudmail, cx, Menu::Message(0));
     // Last in the menu, after Block.
-    let last = nimbra.read_with(cx, |n, _| n.message_actions.last().copied());
+    let last = hitechcloudmail.read_with(cx, |n, _| n.message_actions.last().copied());
     assert!(last == Some(MessageAction::Delete));
-    choose(&nimbra, cx, Menu::Message(0), |n| {
+    choose(&hitechcloudmail, cx, Menu::Message(0), |n| {
         n.message_actions
             .iter()
             .position(|a| *a == MessageAction::Delete)
@@ -185,28 +196,29 @@ fn a_lone_messages_delete_trashes_its_conversation() {
 #[test]
 fn a_mailboxs_menu_hides_it_from_the_sidebar() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     let hidden = |cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.sidebar_now().is_hidden(View::Starred))
+        hitechcloudmail.read_with(cx, |n, _| n.sidebar_now().is_hidden(View::Starred))
     };
     assert!(!hidden(cx));
     // Right-click on Starred in the sidebar (`sidebar.rs`), then Hide from sidebar.
     cx.update(|window, cx| {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.toggle_menu(Menu::Mailbox(View::Starred), window, cx)
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.toggle_menu(Menu::Mailbox(View::Starred), window, cx)
         })
     });
     cx.run_until_parked();
-    let menu = shown(&nimbra, cx);
+    let menu = shown(&hitechcloudmail, cx);
     keys(menu, cx, "down enter");
     assert!(hidden(cx));
 }
 
 /// Rows picked, as their checkboxes pick them (`toggle_pick`).
-fn pick(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, picked: &[usize]) {
-    nimbra.update(cx, |nimbra, cx| {
+fn pick(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext, picked: &[usize]) {
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
         for &row in picked {
-            nimbra.toggle_pick(row, cx);
+            hitechcloudmail.toggle_pick(row, cx);
         }
     });
     cx.run_until_parked();
@@ -216,42 +228,42 @@ fn pick(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, picked: &[usize]) {
 fn a_picked_rows_menu_trashes_every_picked_thread() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = right_click(&nimbra, cx, 2);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 2]);
+    let menu = right_click(&hitechcloudmail, cx, 2);
     // The last item.
     keys(menu, cx, "up enter");
     assert_eq!(asked_of(&fake, "t1"), ["Trash"]);
     assert_eq!(asked_of(&fake, "t3"), ["Trash"]);
     // Nothing was open, so the one left is neither opened nor read.
     assert!(asked_of(&fake, "t2").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t2*"]);
 }
 
 #[test]
 fn the_more_menu_reports_every_picked_thread_as_spam() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    toolbar(&nimbra, cx, Menu::More);
-    choose(&nimbra, cx, Menu::More, |n| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 2]);
+    toolbar(&hitechcloudmail, cx, Menu::More);
+    choose(&hitechcloudmail, cx, Menu::More, |n| {
         n.more_actions.iter().position(|a| *a == MoreAction::Spam)
     });
     assert_eq!(asked_of(&fake, "t1"), ["Spam"]);
     assert_eq!(asked_of(&fake, "t3"), ["Spam"]);
     assert_eq!(fake.labels_of("t3"), ["SPAM"]);
     // Nothing was open, so t2 is left unread.
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t2*"]);
 }
 
 #[test]
 fn the_labels_menu_labels_every_picked_thread_and_leaves_them_where_they_are() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 2]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::Labels);
     // Work, the account's one label.
     keys(menu, cx, "down enter");
     let labelled = ["relabel +[\"Label_9\"] -[]"];
@@ -259,16 +271,16 @@ fn the_labels_menu_labels_every_picked_thread_and_leaves_them_where_they_are() {
     assert_eq!(asked_of(&fake, "t3"), labelled);
     assert!(asked_of(&fake, "t2").is_empty());
     assert_eq!(fake.labels_of("t3"), ["INBOX", "Label_9"]);
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*", "t3"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2*", "t3"]);
 }
 
 #[test]
 fn move_to_a_label_takes_every_picked_thread_there_and_out_of_the_inbox() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 2]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::MoveTo);
     // Work, then Spam and New label.
     keys(menu, cx, "down enter");
     // In the label before it leaves the inbox, so none is archived unlabelled.
@@ -277,7 +289,7 @@ fn move_to_a_label_takes_every_picked_thread_there_and_out_of_the_inbox() {
     assert_eq!(asked_of(&fake, "t3"), moved);
     assert_eq!(fake.labels_of("t1"), ["Label_9"]);
     // Nothing was open, so t2 is left unread.
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t2*"]);
 }
 
 /// A row's menu closed as Move to was about to open beside it: left open alone, it would
@@ -285,31 +297,31 @@ fn move_to_a_label_takes_every_picked_thread_there_and_out_of_the_inbox() {
 #[test]
 fn a_submenu_does_not_open_once_its_menu_has_closed() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
-    right_click(&nimbra, cx, 2);
-    nimbra.update(cx, |n, cx| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    right_click(&hitechcloudmail, cx, 2);
+    hitechcloudmail.update(cx, |n, cx| {
         let move_to = n.row_actions.iter().position(|a| *a == RowAction::MoveTo);
         n.row_sub(move_to.expect("the row menu offers it"), false, cx);
         n.close_menu_window(cx);
     });
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.sub_menu().is_none()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.sub_menu().is_none()));
 }
 
 #[test]
 fn undo_of_a_move_to_a_label_takes_it_out_of_the_labels_mailbox_too() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&hitechcloudmail, cx, 2);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::MoveTo);
+    let picker = shown(&hitechcloudmail, cx);
     // Work.
     keys(picker, cx, "down enter");
     // Back first, then out of Work: an IMAP server without Archive refuses to have it in no
     // folder on the way. So while the way back is held up, it stays in Work.
-    let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
-    let held: Vec<_> = nimbra.update(cx, |n, _| {
+    let account = hitechcloudmail.read_with(cx, |n, _| n.account_id.clone());
+    let held: Vec<_> = hitechcloudmail.update(cx, |n, _| {
         (0..crate::turns::AT_ONCE)
             .filter_map(|_| futures::FutureExt::now_or_never(n.turns.wait(&account)))
             .collect()
@@ -325,12 +337,12 @@ fn undo_of_a_move_to_a_label_takes_it_out_of_the_labels_mailbox_too() {
         asked_of(&fake, "t3")[2..],
         ["Unarchive", "relabel +[] -[\"Label_9\"]"]
     );
-    let work = nimbra
+    let work = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&hitechcloudmail, cx).is_empty());
 }
 
 /// The inbox with conversation t1 at its top, its messages (m1, m2 and so on) with these
@@ -359,15 +371,19 @@ fn each_of(fake: &Fake, thread: &str) -> Vec<Vec<String>> {
 }
 
 /// Moves the open conversation to Work.
-fn move_to_work(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
-    nimbra.update(cx, |n, cx| {
+fn move_to_work(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext) {
+    hitechcloudmail.update(cx, |n, cx| {
         n.move_selected(MoveTarget::Label("Label_9".into()), cx)
     });
 }
 
 /// The labels of the row of thread `id`, sorted.
-fn on_row(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) -> Vec<String> {
-    nimbra.read_with(cx, |n, _| {
+fn on_row(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+    id: &str,
+) -> Vec<String> {
+    hitechcloudmail.read_with(cx, |n, _| {
         let row = n.mails.iter().find(|m| m.id.as_deref() == Some(id));
         let mut labels = row.expect("listed").labels.clone();
         labels.sort();
@@ -379,9 +395,9 @@ fn on_row(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) -> Vec<
 fn undo_of_a_move_leaves_what_was_in_the_folder_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&hitechcloudmail, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]; 3]);
     cx.simulate_keystrokes("z");
@@ -389,8 +405,8 @@ fn undo_of_a_move_leaves_what_was_in_the_folder_before() {
     let now = each_of(&fake, "t1");
     assert!(now[0].contains(&"Label_9".to_string()), "{now:?}");
     assert_eq!(now[1..], [["INBOX"], ["INBOX"]]);
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2"]);
+    assert_eq!(on_row(&hitechcloudmail, cx, "t1"), ["INBOX", "Label_9"]);
     let off = |id: &str| asked_of(&fake, id).contains(&"relabel +[] -[\"Label_9\"]".to_string());
     assert!(!off("t1") && !off(&mail::message_row_id("t1", "m1")));
     assert!(off(&mail::message_row_id("t1", "m2")) && off(&mail::message_row_id("t1", "m3")));
@@ -400,15 +416,15 @@ fn undo_of_a_move_leaves_what_was_in_the_folder_before() {
 fn undo_of_a_move_of_what_was_all_in_the_folder_takes_nothing_out_of_it() {
     let fake = partly_filed(&[&["INBOX", "Label_9"], &["INBOX", "Label_9"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&hitechcloudmail, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]; 2]);
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["INBOX", "Label_9"]; 2]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(on_row(&hitechcloudmail, cx, "t1"), ["INBOX", "Label_9"]);
 }
 
 /// The server does not say which messages were there: off the whole conversation. One with
@@ -418,10 +434,10 @@ fn undo_of_a_move_takes_the_whole_conversation_out_when_what_was_there_is_not_kn
     use std::sync::atomic::Ordering::SeqCst;
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     fake.message_rows_fail.store(true, SeqCst);
-    move_to_work(&nimbra, cx);
+    move_to_work(&hitechcloudmail, cx);
     cx.run_until_parked();
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
@@ -430,11 +446,11 @@ fn undo_of_a_move_takes_the_whole_conversation_out_when_what_was_there_is_not_kn
     assert_eq!(last.as_deref(), Some("relabel +[] -[\"Label_9\"]"));
     fake.message_rows_fail.store(false, SeqCst);
     let asked = fake.message_rows_asked.load(SeqCst);
-    let second = nimbra
+    let second = hitechcloudmail
         .read_with(cx, |n, _| n.row_of("t2", &n.account_id))
         .expect("listed");
-    nimbra.update(cx, |n, _| n.selected = second);
-    move_to_work(&nimbra, cx);
+    hitechcloudmail.update(cx, |n, _| n.selected = second);
+    move_to_work(&hitechcloudmail, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t2"), [["Label_9"]]);
     assert_eq!(fake.message_rows_asked.load(SeqCst), asked);
@@ -444,20 +460,20 @@ fn undo_of_a_move_takes_the_whole_conversation_out_when_what_was_there_is_not_kn
 fn a_move_cancelled_leaves_what_was_in_the_folder_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     let before = each_of(&fake, "t1");
-    pick(&nimbra, cx, &[0, 1]);
-    move_to_work(&nimbra, cx);
-    let job = last_job(&nimbra, cx);
-    nimbra.update(cx, |n, cx| {
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    move_to_work(&hitechcloudmail, cx);
+    let job = last_job(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| {
         n.queue_press(crate::app::queue::Press::Cancel(job), cx)
     });
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), before);
     assert_eq!(each_of(&fake, "t2"), [["INBOX"]]);
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2"]);
+    assert_eq!(on_row(&hitechcloudmail, cx, "t1"), ["INBOX", "Label_9"]);
 }
 
 /// Messages listed one by one: one that was in the folder already stays there.
@@ -465,11 +481,11 @@ fn a_move_cancelled_leaves_what_was_in_the_folder_before() {
 fn undo_of_a_move_of_one_message_leaves_it_in_the_folder_it_was_in() {
     let fake = partly_filed(&[&["INBOX", "Label_9"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.set_conversations(false, cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    hitechcloudmail.update(cx, |n, cx| n.set_conversations(false, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&hitechcloudmail, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]]);
     cx.simulate_keystrokes("z");
@@ -488,21 +504,21 @@ fn undo_of_a_move_goes_back_to_the_inbox_though_it_had_come_from_that_label() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let work = nimbra
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    let work = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
     open_the_top(cx);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::MoveTo);
     keys(menu, cx, "down down enter");
     assert_eq!(fake.labels_of("t1"), ["INBOX"]);
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
     open_the_top(cx);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::MoveTo);
     keys(menu, cx, "down enter");
     assert_eq!(fake.labels_of("t1"), ["Label_9"]);
     cx.simulate_keystrokes("z");
@@ -520,18 +536,18 @@ fn undo_of_a_move_goes_back_to_the_inbox_though_it_had_come_from_that_label() {
 fn undo_of_a_trash_leaves_the_label_an_earlier_move_put_on() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&hitechcloudmail, cx, 2);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::MoveTo);
+    let picker = shown(&hitechcloudmail, cx);
     keys(picker, cx, "down enter");
     assert_eq!(fake.labels_of("t3"), ["Label_9"]);
-    let work = nimbra
+    let work = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| n.remove_thread(0, mail::Change::Trash, cx));
+    hitechcloudmail.update(cx, |n, cx| n.remove_thread(0, mail::Change::Trash, cx));
     cx.run_until_parked();
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
@@ -552,29 +568,29 @@ fn move_to_a_label_says_moved_there_not_done() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::MoveTo);
     keys(menu, cx, "down enter");
-    let pill = nimbra.update(cx, |n, cx| {
+    let pill = hitechcloudmail.update(cx, |n, cx| {
         n.undo_window
             .as_ref()
             .and_then(|pill| pill.update(cx, |pill, _| pill.label.clone()))
     });
     assert_eq!(pill, Some(t!("labels-moved", name = "Work")));
     // The pill says it once: no "Labelled" notice beside it.
-    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.notice.clone()), None);
 }
 
 #[test]
 fn a_rows_menu_moves_that_thread_to_a_label() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
-    assert_eq!(move_labels(&nimbra, cx), ["Label_9"]);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&hitechcloudmail, cx, 2);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::MoveTo);
+    let picker = shown(&hitechcloudmail, cx);
+    assert_eq!(move_labels(&hitechcloudmail, cx), ["Label_9"]);
     // Work.
     keys(picker, cx, "down enter");
     assert_eq!(
@@ -582,58 +598,58 @@ fn a_rows_menu_moves_that_thread_to_a_label() {
         ["relabel +[\"Label_9\"] -[]", "Archive"]
     );
     assert!(asked_of(&fake, "t1").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2*"]);
 }
 
 #[test]
 fn a_rows_menu_labels_that_thread() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::Label);
-    let picker = shown(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&hitechcloudmail, cx, 2);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::Label);
+    let picker = shown(&hitechcloudmail, cx);
     keys(picker, cx, "down enter");
     assert_eq!(asked_of(&fake, "t3"), ["relabel +[\"Label_9\"] -[]"]);
     assert!(asked_of(&fake, "t1").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*", "t3"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2*", "t3"]);
 }
 
 #[test]
 fn a_rows_menu_moves_another_thread_and_leaves_the_open_one_open() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let menu = right_click(&hitechcloudmail, cx, 2);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::MoveTo);
+    let picker = shown(&hitechcloudmail, cx);
     keys(picker, cx, "down enter");
     assert_eq!(
         asked_of(&fake, "t3"),
         ["relabel +[\"Label_9\"] -[]", "Archive"]
     );
     // As the menu's other actions: t1 stays open, and t2, which nobody opened, unread.
-    let open = nimbra.read_with(cx, |n, _| n.mails[n.selected].id.clone());
+    let open = hitechcloudmail.read_with(cx, |n, _| n.mails[n.selected].id.clone());
     assert_eq!(open.as_deref(), Some("t1"));
     assert!(asked_of(&fake, "t2").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2*"]);
 }
 
 #[test]
 fn a_rows_menu_labels_a_thread_not_picked_and_keeps_the_picked_ones() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 1]);
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::Label);
-    let picker = shown(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    let menu = right_click(&hitechcloudmail, cx, 2);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::Label);
+    let picker = shown(&hitechcloudmail, cx);
     keys(picker, cx, "down enter");
     assert_eq!(asked_of(&fake, "t3"), ["relabel +[\"Label_9\"] -[]"]);
     assert!(asked_of(&fake, "t1").is_empty());
     assert!(asked_of(&fake, "t2").is_empty());
-    let picked = nimbra.read_with(cx, |n, _| {
+    let picked = hitechcloudmail.read_with(cx, |n, _| {
         let mut picked: Vec<usize> = n.picked.iter().copied().collect();
         picked.sort_unstable();
         picked
@@ -645,27 +661,27 @@ fn a_rows_menu_labels_a_thread_not_picked_and_keeps_the_picked_ones() {
 fn a_picked_rows_menu_moves_every_picked_thread() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 2]);
+    let menu = right_click(&hitechcloudmail, cx, 2);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::MoveTo);
+    let picker = shown(&hitechcloudmail, cx);
     keys(picker, cx, "down enter");
     let moved = ["relabel +[\"Label_9\"] -[]", "Archive"];
     assert_eq!(asked_of(&fake, "t1"), moved);
     assert_eq!(asked_of(&fake, "t3"), moved);
     // Nothing was open, so t2 is left unread.
     assert!(asked_of(&fake, "t2").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t2*"]);
 }
 
 #[test]
 fn a_rows_menu_offers_move_to_but_no_label_on_an_account_of_folders() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    right_click(&nimbra, cx, 0);
-    let actions = nimbra.read_with(cx, |n, _| n.row_actions.clone());
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    right_click(&hitechcloudmail, cx, 0);
+    let actions = hitechcloudmail.read_with(cx, |n, _| n.row_actions.clone());
     assert!(actions.contains(&RowAction::MoveTo));
     assert!(!actions.contains(&RowAction::Label));
 }
@@ -678,22 +694,22 @@ fn gmail_over_imap_has_labels_and_a_row_keeps_its_place_with_one() {
         .unwrap()
         .push(mail::Label::new("f436c69656e74", "Client"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     // On a server of its own, folders.
-    assert!(nimbra.read_with(cx, |n, _| n.shows_folders()));
-    let account = as_gmail_imap(&nimbra, cx);
-    nimbra.read_with(cx, |n, _| {
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.shows_folders()));
+    let account = as_gmail_imap(&hitechcloudmail, cx);
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(!n.shows_folders());
         assert!(!n.has_folders(&account));
         assert!(!n.only_folders(&account));
     });
-    let menu = right_click(&nimbra, cx, 0);
-    choose_row(&nimbra, cx, menu, RowAction::Label);
-    let picker = shown(&nimbra, cx);
+    let menu = right_click(&hitechcloudmail, cx, 0);
+    choose_row(&hitechcloudmail, cx, menu, RowAction::Label);
+    let picker = shown(&hitechcloudmail, cx);
     keys(picker, cx, "down enter");
     // The label goes on, and the mail stays in the inbox.
     assert_eq!(asked_of(&work, "w1"), ["relabel +[\"f436c69656e74\"] -[]"]);
-    assert_eq!(rows(&nimbra, cx), ["w1"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["w1"]);
 }
 
 #[test]
@@ -705,18 +721,18 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let work = nimbra
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    let work = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
     open_the_top(cx);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::MoveTo);
     // Work, then Inbox.
     keys(menu, cx, "down down enter");
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&hitechcloudmail, cx).is_empty());
     // One change: kept in Work, it would be in the inbox and in the label at once.
     assert_eq!(
         asked_of(&fake, "t1"),
@@ -725,7 +741,7 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
     assert_eq!(fake.labels_of("t1"), ["INBOX"]);
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
     assert_eq!(
         asked_of(&fake, "t1")[1..],
         ["relabel +[\"Label_9\"] -[\"INBOX\"]"]
@@ -738,19 +754,19 @@ fn undo_takes_back_a_move_to_inbox_after_going_to_the_inbox() {
     let fake = Fake::new("me@example.com");
     fake.add(Fake::thread("t1", &[], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
+    hitechcloudmail.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    nimbra.update(cx, |n, cx| n.undo(cx));
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
+    hitechcloudmail.update(cx, |n, cx| n.undo(cx));
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&hitechcloudmail, cx).is_empty());
     assert_eq!(asked_of(&fake, "t1"), ["Unarchive", "Archive"]);
 }
 
@@ -760,22 +776,22 @@ fn undo_takes_back_a_move_to_inbox_on_an_imap_account_after_going_to_the_inbox()
     fake.add(Fake::thread("i1", &["INBOX"], 2_000));
     fake.add(Fake::thread("a1", &["ARCHIVE"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    hitechcloudmail.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
     // The Inbox not listed this session: read from disk, slowly, so it shows loading first.
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.cache.remove(&View::Inbox);
         n.select_mailbox_now(View::Inbox, cx)
     });
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["i1", "a1"]);
-    nimbra.update(cx, |n, cx| n.undo(cx));
+    assert_eq!(rows(&hitechcloudmail, cx), ["i1", "a1"]);
+    hitechcloudmail.update(cx, |n, cx| n.undo(cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["i1"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["i1"]);
     assert_eq!(asked_of(&fake, "a1"), ["Unarchive", "Archive"]);
 }
 
@@ -789,28 +805,28 @@ fn the_reading_toolbar_offers_move_to_inbox_instead_of_done_for_archived_mail() 
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let instead = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.done_instead(&n.targets()).map(|(_, w)| w))
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    let instead = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| n.done_instead(&n.targets()).map(|(_, w)| w))
     };
     let to_inbox = Some(t!("actions-menu-move-to-inbox"));
     // In the inbox, Done.
     open_the_top(cx);
-    assert_eq!(instead(&nimbra, cx), None);
+    assert_eq!(instead(&hitechcloudmail, cx), None);
     // In Done, Done would move it back: it says so.
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    assert_eq!(instead(&nimbra, cx), to_inbox);
+    assert_eq!(instead(&hitechcloudmail, cx), to_inbox);
     // In a label: Done for mail still in the inbox, Move to inbox for archived mail.
-    let work = nimbra
+    let work = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
-    let open = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str| {
-        nimbra.update(cx, |n, _| {
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2"]);
+    let open = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext, id: &str| {
+        hitechcloudmail.update(cx, |n, _| {
             n.selected = n
                 .mails
                 .iter()
@@ -818,11 +834,11 @@ fn the_reading_toolbar_offers_move_to_inbox_instead_of_done_for_archived_mail() 
                 .unwrap();
         })
     };
-    open(&nimbra, cx, "t2");
-    assert_eq!(instead(&nimbra, cx), None);
-    open(&nimbra, cx, "t1");
-    assert_eq!(instead(&nimbra, cx), to_inbox);
-    nimbra.update(cx, |n, cx| n.press_done(cx));
+    open(&hitechcloudmail, cx, "t2");
+    assert_eq!(instead(&hitechcloudmail, cx), None);
+    open(&hitechcloudmail, cx, "t1");
+    assert_eq!(instead(&hitechcloudmail, cx), to_inbox);
+    hitechcloudmail.update(cx, |n, cx| n.press_done(cx));
     cx.run_until_parked();
     assert_eq!(
         asked_of(&fake, "t1"),
@@ -841,23 +857,23 @@ fn mail_filed_in_a_folder_is_offered_the_inbox_and_e_leaves_it_there() {
         .unwrap()
         .push(mail::Label::new("Projects", "Projects"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    open_label_named(&nimbra, cx, "Projects");
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&hitechcloudmail, cx, "Projects");
     open_the_top(cx);
     // A message window's E as well.
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.mark_done(cx);
         assert!(!n.done_thread(n.selected, cx));
     });
     cx.run_until_parked();
     assert!(asked_of(&fake, "f1").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["f1"]);
-    nimbra.update(cx, |n, cx| {
+    assert_eq!(rows(&hitechcloudmail, cx), ["f1"]);
+    hitechcloudmail.update(cx, |n, cx| {
         assert!(n.done_instead(&n.targets()).is_some());
         assert!(n.press_done_thread(n.selected, cx));
     });
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&hitechcloudmail, cx).is_empty());
     assert_eq!(
         asked_of(&fake, "f1"),
         ["relabel +[\"INBOX\"] -[\"Projects\"]"]
@@ -875,9 +891,9 @@ fn trashed_and_sent_mail_is_not_offered_the_inbox() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
-    open_label_named(&nimbra, cx, "Label_9");
-    nimbra.update(cx, |n, _| {
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake);
+    open_label_named(&hitechcloudmail, cx, "Label_9");
+    hitechcloudmail.update(cx, |n, _| {
         assert!(n.back_to_inbox(&[0]));
         for labels in [&["TRASH", "Label_9"][..], &["SENT"], &["SENT", "DRAFT"]] {
             n.mails[0].labels = labels.iter().map(|l| l.to_string()).collect();
@@ -886,20 +902,24 @@ fn trashed_and_sent_mail_is_not_offered_the_inbox() {
     });
 }
 
-fn open_label_named(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) {
-    let at = nimbra
+fn open_label_named(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+    id: &str,
+) {
+    let at = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == id))
         .expect("in the sidebar");
-    go_to(nimbra, cx, View::Label(at));
+    go_to(hitechcloudmail, cx, View::Label(at));
 }
 
-fn go_to(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, view: View) {
-    nimbra.update(cx, |n, cx| n.select_mailbox(view, cx));
+fn go_to(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext, view: View) {
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(view, cx));
     cx.run_until_parked();
 }
 
-fn undo(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
-    nimbra.update(cx, |n, cx| n.undo(cx));
+fn undo(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext) {
+    hitechcloudmail.update(cx, |n, cx| n.undo(cx));
     cx.run_until_parked();
 }
 
@@ -909,18 +929,18 @@ fn undo(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
 fn undo_from_a_labels_mailbox_leaves_the_label_on() {
     let fake = partly_filed(&[&["INBOX", "Label_9"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    hitechcloudmail.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
-    open_label_named(&nimbra, cx, "Label_9");
-    assert!(nimbra.read_with(cx, |n, _| n.can_undo()));
-    undo(&nimbra, cx);
+    open_label_named(&hitechcloudmail, cx, "Label_9");
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.can_undo()));
+    undo(&hitechcloudmail, cx);
     assert_eq!(asked_of(&fake, "t1"), ["Archive", "Unarchive"]);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
+    assert_eq!(on_row(&hitechcloudmail, cx, "t1"), ["INBOX", "Label_9"]);
     // Once: there is nothing more to take back.
-    assert!(!nimbra.read_with(cx, |n, _| n.can_undo()));
+    assert!(!hitechcloudmail.read_with(cx, |n, _| n.can_undo()));
 }
 
 /// Undo from another mailbox is of the last change, a move to a label too, never of the one
@@ -929,50 +949,54 @@ fn undo_from_a_labels_mailbox_leaves_the_label_on() {
 fn undo_from_another_mailbox_takes_back_the_last_move_and_not_the_change_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    let second = nimbra
+    let second = hitechcloudmail
         .read_with(cx, |n, _| n.row_of("t2", &n.account_id))
         .expect("listed");
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.selected = second;
         n.mark_done(cx)
     });
     cx.run_until_parked();
-    go_to(&nimbra, cx, View::Done);
-    go_to(&nimbra, cx, View::Inbox);
+    go_to(&hitechcloudmail, cx, View::Done);
+    go_to(&hitechcloudmail, cx, View::Inbox);
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&hitechcloudmail, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]; 2]);
-    go_to(&nimbra, cx, View::Done);
-    undo(&nimbra, cx);
+    go_to(&hitechcloudmail, cx, View::Done);
+    undo(&hitechcloudmail, cx);
     assert_eq!(asked_of(&fake, "t2"), ["Archive"]);
     let now = each_of(&fake, "t1");
     assert!(now[0].contains(&"Label_9".to_string()), "{now:?}");
     assert_eq!(now[1], ["INBOX"]);
-    go_to(&nimbra, cx, View::Inbox);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    go_to(&hitechcloudmail, cx, View::Inbox);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
 }
 
 #[test]
 fn undo_of_a_snooze_from_another_mailbox_cancels_it() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
+    let menu = hitechcloudmail
         .read_with(cx, |n, _| n.snooze_window)
         .expect("the snooze menu opens");
     cx.cx.simulate_keystrokes(menu.into(), "enter");
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.snoozed.len()), 1);
-    go_to(&nimbra, cx, View::Done);
-    undo(&nimbra, cx);
-    assert!(nimbra.read_with(cx, |n, _| n.snoozed.is_empty()));
-    go_to(&nimbra, cx, View::Inbox);
-    assert!(rows(&nimbra, cx).iter().any(|row| row.starts_with("t1")));
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.snoozed.len()), 1);
+    go_to(&hitechcloudmail, cx, View::Done);
+    undo(&hitechcloudmail, cx);
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.snoozed.is_empty()));
+    go_to(&hitechcloudmail, cx, View::Inbox);
+    assert!(
+        rows(&hitechcloudmail, cx)
+            .iter()
+            .any(|row| row.starts_with("t1"))
+    );
 }
 
 /// Two accounts can know different conversations by the same id: a change made in one is
@@ -984,20 +1008,20 @@ fn undo_does_not_follow_to_another_account() {
         server_with("me@home.example", "t1"),
     ];
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &servers);
     open_the_top(cx);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    hitechcloudmail.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
-    go_to(&nimbra, cx, View::Done);
+    go_to(&hitechcloudmail, cx, View::Done);
     let other = ids
         .iter()
-        .find(|id| nimbra.read_with(cx, |n, _| n.account_id != **id))
+        .find(|id| hitechcloudmail.read_with(cx, |n, _| n.account_id != **id))
         .expect("another account")
         .clone();
-    nimbra.update(cx, |n, cx| n.switch_account(other, cx));
+    hitechcloudmail.update(cx, |n, cx| n.switch_account(other, cx));
     cx.run_until_parked();
     let before = servers.each_ref().map(|server| asked_of(server, "t1"));
-    undo(&nimbra, cx);
+    undo(&hitechcloudmail, cx);
     assert_eq!(
         servers.each_ref().map(|server| asked_of(server, "t1")),
         before
@@ -1009,13 +1033,13 @@ fn undo_does_not_follow_to_another_account() {
 fn undo_at_once_of_a_move_leaves_what_was_in_the_folder_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&hitechcloudmail, cx);
     cx.run_until_parked();
     // As it is while that is being asked, and its answer after: an Undo in the same moment as
     // its move would hold the test's one thread, which the move needs to go first.
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         let key = ("t1".to_string(), n.account_id.clone());
         let answer = n.moved_part.insert(key.clone(), None).expect("asked");
         n.undo(cx);
@@ -1026,7 +1050,7 @@ fn undo_at_once_of_a_move_leaves_what_was_in_the_folder_before() {
     let now = each_of(&fake, "t1");
     assert!(now[0].contains(&"Label_9".to_string()), "{now:?}");
     assert_eq!(now[1], ["INBOX"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(on_row(&hitechcloudmail, cx, "t1"), ["INBOX", "Label_9"]);
 }
 
 /// Two accounts, `w1` at work and `h1` at home, both in All inboxes and both picked.
@@ -1035,41 +1059,45 @@ fn both_inboxes_picked(
 ) -> (
     crate::app::app_tests::OneApp,
     [Arc<Fake>; 2],
-    Entity<Nimbra>,
+    Entity<HiTechCloudMail>,
     &mut VisualTestContext,
 ) {
     let servers = [
         server_with("me@work.example", "w1"),
         server_with("me@home.example", "h1"),
     ];
-    let (one, _, nimbra, cx) = launched_after(app, &servers, |ids| left_on_all_inboxes(&ids[0]));
-    assert_eq!(nimbra.read_with(cx, |n, _| n.mailbox), View::ALL_INBOXES);
-    pick(&nimbra, cx, &[0, 1]);
-    (one, servers, nimbra, cx)
+    let (one, _, hitechcloudmail, cx) =
+        launched_after(app, &servers, |ids| left_on_all_inboxes(&ids[0]));
+    assert_eq!(
+        hitechcloudmail.read_with(cx, |n, _| n.mailbox),
+        View::ALL_INBOXES
+    );
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    (one, servers, hitechcloudmail, cx)
 }
 
 #[test]
 fn in_all_inboxes_each_picked_thread_is_changed_on_its_own_accounts_server() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, [work, home], nimbra, cx) = both_inboxes_picked(&mut app);
-    let menu = right_click(&nimbra, cx, 0);
+    let (_one, [work, home], hitechcloudmail, cx) = both_inboxes_picked(&mut app);
+    let menu = right_click(&hitechcloudmail, cx, 0);
     // Mark as unread, Star, then Done.
     keys(menu, cx, "down down down enter");
     assert_eq!(work.asked(), [("w1".to_string(), "Archive".to_string())]);
     assert_eq!(home.asked(), [("h1".to_string(), "Archive".to_string())]);
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&hitechcloudmail, cx).is_empty());
 }
 
 #[test]
 fn threads_of_two_accounts_get_no_label_from_the_labels_menu() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, [work, home], nimbra, cx) = both_inboxes_picked(&mut app);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
+    let (_one, [work, home], hitechcloudmail, cx) = both_inboxes_picked(&mut app);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::Labels);
     // Its one row only says to pick threads of one account.
     keys(menu, cx, "down enter");
     assert!(work.asked().is_empty());
     assert!(home.asked().is_empty());
-    let sheet = nimbra.read_with(cx, |n, _| n.new_label.is_some());
+    let sheet = hitechcloudmail.read_with(cx, |n, _| n.new_label.is_some());
     assert!(!sheet, "no new label sheet for no account");
 }
 
@@ -1077,22 +1105,26 @@ fn threads_of_two_accounts_get_no_label_from_the_labels_menu() {
 fn h_with_several_picked_snoozes_each_of_them() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 2]);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = hitechcloudmail
+        .read_with(cx, |hitechcloudmail, _| hitechcloudmail.snooze_window)
         .expect("the snooze menu opens");
     // Its first time.
     cx.cx.simulate_keystrokes(menu.into(), "enter");
     cx.run_until_parked();
-    let mut snoozed: Vec<String> = nimbra.read_with(cx, |nimbra, _| {
-        nimbra.snoozed.iter().map(|s| s.thread_id.clone()).collect()
+    let mut snoozed: Vec<String> = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail
+            .snoozed
+            .iter()
+            .map(|s| s.thread_id.clone())
+            .collect()
     });
     snoozed.sort();
     assert_eq!(snoozed, ["t1", "t3"]);
     // Nothing was open, so t2 is left unread.
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t2*"]);
 }
 
 #[test]
@@ -1100,11 +1132,11 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
     crate::i18n::set(crate::i18n::Language::English);
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = hitechcloudmail
+        .read_with(cx, |hitechcloudmail, _| hitechcloudmail.snooze_window)
         .expect("the snooze menu opens");
 
     // Type `7d`: the guessed option appears first and is selected.
@@ -1139,8 +1171,8 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
     // Enter confirms the guessed time.
     cx.cx.simulate_keystrokes(menu.into(), "enter");
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.snooze_window.is_none()));
-    let snoozed: Vec<(String, i64)> = nimbra.read_with(cx, |n, _| {
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.snooze_window.is_none()));
+    let snoozed: Vec<(String, i64)> = hitechcloudmail.read_with(cx, |n, _| {
         n.snoozed
             .iter()
             .map(|s| (s.thread_id.clone(), s.until_ms))
@@ -1153,24 +1185,24 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
 fn typing_unrecognized_snooze_text_does_not_pick_a_quick_time_on_enter() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = hitechcloudmail
+        .read_with(cx, |hitechcloudmail, _| hitechcloudmail.snooze_window)
         .expect("the snooze menu opens");
 
     cx.cx.simulate_keystrokes(menu.into(), "z z z enter");
     cx.run_until_parked();
     // Menu stays open and nothing is snoozed.
-    assert!(nimbra.read_with(cx, |n, _| n.snooze_window.is_some()));
-    assert!(nimbra.read_with(cx, |n, _| n.snoozed.is_empty()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.snooze_window.is_some()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.snoozed.is_empty()));
 
     // Escape still closes the menu from the input field.
     cx.cx.simulate_keystrokes(menu.into(), "escape");
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.snooze_window.is_none()));
-    assert!(nimbra.read_with(cx, |n, _| n.snoozed.is_empty()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.snooze_window.is_none()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.snoozed.is_empty()));
 }
 
 #[test]
@@ -1178,11 +1210,11 @@ fn typing_10m_is_minutes_10mo_months_and_down_passes_the_guess() {
     crate::i18n::set(crate::i18n::Language::English);
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = hitechcloudmail
+        .read_with(cx, |hitechcloudmail, _| hitechcloudmail.snooze_window)
         .expect("the snooze menu opens");
 
     // 10m = 10 minutes
@@ -1211,7 +1243,7 @@ fn typing_10m_is_minutes_10mo_months_and_down_passes_the_guess() {
     // Pressing Down moves past the guessed row to the first quick time, and Enter picks it.
     cx.cx.simulate_keystrokes(menu.into(), "down enter");
     cx.run_until_parked();
-    let snoozed: Vec<(String, i64)> = nimbra.read_with(cx, |n, _| {
+    let snoozed: Vec<(String, i64)> = hitechcloudmail.read_with(cx, |n, _| {
         n.snoozed
             .iter()
             .map(|s| (s.thread_id.clone(), s.until_ms))
@@ -1229,18 +1261,18 @@ fn a_labels_x_in_the_reader_takes_it_off_the_thread_and_on_the_server() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     // What a click on the × of Work's chip in the open thread does (`reading.rs`).
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.remove_label(0, "Label_9".into(), cx)
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.remove_label(0, "Label_9".into(), cx)
     });
     cx.run_until_parked();
-    let shown = nimbra.read_with(cx, |n, _| n.mails[0].labels.clone());
+    let shown = hitechcloudmail.read_with(cx, |n, _| n.mails[0].labels.clone());
     assert_eq!(shown, ["INBOX"]);
     assert_eq!(asked_of(&fake, "t1"), ["relabel +[] -[\"Label_9\"]"]);
     assert_eq!(fake.labels_of("t1"), ["INBOX"]);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
 }
 
 /// An account on its own servers that can open a team's shared mailbox: its Inbox (`S1`,
@@ -1268,17 +1300,20 @@ fn with_a_shared_mailbox() -> Arc<Fake> {
 }
 
 /// Opens the shared mailbox's Inbox (`with_a_shared_mailbox`) from the sidebar.
-fn open_shared_inbox(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
-    let at = nimbra
+fn open_shared_inbox(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext) {
+    let at = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "S1"))
         .expect("the shared Inbox in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
     cx.run_until_parked();
 }
 
 /// The labels the open Move to menu offers, by id.
-fn move_labels(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<String> {
-    nimbra.read_with(cx, |n, _| {
+fn move_labels(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+) -> Vec<String> {
+    hitechcloudmail.read_with(cx, |n, _| {
         n.move_targets
             .iter()
             .filter_map(|target| match target {
@@ -1293,52 +1328,54 @@ fn move_labels(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<Strin
 fn e_in_a_shared_inbox_archives_within_that_mailbox() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     // Never in the account's own inbox.
-    assert_eq!(rows(&nimbra, cx), ["w1"]);
-    open_shared_inbox(&nimbra, cx);
-    assert_eq!(rows(&nimbra, cx), ["s1"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["w1"]);
+    open_shared_inbox(&hitechcloudmail, cx);
+    assert_eq!(rows(&hitechcloudmail, cx), ["s1"]);
     open_the_top(cx);
     cx.simulate_keystrokes("e");
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&hitechcloudmail, cx).is_empty());
     assert_eq!(asked_of(&fake, "s1"), ["Archive"]);
     // Nor in the account's own Done meanwhile: it is in that mailbox's archive.
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
-    assert!(!rows(&nimbra, cx).contains(&"s1".to_string()));
+    assert!(!rows(&hitechcloudmail, cx).contains(&"s1".to_string()));
 }
 
 #[test]
 fn move_to_offers_only_the_folders_of_the_mailbox_the_mail_is_in() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     // The account's own mail: its own folders.
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
-    assert_eq!(move_labels(&nimbra, cx), ["L9"]);
-    nimbra.update(cx, |n, cx| n.close_menu_window(cx));
+    toolbar(&hitechcloudmail, cx, Menu::MoveTo);
+    assert_eq!(move_labels(&hitechcloudmail, cx), ["L9"]);
+    hitechcloudmail.update(cx, |n, cx| n.close_menu_window(cx));
     // A shared mailbox's: that mailbox's.
-    open_shared_inbox(&nimbra, cx);
+    open_shared_inbox(&hitechcloudmail, cx);
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
+    toolbar(&hitechcloudmail, cx, Menu::MoveTo);
     // Its Inbox and Spam are Move to's own (`move_to_in_a_shared_mailbox_...`).
-    assert_eq!(move_labels(&nimbra, cx), ["S2"]);
+    assert_eq!(move_labels(&hitechcloudmail, cx), ["S2"]);
     // Nor a new label, in Labels or Move to: it would be the account's own.
-    assert!(!nimbra.read_with(cx, |n, _| offers_new_label(&n.target_labels(&n.account_id))));
+    assert!(
+        !hitechcloudmail.read_with(cx, |n, _| offers_new_label(&n.target_labels(&n.account_id)))
+    );
 }
 
 #[test]
 fn a_new_label_nests_only_under_the_accounts_own() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, cx| {
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.update(cx, |n, cx| {
         n.open_label_sheet(LabelSheet::New { apply: false }, cx)
     });
     cx.run_until_parked();
-    let nest: Vec<String> = nimbra.read_with(cx, |n, _| {
+    let nest: Vec<String> = hitechcloudmail.read_with(cx, |n, _| {
         n.nest_labels().into_iter().map(|l| l.id).collect()
     });
     assert_eq!(nest, ["L9"]);
@@ -1348,31 +1385,32 @@ fn a_new_label_nests_only_under_the_accounts_own() {
 fn dragged_mail_drops_only_on_the_folders_of_its_own_mailbox() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     let label = |id: &str| {
-        nimbra
+        hitechcloudmail
             .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == id))
             .map(View::Label)
             .expect("in the sidebar")
     };
     let (work, inbox, projects) = (label("L9"), label("S1"), label("S2"));
     // Drags as the sidebar takes them: by the mailbox each label is a folder of.
-    let drop = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, onto: View| {
-        cx.update(|window, cx| {
-            nimbra.update(cx, |n, cx| {
-                let dragged = n.dragged_threads(0, false).expect("a row to drag");
-                n.drop_threads(&dragged, onto, None, window, cx)
-            })
-        });
-        cx.run_until_parked();
-    };
-    let dragged = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+    let drop =
+        |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext, onto: View| {
+            cx.update(|window, cx| {
+                hitechcloudmail.update(cx, |n, cx| {
+                    let dragged = n.dragged_threads(0, false).expect("a row to drag");
+                    n.drop_threads(&dragged, onto, None, window, cx)
+                })
+            });
+            cx.run_until_parked();
+        };
+    let dragged = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| {
             n.dragged_threads(0, false).and_then(|d| d.shared)
         })
     };
     // The account's own mail: its own folders, none of the shared mailbox's.
-    let own = dragged(&nimbra, cx);
+    let own = dragged(&hitechcloudmail, cx);
     assert_eq!(own, None);
     assert!(crate::app::drag_threads::accepts(
         work,
@@ -1384,12 +1422,12 @@ fn dragged_mail_drops_only_on_the_folders_of_its_own_mailbox() {
         Some("shared/team"),
         own.as_deref()
     ));
-    drop(&nimbra, cx, projects);
+    drop(&hitechcloudmail, cx, projects);
     assert!(asked_of(&fake, "w1").is_empty());
     // The shared mailbox's: its own folders alone.
-    nimbra.update(cx, |n, cx| n.select_mailbox(inbox, cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(inbox, cx));
     cx.run_until_parked();
-    let team = dragged(&nimbra, cx);
+    let team = dragged(&hitechcloudmail, cx);
     assert_eq!(team.as_deref(), Some("shared/team"));
     assert!(!crate::app::drag_threads::accepts(
         work,
@@ -1401,39 +1439,42 @@ fn dragged_mail_drops_only_on_the_folders_of_its_own_mailbox() {
         Some("shared/team"),
         team.as_deref()
     ));
-    drop(&nimbra, cx, work);
+    drop(&hitechcloudmail, cx, work);
     assert!(asked_of(&fake, "s1").is_empty());
-    drop(&nimbra, cx, projects);
+    drop(&hitechcloudmail, cx, projects);
     // Out of its Inbox, as out of the account's own.
     assert_eq!(asked_of(&fake, "s1"), ["relabel +[\"S2\"] -[]", "Archive"]);
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&hitechcloudmail, cx).is_empty());
 }
 
 #[test]
 fn move_to_in_a_shared_mailbox_offers_its_inbox_and_spam_once() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let targets = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.move_targets.clone())
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let targets = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| n.move_targets.clone())
     };
     let projects = MoveTarget::Label("S2".into());
     // In its Inbox: its folders, and Spam once, as the built-in one that acts within it.
-    open_shared_inbox(&nimbra, cx);
+    open_shared_inbox(&hitechcloudmail, cx);
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
-    assert_eq!(targets(&nimbra, cx), [projects.clone(), MoveTarget::Spam]);
-    nimbra.update(cx, |n, cx| n.close_menu_window(cx));
+    toolbar(&hitechcloudmail, cx, Menu::MoveTo);
+    assert_eq!(
+        targets(&hitechcloudmail, cx),
+        [projects.clone(), MoveTarget::Spam]
+    );
+    hitechcloudmail.update(cx, |n, cx| n.close_menu_window(cx));
     // In another of its folders: Inbox and Spam once each.
-    let at = nimbra
+    let at = hitechcloudmail
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "S2"))
         .expect("Projects in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
     cx.run_until_parked();
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
+    toolbar(&hitechcloudmail, cx, Menu::MoveTo);
     assert_eq!(
-        targets(&nimbra, cx),
+        targets(&hitechcloudmail, cx),
         [projects, MoveTarget::Inbox, MoveTarget::Spam]
     );
 }
@@ -1442,12 +1483,12 @@ fn move_to_in_a_shared_mailbox_offers_its_inbox_and_spam_once() {
 fn v_in_a_shared_mailbox_lists_its_inbox_and_spam_once_under_its_name() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    open_shared_inbox(&nimbra, cx);
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_shared_inbox(&hitechcloudmail, cx);
     open_the_top(cx);
     cx.simulate_keystrokes("v");
     cx.run_until_parked();
-    let (runs, tag) = nimbra.read_with(cx, |n, _| {
+    let (runs, tag) = hitechcloudmail.read_with(cx, |n, _| {
         let runs: Vec<super::palette::PaletteRun> =
             n.palette_rows.iter().map(|r| r.run.clone()).collect();
         (runs, n.palette_rows.first().map(|r| r.hint.clone()))
@@ -1481,14 +1522,14 @@ fn each_shared_folder_clicked_lists_its_own_mail() {
     fake.add(Fake::thread("b1", &[mail::SHARED, "B1"], 3_000));
     fake.add(Fake::thread("b2", &[mail::SHARED, "B2"], 3_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let open = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str| {
-        let at = nimbra
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let open = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext, id: &str| {
+        let at = hitechcloudmail
             .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == id))
             .expect("in the sidebar");
-        nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
+        hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
         cx.run_until_parked();
-        let open = nimbra.read_with(cx, |n, _| match n.mailbox {
+        let open = hitechcloudmail.read_with(cx, |n, _| match n.mailbox {
             View::Label(i) => n.labels.get(i).map(|l| l.id.clone()),
             _ => None,
         });
@@ -1497,15 +1538,15 @@ fn each_shared_folder_clicked_lists_its_own_mail() {
             Some(id),
             "the folder clicked is the one open"
         );
-        rows(nimbra, cx)
+        rows(hitechcloudmail, cx)
     };
     for _ in 0..2 {
-        assert_eq!(open(&nimbra, cx, "B2"), ["b2"]);
-        assert_eq!(open(&nimbra, cx, "S1"), ["s1"]);
-        assert_eq!(open(&nimbra, cx, "B1"), ["b1"]);
-        assert_eq!(open(&nimbra, cx, "S2"), ["s2"]);
-        assert!(open(&nimbra, cx, "S3").is_empty());
-        assert_eq!(open(&nimbra, cx, "L9"), Vec::<String>::new());
+        assert_eq!(open(&hitechcloudmail, cx, "B2"), ["b2"]);
+        assert_eq!(open(&hitechcloudmail, cx, "S1"), ["s1"]);
+        assert_eq!(open(&hitechcloudmail, cx, "B1"), ["b1"]);
+        assert_eq!(open(&hitechcloudmail, cx, "S2"), ["s2"]);
+        assert!(open(&hitechcloudmail, cx, "S3").is_empty());
+        assert_eq!(open(&hitechcloudmail, cx, "L9"), Vec::<String>::new());
     }
 }
 
@@ -1520,8 +1561,8 @@ fn a_folder_the_server_keeps_offers_no_rename_or_delete() {
         },
     ]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.read_with(cx, |n, _| {
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.read_with(cx, |n, _| {
         let at = |id: &str| n.labels.iter().position(|l| l.id == id).unwrap();
         assert!(n.label_row_fixed(true, at("L8")));
         assert!(!n.label_row_fixed(true, at("L9")));
@@ -1531,23 +1572,24 @@ fn a_folder_the_server_keeps_offers_no_rename_or_delete() {
 #[test]
 fn a_rows_menu_copies_the_link_to_its_latest_email() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     // Its Message-ID not known: nothing to link to.
-    let menu = right_click(&nimbra, cx, 0);
-    assert!(nimbra.read_with(cx, |n, _| !n.row_actions.contains(&RowAction::CopyLink)));
+    let menu = right_click(&hitechcloudmail, cx, 0);
+    assert!(hitechcloudmail.read_with(cx, |n, _| !n.row_actions.contains(&RowAction::CopyLink)));
     keys(menu, cx, "escape");
-    nimbra.update(cx, |n, _| {
+    hitechcloudmail.update(cx, |n, _| {
         n.mails[0].latest_message_id = Some("<w1+x@work.example>".into());
     });
-    right_click(&nimbra, cx, 0);
-    choose(&nimbra, cx, Menu::Row(0), |n| {
+    right_click(&hitechcloudmail, cx, 0);
+    choose(&hitechcloudmail, cx, Menu::Row(0), |n| {
         n.row_actions.iter().position(|a| *a == RowAction::CopyLink)
     });
     assert_eq!(
         cx.read_from_clipboard()
             .and_then(|item| item.text())
             .as_deref(),
-        Some("nimbra://message/%3Cw1%2Bx@work.example%3E")
+        Some("hitechcloud-mail://message/%3Cw1%2Bx@work.example%3E")
     );
 }
 
@@ -1712,7 +1754,7 @@ impl mail::Provider for RawFake {
     fn counts(&self, label_ids: &[String]) -> HashMap<String, (u32, u32)> {
         self.inner.counts(label_ids)
     }
-    fn count_clock(&self) -> Option<&nimbra_core::listing::CountClock> {
+    fn count_clock(&self) -> Option<&hitechcloud_mail_core::listing::CountClock> {
         self.inner.count_clock()
     }
     fn unread_elsewhere(&self) -> anyhow::Result<u32> {
@@ -1724,9 +1766,9 @@ impl mail::Provider for RawFake {
 fn view_source_sits_with_the_seldom_used_and_hides_when_unavailable() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     open_the_top(cx);
-    let actions = nimbra.read_with(cx, |n, _| {
+    let actions = hitechcloudmail.read_with(cx, |n, _| {
         assert!(n.menu_state().source);
         n.message_menu(0)
             .into_iter()
@@ -1749,10 +1791,10 @@ fn view_source_sits_with_the_seldom_used_and_hides_when_unavailable() {
     )));
 
     // Without a key, View source is hidden.
-    nimbra.update(cx, |n, _| {
+    hitechcloudmail.update(cx, |n, _| {
         n.mails[0].header.key.clear();
     });
-    let no_key = nimbra.read_with(cx, |n, _| {
+    let no_key = hitechcloudmail.read_with(cx, |n, _| {
         assert!(!n.menu_state().source);
         n.message_menu(0)
             .into_iter()
@@ -1761,11 +1803,11 @@ fn view_source_sits_with_the_seldom_used_and_hides_when_unavailable() {
     assert!(!no_key);
 
     // In Drafts, View source is hidden even with a key.
-    nimbra.update(cx, |n, _| {
+    hitechcloudmail.update(cx, |n, _| {
         n.mails[0].header.key = "w1-1".into();
         n.mailbox = View::Drafts;
     });
-    let in_drafts = nimbra.read_with(cx, |n, _| {
+    let in_drafts = hitechcloudmail.read_with(cx, |n, _| {
         assert!(!n.menu_state().source);
         n.message_menu(0)
             .into_iter()
@@ -1794,15 +1836,15 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         downloads: std::sync::Mutex::new(Vec::new()),
     });
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in_to(&mut app, "me@work.example", client.clone());
+    let (_one, hitechcloudmail, cx) = signed_in_to(&mut app, "me@work.example", client.clone());
     open_the_top(cx);
 
     // The command palette lists both View source and Copy source while a message with a key is open.
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.open_palette(palette::PaletteMode::Commands, cx)
     });
     cx.run_until_parked();
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(
             n.palette_rows
                 .iter()
@@ -1814,11 +1856,11 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
                 .any(|r| r.run == palette::PaletteRun::CopySource)
         );
     });
-    nimbra.update(cx, |n, cx| n.close_palette(cx));
+    hitechcloudmail.update(cx, |n, cx| n.close_palette(cx));
     cx.run_until_parked();
 
-    toolbar(&nimbra, cx, Menu::Message(0));
-    choose(&nimbra, cx, Menu::Message(0), |n| {
+    toolbar(&hitechcloudmail, cx, Menu::Message(0));
+    choose(&hitechcloudmail, cx, Menu::Message(0), |n| {
         n.message_actions
             .iter()
             .position(|a| *a == MessageAction::ViewSource)
@@ -1829,7 +1871,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         *client.downloads.lock().unwrap(),
         vec![("w1-1".to_string(), mail::ORIGINAL.to_string())]
     );
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(n.modal_open());
         let source = n.raw_source.as_ref().expect("raw source modal open");
         assert_eq!(source.tab, raw_source::SourceTab::Full);
@@ -1846,7 +1888,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         );
     });
 
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.set_raw_source_tab(raw_source::SourceTab::Headers, cx);
         n.copy_raw_source(raw_source::SourceTab::Headers, cx);
     });
@@ -1857,7 +1899,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         Some(expected_headers)
     );
 
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.copy_raw_source(raw_source::SourceTab::Full, cx);
     });
     assert_eq!(
@@ -1870,7 +1912,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
     // Escape closes the modal cleanly.
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    nimbra.read_with(cx, |n, _| {
+    hitechcloudmail.read_with(cx, |n, _| {
         assert!(n.raw_source.is_none());
         assert!(!n.modal_open());
     });
@@ -1879,9 +1921,9 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
 #[test]
 fn demo_mode_hides_view_source_in_message_menu() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = crate::app::app_tests::open(&mut app);
-    assert!(nimbra.read_with(cx, |n, _| n.is_demo()));
-    let has_view_source = nimbra.read_with(cx, |n, _| {
+    let (_one, hitechcloudmail, cx) = crate::app::app_tests::open(&mut app);
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.is_demo()));
+    let has_view_source = hitechcloudmail.read_with(cx, |n, _| {
         n.message_menu(0)
             .into_iter()
             .any(|(a, _, _)| a == MessageAction::ViewSource)
@@ -1898,36 +1940,36 @@ fn on_an_imap_account_with_tags_label_lists_its_tags_and_move_to_its_folders() {
         .unwrap()
         .push(mail::Label::new("f576f726b", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     // Folders alone: a label would only move the mail, as Move to does.
-    assert!(nimbra.read_with(cx, |n, _| n.only_folders(&ids[0])));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.only_folders(&ids[0])));
     fake.labels
         .lock()
         .unwrap()
         .push(mail::Label::tag("k74726176656c", "Travel"));
-    nimbra.update(cx, |n, cx| n.refresh_labels(true, cx));
+    hitechcloudmail.update(cx, |n, cx| n.refresh_labels(true, cx));
     cx.run_until_parked();
-    assert!(!nimbra.read_with(cx, |n, _| n.only_folders(&ids[0])));
-    let names = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+    assert!(!hitechcloudmail.read_with(cx, |n, _| n.only_folders(&ids[0])));
+    let names = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| {
             n.menu_labels
                 .iter()
                 .map(|l| l.name.clone())
                 .collect::<Vec<_>>()
         })
     };
-    pick(&nimbra, cx, &[0, 1]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
-    assert_eq!(names(&nimbra, cx), ["Travel"]);
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::Labels);
+    assert_eq!(names(&hitechcloudmail, cx), ["Travel"]);
     keys(menu, cx, "down enter");
     let tagged = ["relabel +[\"k74726176656c\"] -[]"];
     assert_eq!(asked_of(&fake, "w1"), tagged);
     assert_eq!(asked_of(&fake, "w2"), tagged);
     // Tagged, they stay in the inbox.
-    assert_eq!(rows(&nimbra, cx), ["w1", "w2"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["w1", "w2"]);
     // Move to lists the folder.
-    toolbar(&nimbra, cx, Menu::MoveTo);
-    let targets = nimbra.read_with(cx, |n, _| n.move_targets.clone());
+    toolbar(&hitechcloudmail, cx, Menu::MoveTo);
+    let targets = hitechcloudmail.read_with(cx, |n, _| n.move_targets.clone());
     assert!(targets.contains(&MoveTarget::Label("f576f726b".into())));
 }
 
@@ -1941,28 +1983,28 @@ fn label_ticks_what_the_threads_have_and_a_pick_puts_on_or_takes_off_staying_ope
     fake.add(Fake::thread("t0", &["INBOX", "L1", "L2"], 2_000));
     fake.add(Fake::thread("t1", &["INBOX", "L1"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let ticks = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.label_ticks())
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let ticks = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| n.label_ticks())
     };
-    pick(&nimbra, cx, &[0, 1]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
-    assert_eq!(ticks(&nimbra, cx), [Tick::All, Tick::Some]);
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::Labels);
+    assert_eq!(ticks(&hitechcloudmail, cx), [Tick::All, Tick::Some]);
     // Family, on one of them: Return puts it on the other too, and the menu stays.
     keys(menu, cx, "down down enter");
-    assert!(menu_open(&nimbra, cx));
+    assert!(menu_open(&hitechcloudmail, cx));
     assert_eq!(asked_of(&fake, "t1"), ["relabel +[\"L2\"] -[]"]);
-    assert_eq!(ticks(&nimbra, cx), [Tick::All, Tick::All]);
+    assert_eq!(ticks(&hitechcloudmail, cx), [Tick::All, Tick::All]);
     // Clients, on both: Space (nothing searched) takes it off both.
     keys(menu, cx, "up space");
-    assert!(menu_open(&nimbra, cx));
-    assert_eq!(ticks(&nimbra, cx), [Tick::None, Tick::All]);
+    assert!(menu_open(&hitechcloudmail, cx));
+    assert_eq!(ticks(&hitechcloudmail, cx), [Tick::None, Tick::All]);
     for id in ["t0", "t1"] {
         assert_eq!(asked_of(&fake, id).last().unwrap(), "relabel +[] -[\"L1\"]");
     }
     // Esc closes it.
     keys(menu, cx, "escape");
-    assert!(!menu_open(&nimbra, cx));
+    assert!(!menu_open(&hitechcloudmail, cx));
 }
 
 #[test]
@@ -1974,9 +2016,9 @@ fn a_label_ticked_and_unticked_leaves_its_count_its_mailbox_and_the_server_as_th
         .push(mail::Label::new("L1", "Clients"));
     fake.add(Fake::thread("t0", &["INBOX"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let state = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.update(cx, |n, _| {
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let state = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext| {
+        hitechcloudmail.update(cx, |n, _| {
             let mut listed = Vec::new();
             n.pending.apply(
                 View::Label(0),
@@ -1990,10 +2032,10 @@ fn a_label_ticked_and_unticked_leaves_its_count_its_mailbox_and_the_server_as_th
             (n.counts.get("L1").map_or(0, |c| c.0), listed.len())
         })
     };
-    assert_eq!(state(&nimbra, cx), (0, 0));
-    toolbar(&nimbra, cx, Menu::Labels);
+    assert_eq!(state(&hitechcloudmail, cx), (0, 0));
+    toolbar(&hitechcloudmail, cx, Menu::Labels);
     // On and off, over and over, before the server has answered any of them.
-    nimbra.update(cx, |n, cx| {
+    hitechcloudmail.update(cx, |n, cx| {
         n.counts.insert("L1".into(), (0, 0));
         // Unread again: opening it at launch marked it read.
         n.mails[0].unread = true;
@@ -2004,7 +2046,7 @@ fn a_label_ticked_and_unticked_leaves_its_count_its_mailbox_and_the_server_as_th
             assert_eq!(n.counts["L1"].0, 0);
         }
     });
-    assert_eq!(state(&nimbra, cx), (0, 0));
+    assert_eq!(state(&hitechcloudmail, cx), (0, 0));
     cx.run_until_parked();
     assert_eq!(
         asked_of(&fake, "t0"),
@@ -2024,9 +2066,9 @@ fn label_opens_the_labels_that_hold_a_ticked_one() {
     ]);
     fake.add(Fake::thread("t0", &["INBOX", "L2"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    toolbar(&nimbra, cx, Menu::Labels);
-    let open = nimbra.read_with(cx, |n, cx| {
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    toolbar(&hitechcloudmail, cx, Menu::Labels);
+    let open = hitechcloudmail.read_with(cx, |n, cx| {
         let (popup, _, _) = n.menu_inline.as_ref().expect("drawn in the window");
         let picker = popup.read(cx).picker.as_ref().expect("a picker");
         let named = |item: &usize| n.menu_labels[*item].name.clone();
@@ -2046,8 +2088,12 @@ fn a_tick_is_all_of_them_and_a_dash_only_some() {
 }
 
 /// Types `name` in the open label sheet and presses Return.
-fn create_in_sheet(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str) {
-    let input = nimbra
+fn create_in_sheet(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+    name: &str,
+) {
+    let input = hitechcloudmail
         .read_with(cx, |n, _| n.new_label.clone())
         .expect("the label sheet is open");
     cx.update(|_, cx| input.update(cx, |input, cx| input.set(name.into(), usize::MAX, cx)));
@@ -2062,13 +2108,13 @@ fn the_tags_sections_new_tag_is_made_as_a_tag_on_the_server() {
     fake.keeps_tags
         .store(true, std::sync::atomic::Ordering::SeqCst);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, cx| n.open_new_tag(cx));
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.update(cx, |n, cx| n.open_new_tag(cx));
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.sheet_tag()));
-    create_in_sheet(&nimbra, cx, "Urgent");
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.sheet_tag()));
+    create_in_sheet(&hitechcloudmail, cx, "Urgent");
     assert_eq!(*fake.tags_asked.lock().unwrap(), ["Urgent"]);
-    let listed = nimbra.read_with(cx, |n, _| {
+    let listed = hitechcloudmail.read_with(cx, |n, _| {
         n.labels
             .iter()
             .any(|l| l.id == "k757267656e74" && l.name == "Urgent" && l.is_tag())
@@ -2086,18 +2132,18 @@ fn a_new_label_from_label_on_a_tag_account_is_a_tag_put_on_the_thread() {
         .unwrap()
         .push(mail::Label::new("f576f726b", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    pick(&nimbra, cx, &[0]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    pick(&hitechcloudmail, cx, &[0]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::Labels);
     // No tags yet: Create new is its one row.
-    assert!(nimbra.read_with(cx, |n, _| n.menu_labels.is_empty()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.menu_labels.is_empty()));
     keys(menu, cx, "down enter");
-    assert!(nimbra.read_with(cx, |n, _| n.sheet_tag()));
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.sheet_tag()));
     // A folder of that name is not the tag.
-    create_in_sheet(&nimbra, cx, "Work");
+    create_in_sheet(&hitechcloudmail, cx, "Work");
     assert_eq!(*fake.tags_asked.lock().unwrap(), ["Work"]);
     assert_eq!(asked_of(&fake, "w1"), ["relabel +[\"k776f726b\"] -[]"]);
-    assert_eq!(rows(&nimbra, cx), ["w1"]);
+    assert_eq!(rows(&hitechcloudmail, cx), ["w1"]);
 }
 
 #[test]
@@ -2108,8 +2154,8 @@ fn picked_rows_share_what_they_drag_and_another_row_drags_itself() {
         fake.add(Fake::thread(&format!("t{n}"), &["INBOX"], now - n * 60_000));
     }
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, _| {
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.update(cx, |n, _| {
         n.picked = [0, 1, 2].into_iter().collect();
         let picked = n.picked_threads();
         assert_eq!(picked.len(), 3);

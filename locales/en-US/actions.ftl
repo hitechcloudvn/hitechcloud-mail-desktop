@@ -26,14 +26,14 @@ actions-menu-first-sync-count =
        *[other] { $n } conversations
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is HiTechCloud Mail's version number.
+actions-menu-version = HiTechCloud Mail { $version }
 actions-menu-restart = Restart
 actions-menu-update = Update
-actions-menu-updating = Updating to Nimbra { $version }…
+actions-menu-updating = Updating to HiTechCloud Mail { $version }…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size } MB
-actions-menu-checking = Checking Nimbra { $version }…
+actions-menu-checking = Checking HiTechCloud Mail { $version }…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = Dismiss
@@ -65,9 +65,9 @@ actions-menu-nowhere = Nowhere to move this to yet.
 actions-menu-copy = Copy
 actions-menu-open-link = Open link
 actions-menu-copy-link = Copy link
-# A message's ⋯ and a row's right-click menu: its nimbra:// link, which opens it in Nimbra.
-actions-menu-copy-nimbra-link = Copy Nimbra link
-# Said once the link to an email (`nimbra://message/…`) is copied.
+# A message's ⋯ and a row's right-click menu: its hitechcloud-mail:// link, which opens it in HiTechCloud Mail.
+actions-menu-copy-hitechcloud-mail-link = Copy HiTechCloud Mail link
+# Said once the link to an email (`hitechcloud-mail://message/…`) is copied.
 actions-link-copied = Link copied
 # Said once the sender’s address is copied (⌘⇧C, Settings › Shortcuts).
 actions-address-copied = Address copied
@@ -118,9 +118,9 @@ actions-menu-print-conversation = Print conversation
 actions-menu-print = Print
 # Colours the initials of the message's sender, on all their mail.
 actions-menu-avatar-color = Avatar color
-# Opens the inbox categories (People, Notifications, Newsletters, or Important and Other) for the message's sender, on an account whose inbox Nimbra sorts on the device.
+# Opens the inbox categories (People, Notifications, Newsletters, or Important and Other) for the message's sender, on an account whose inbox HiTechCloud Mail sorts on the device.
 actions-menu-always-show-in = Always show in…
-# The first of those choices: the category their mail says, as Nimbra sorts it.
+# The first of those choices: the category their mail says, as HiTechCloud Mail sorts it.
 actions-menu-category-automatic = Automatic
 actions-menu-filter-like-this = Filter messages like this
 actions-menu-block-name = Block { $name }

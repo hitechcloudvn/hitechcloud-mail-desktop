@@ -1,4 +1,4 @@
-//! Inbox Zero coming up as Nimbra opens: the glows rise, the stars come out, the horizon
+//! Inbox Zero coming up as HiTechCloud Mail opens: the glows rise, the stars come out, the horizon
 //! draws out, then the words settle into place.
 
 /// How far below their place the words start, in points.

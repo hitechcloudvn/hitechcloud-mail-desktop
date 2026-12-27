@@ -59,7 +59,7 @@ pub(super) fn why(error: &anyhow::Error) -> &'static str {
         "asked to slow down"
     } else if error.is::<mail::Busy>() {
         "the server is busy"
-    } else if error.is::<nimbra_core::quota::Held>() {
+    } else if error.is::<hitechcloud_mail_core::quota::Held>() {
         "given up on"
     } else if error.is::<mail::NoAnswer>() {
         "the server did not answer"
@@ -75,7 +75,7 @@ fn slow(error: &anyhow::Error) -> bool {
     error.is::<crate::checking::TooSlow>() || error.is::<mail::NoAnswer>()
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// `account`'s server answered: it is up to date, and what was said of it goes.
     pub(super) fn answered(&mut self, account: &str) {
         let now = chrono::Utc::now().timestamp_millis();
@@ -114,8 +114,9 @@ impl Nimbra {
         if self.limited(account, error)
             || error.is::<mail::RateLimited>()
             || error.is::<mail::Busy>()
-            || error.is::<nimbra_core::quota::Held>()
-            || (error.is::<crate::checking::TooSlow>() && nimbra_core::quota::held_back(account))
+            || error.is::<hitechcloud_mail_core::quota::Held>()
+            || (error.is::<crate::checking::TooSlow>()
+                && hitechcloud_mail_core::quota::held_back(account))
         {
             return;
         }
@@ -229,7 +230,10 @@ impl Nimbra {
         if search || self.reached.asked || self.status != Status::Ready || !slow(error) {
             return false;
         }
-        eprintln!("nimbra: a check failed ({}); checking again", why(error));
+        eprintln!(
+            "hitechcloud-mail: a check failed ({}); checking again",
+            why(error)
+        );
         self.check_again(cx);
         true
     }

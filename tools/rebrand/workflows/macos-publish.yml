@@ -1,0 +1,88 @@
+  # HiTechCloud Mail: the disk images, not signed with a Developer ID nor notarized (only an
+  # ad-hoc signature) until HiTechCloud's Apple certificate and notary key are set up. On first
+  # open macOS asks to confirm (System Settings > Privacy & Security > Open Anyway).
+  pack:
+    name: Pack the disk images (not signed)
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hitechcloud-mail-macos-apps
+      - name: Unpack the apps
+        run: tar -xzf apps.tar.gz && rm apps.tar.gz
+      - name: Sign ad hoc and pack
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" == v* ]]; then version="${TAG#v}"; else version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"; fi
+          mkdir -p dist
+          for app in target/bundle/HiTechCloudMail.app target/bundle-x86_64-apple-darwin/HiTechCloudMail.app; do
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep "$app"
+          done
+          ./scripts/dmg-macos.sh target/bundle/HiTechCloudMail.app "dist/HiTechCloudMail-$version.dmg"
+          ./scripts/dmg-macos.sh target/bundle-x86_64-apple-darwin/HiTechCloudMail.app "dist/HiTechCloudMail-Intel-$version.dmg"
+          cp "dist/HiTechCloudMail-$version.dmg" dist/HiTechCloudMail.dmg
+          cp "dist/HiTechCloudMail-Intel-$version.dmg" dist/HiTechCloudMail-Intel.dmg
+          (cd dist && shasum -a 256 "HiTechCloudMail-$version.dmg" HiTechCloudMail.dmg \
+            "HiTechCloudMail-Intel-$version.dmg" HiTechCloudMail-Intel.dmg > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hitechcloud-mail-macos-release
+          path: dist/
+          retention-days: 7
+
+  publish:
+    name: Publish the release
+    needs: pack
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hitechcloud-mail-macos-release
+          path: dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/*.dmg
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          # The notes: this version's section of CHANGELOG.md.
+          python3 - "$version" > notes.md <<'PY'
+          import re, sys
+          text = open("CHANGELOG.md").read()
+          m = re.search(rf"^## \[{re.escape(sys.argv[1])}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+          print((m.group(1) if m else "").strip())
+          PY
+          [ -s notes.md ] || { echo "::error::CHANGELOG.md has no notes for $version"; exit 1; }
+          assets=("dist/HiTechCloudMail-$version.dmg" dist/HiTechCloudMail.dmg
+                  "dist/HiTechCloudMail-Intel-$version.dmg" dist/HiTechCloudMail-Intel.dmg dist/SHA256SUMS.txt)
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            mkdir -p sums
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D sums || touch sums/SHA256SUMS.txt
+            { awk '!/  HiTechCloudMail(-Intel)?(-[0-9A-Za-z.-]+)?\.dmg$/' sums/SHA256SUMS.txt; cat dist/SHA256SUMS.txt; } > sums/merged.txt
+            mv sums/merged.txt dist/SHA256SUMS.txt
+            gh release upload "$TAG" "${assets[@]}" -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "${assets[@]}" -R "$GITHUB_REPOSITORY" \
+              --title "HiTechCloud Mail $version" --notes-file notes.md --verify-tag
+          fi

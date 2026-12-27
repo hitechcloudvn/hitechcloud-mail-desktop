@@ -1,0 +1,57 @@
+# Changes made by HiTechCloud
+
+HiTechCloud Mail Desktop is a modified version of **Nimbra desktop**
+(<https://github.com/nimbra-mail/desktop>), by Luan Gjokaj and the Nimbra contributors,
+licensed under the GNU General Public License v3.0 or later with the additional
+permission in [APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md). This version is distributed
+under the same license; HiTechCloud's changes are licensed under it too. See [NOTICE](NOTICE).
+
+The full upstream history is kept in this repository. The first HiTechCloud release is based
+on upstream commit `30fbf72f786355c9386198b75a8925b1858daac9` (2026-12-27, release v0.1.88).
+
+## 2026-12-27: v0.1.88-hitechcloud.1
+
+1. **Name.** "Nimbra" is "HiTechCloud Mail" everywhere it is shown (the app, its 25
+   languages, installers, packages, documentation); identifiers, files and folders follow
+   (`HiTechCloudMail.app`, `hitechcloud-mail` binary, `hitechcloud-mail-mcp` helper,
+   `hitechcloud_mail_*.deb`, `hitechcloud-mail-*.rpm`, `HiTechCloudMail-Setup-*.exe`).
+2. **Identifiers.** Bundle and application id `vn.hitechcloud.mail` (macOS, Windows toasts,
+   Linux desktop file and AppStream metainfo); URL scheme `hitechcloud-mail:`; new Windows
+   installer AppId and toast activator CLSID, so it never replaces or clashes with Nimbra.
+3. **Icons.** Every icon (macOS Icon Composer document and .icns, Windows .ico, Linux
+   hicolor PNGs, Dock pictures, About, README) is made from HiTechCloud's own logo file
+   (`tools/rebrand/brand/hitechcloud500.png`, unchanged from hitechcloud.vn) by
+   `tools/rebrand/icons.py`. Upstream's alternate app icons (variants of its logo) are
+   removed; the wordmark is HiTechCloud's logo file; the menu bar icon is the logo as a
+   template picture; the disk image background lost upstream's caption. Upstream's
+   README screenshots are removed.
+4. **Engine.** Depends on `hitechcloud-mail-core` from
+   <https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core> (v0.1.132-hitechcloud.1).
+5. **No upstream servers.** Links point to <https://hitechcloud.vn>, support to
+   <https://support.hitechcloud.vn>, downloads to this repository's GitHub Releases.
+   Automatic updates are **off**: no update feed is built in, upstream's update public key
+   and Apple team id are removed (placeholders until HiTechCloud signs releases). Upstream's
+   APT/DNF/pacman package sources and their signing keys are removed from the packages.
+   Anonymous usage counts (PostHog) are only built in with a key, and none is set.
+6. **Releases.** GitHub Actions runs on GitHub-hosted runners. Tags `vX.Y.Z-hitechcloud.N`
+   publish self-signed builds ("bản tự ký"): macOS disk images (Apple silicon and Intel,
+   ad-hoc signature, not notarized), Windows installer and portable zip (no Authenticode
+   signature), Linux AppImage, .deb, .rpm and tarball (x86_64 and aarch64), unsigned. The Discord announcement and the
+   Homebrew push are removed (the cask lives in <https://github.com/hitechcloudvn/homebrew-tap>).
+7. **Sign-in.** No Google or Microsoft OAuth client is built in (the release workflows pass
+   none): signing in to Gmail and Outlook is to go through HiTechCloud's IAM, which is not
+   wired yet. IMAP/SMTP and JMAP accounts work; a developer can still use their own clients
+   with `~/.config/hitechcloud-mail/oauth.env`. No usage-count (PostHog) key is built in.
+
+## Keeping up with upstream
+
+```sh
+git remote add upstream https://github.com/nimbra-mail/desktop.git   # once
+git fetch upstream
+git merge upstream/main            # conflicts: take upstream's side, the tool redoes ours
+python3 tools/rebrand/rebrand.py desktop --icons   # needs Pillow; reads tools/rebrand/patches.py
+grep -rniE 'nimbr|riangle' . --exclude-dir=.git   # only notices and credits may remain
+```
+
+Warnings printed by the tool name a patch whose spot upstream changed: fix it in
+`tools/rebrand/patches.py`.

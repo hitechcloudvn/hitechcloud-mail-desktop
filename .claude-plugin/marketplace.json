@@ -1,11 +1,11 @@
 {
-  "name": "nimbra",
-  "owner": { "name": "Nimbra", "url": "https://nimbra.me" },
+  "name": "hitechcloud-mail",
+  "owner": { "name": "HiTechCloud Mail", "url": "https://hitechcloud.vn" },
   "plugins": [
     {
-      "name": "nimbra",
+      "name": "hitechcloud-mail",
       "source": "./assistants/claude-code",
-      "description": "Search, read and draft email in Nimbra from Claude Code.",
+      "description": "Search, read and draft email in HiTechCloud Mail from Claude Code.",
       "category": "productivity",
       "tags": ["email", "mail"]
     }

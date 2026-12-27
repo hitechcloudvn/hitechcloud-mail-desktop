@@ -1,5 +1,5 @@
 //! The Settings window: its own window with a sidebar of sections. It reads and changes the
-//! app's state (the `Nimbra` entity) and saves the preferences as they change.
+//! app's state (the `HiTechCloud Mail` entity) and saves the preferences as they change.
 
 use std::time::Instant;
 
@@ -93,7 +93,7 @@ pub(super) static APP_ICON: std::sync::LazyLock<std::sync::Arc<gpui::Image>> =
 pub(super) static APP_ICON_DARK: std::sync::LazyLock<std::sync::Arc<gpui::Image>> =
     std::sync::LazyLock::new(|| crate::ui::png(include_bytes!("../assets/app-icon-dark.png")));
 
-/// The screenshot states that open Settings (`NIMBRA_SCREEN`), and the section each opens
+/// The screenshot states that open Settings (`HITECHCLOUD_MAIL_SCREEN`), and the section each opens
 /// on. One list, read both where the app opens the window and where it picks the section:
 /// a state named in one place and not the other opened the window on General.
 const SCREENS: &[(&str, Tab)] = &[
@@ -292,7 +292,7 @@ struct Question {
 }
 
 pub(super) struct SettingsWindow {
-    owner: Entity<Nimbra>,
+    owner: Entity<HiTechCloudMail>,
     /// Settings › Accounts › Check for JMAP, by account id: asked only when the user
     /// presses it, never on opening the tab.
     jmap_checks: std::collections::HashMap<String, JmapCheck>,
@@ -302,7 +302,7 @@ pub(super) struct SettingsWindow {
     /// The server's own folder for each job, by account and job, as last seen: named still
     /// while a change settles, so the row does not blink to "Server default".
     mailbox_defaults: std::cell::RefCell<
-        std::collections::HashMap<(String, nimbra_core::mail::Role), mail::Label>,
+        std::collections::HashMap<(String, hitechcloud_mail_core::mail::Role), mail::Label>,
     >,
     /// Account › Mailboxes: a folder picked for Trash or Spam, asking first in a dialog.
     confirm_mailbox: Option<MailboxPick>,
@@ -352,7 +352,7 @@ pub(super) struct SettingsWindow {
     /// deleted with its place, for Undo (`settings_templates.rs`).
     template_renaming: Option<settings_templates::Renaming>,
     template_name: Entity<TextInput>,
-    template_deleted: Option<(usize, nimbra_core::settings::Template)>,
+    template_deleted: Option<(usize, hitechcloud_mail_core::settings::Template)>,
     /// Why Undo could not put it back.
     template_undo_error: Option<SharedString>,
     /// The formatted text and HTML editor: the composer's (a web view), a second one, made
@@ -404,7 +404,7 @@ pub(super) struct SettingsWindow {
     /// The signature (id) whose picture is being read and prepared.
     sig_picture_busy: Option<String>,
     /// The pictures in the text editor's signature, by the placeholder id the editor holds
-    /// them by (`nimbra-img:`), as a message's are (`paste_media`).
+    /// them by (`hitechcloud-mail-img:`), as a message's are (`paste_media`).
     sig_images: HashMap<String, crate::paste_media::InlineImage>,
     /// Pictures chosen from another tab, put in once the text editor opens.
     sig_pending_pictures: Vec<crate::paste_media::InlineImage>,
@@ -595,7 +595,7 @@ pub(super) struct SettingsWindow {
 
 /// Prefer the active account, falling back to the first enabled one.
 /// Both the pencil and picture picker require an enabled account.
-fn enabled_account_index(n: &Nimbra) -> usize {
+fn enabled_account_index(n: &HiTechCloudMail) -> usize {
     n.settings
         .accounts
         .iter()
@@ -605,11 +605,11 @@ fn enabled_account_index(n: &Nimbra) -> usize {
         .map_or(0, |(index, _)| index)
 }
 
-fn edit_account_target(n: &Nimbra) -> gpui::ElementId {
+fn edit_account_target(n: &HiTechCloudMail) -> gpui::ElementId {
     ("edit-account", enabled_account_index(n)).into()
 }
 
-fn has_account(n: &Nimbra) -> bool {
+fn has_account(n: &HiTechCloudMail) -> bool {
     n.settings.on_accounts().next().is_some()
 }
 
@@ -621,7 +621,7 @@ fn is_gmail(account: &crate::settings::AccountRef) -> bool {
 
 /// The first enabled account that isn't Gmail, the current one first: the account whose
 /// page has Trash, Spam, Sent and Drafts.
-fn folder_account_index(n: &Nimbra) -> Option<usize> {
+fn folder_account_index(n: &HiTechCloudMail) -> Option<usize> {
     n.settings
         .accounts
         .iter()
@@ -632,20 +632,20 @@ fn folder_account_index(n: &Nimbra) -> Option<usize> {
 }
 
 /// Search's way to the account whose page has a folder-only mailbox behavior.
-fn folder_account_target(n: &Nimbra) -> gpui::ElementId {
+fn folder_account_target(n: &HiTechCloudMail) -> gpui::ElementId {
     ("edit-account", folder_account_index(n).unwrap_or(0)).into()
 }
 
-fn has_folder_account(n: &Nimbra) -> bool {
+fn has_folder_account(n: &HiTechCloudMail) -> bool {
     folder_account_index(n).is_some()
 }
 
 /// With Spaces on and at least one Space: the Spaces groups under Notifications.
-fn has_spaces(n: &Nimbra) -> bool {
+fn has_spaces(n: &HiTechCloudMail) -> bool {
     n.settings.spaces_on() && !n.settings.spaces.is_empty()
 }
 
-fn can_import_signature(n: &Nimbra, account: &str, html: &str) -> bool {
+fn can_import_signature(n: &HiTechCloudMail, account: &str, html: &str) -> bool {
     !html.is_empty() && !n.settings.has_signature_html(account, html)
 }
 
@@ -677,16 +677,16 @@ impl SettingsWindow {
 
     /// `dark` comes from the app (which is busy opening this window, so it cannot be read
     /// here). The window opens on General; `show` moves it to another section.
-    pub(super) fn new(owner: Entity<Nimbra>, dark: bool, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(owner: Entity<HiTechCloudMail>, dark: bool, cx: &mut Context<Self>) -> Self {
         let t = Theme::of(dark);
         let subscriptions = vec![cx.observe(&owner, |_, _, cx| cx.notify())];
-        let screen = std::env::var("NIMBRA_SCREEN").unwrap_or_default();
-        // NIMBRA_SCREEN=settings-remove opens Accounts asking to remove the first one.
+        let screen = std::env::var("HITECHCLOUD_MAIL_SCREEN").unwrap_or_default();
+        // HITECHCLOUD_MAIL_SCREEN=settings-remove opens Accounts asking to remove the first one.
         let asking = (screen == "settings-remove")
             .then(|| owner.read(cx).settings.accounts.first().cloned())
             .flatten()
             .map(|a| (a.id, a.email));
-        // NIMBRA_SCREEN=settings-smime (or settings-openpgp) opens the first account's
+        // HITECHCLOUD_MAIL_SCREEN=settings-smime (or settings-openpgp) opens the first account's
         // page, with its S/MIME and OpenPGP.
         let editing_account = matches!(screen.as_str(), "settings-smime" | "settings-openpgp")
             .then(|| {
@@ -748,9 +748,10 @@ impl SettingsWindow {
             let mut input =
                 TextInput::translated(cx, || t!("settings-shortcuts-search"), t.faint, t.violet);
             input.tab_moves_focus();
-            // The screenshot of a search: NIMBRA_SEARCH typed, or "reply".
+            // The screenshot of a search: HITECHCLOUD_MAIL_SEARCH typed, or "reply".
             if screen == "settings-shortcuts-search" {
-                let typed = std::env::var("NIMBRA_SEARCH").unwrap_or_else(|_| "reply".into());
+                let typed =
+                    std::env::var("HITECHCLOUD_MAIL_SEARCH").unwrap_or_else(|_| "reply".into());
                 input.set(typed, usize::MAX, cx);
             }
             input
@@ -771,7 +772,7 @@ impl SettingsWindow {
         }));
         let filters =
             settings_filters::FiltersPane::new(&mut subscriptions, cx, |cx, hint| field(cx, hint));
-        // NIMBRA_SCREEN=settings-filter-edit opens a new filter's page for the first account.
+        // HITECHCLOUD_MAIL_SCREEN=settings-filter-edit opens a new filter's page for the first account.
         if screen == "settings-filter-edit"
             && let Some(account) = owner
                 .read(cx)
@@ -1012,7 +1013,7 @@ impl SettingsWindow {
                 set_current(replace(&clear(&current(), "prev"), "mark-done", "d"));
                 true
             },
-            reset_to: crate::shortcuts::Preset::Nimbra,
+            reset_to: crate::shortcuts::Preset::HiTechCloudMail,
             blocked: None,
             blocked_reading: false,
             usage: None,
@@ -1023,7 +1024,7 @@ impl SettingsWindow {
             diagnostics_facts: None,
             diagnostics_reads: 0,
             diagnostics_log: settings_diagnostics::kept_look().1,
-            // NIMBRA_SCREEN=settings-diagnostics-accounts opens it with the accounts shown.
+            // HITECHCLOUD_MAIL_SCREEN=settings-diagnostics-accounts opens it with the accounts shown.
             diagnostics_accounts: settings_diagnostics::kept_look().2
                 || screen == "settings-diagnostics-accounts",
             diagnostics_sample: screen.starts_with("settings-diagnostics"),
@@ -1248,7 +1249,7 @@ impl SettingsWindow {
                 })
                 .await;
             if !matches!(saved, Ok(true)) {
-                eprintln!("nimbra: could not save the blocked senders");
+                eprintln!("hitechcloud-mail: could not save the blocked senders");
                 // Show the list as it is kept.
                 this.update(cx, |this, cx| {
                     this.blocked = None;
@@ -1501,7 +1502,7 @@ impl SettingsWindow {
     }
 
     /// Changes a preference and saves it.
-    fn set(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Nimbra)) {
+    fn set(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut HiTechCloudMail)) {
         self.owner.update(cx, |n, cx| {
             change(n);
             n.save_settings(cx);
@@ -1510,7 +1511,7 @@ impl SettingsWindow {
     }
 
     /// `set` for the badge's settings: what it counts is asked for (or let go) at once.
-    fn set_badge(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Nimbra)) {
+    fn set_badge(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut HiTechCloudMail)) {
         self.owner.update(cx, |n, cx| {
             change(n);
             n.save_settings(cx);
@@ -1862,7 +1863,7 @@ impl Render for SettingsWindow {
         if self.tab == Tab::Composing && !self.sig_chips_measured {
             self.sig_chips_measured = true;
             // The screenshot of writing help's chat, open on the signature.
-            if std::env::var("NIMBRA_SCREEN").as_deref() == Ok("settings-composing-ai") {
+            if std::env::var("HITECHCLOUD_MAIL_SCREEN").as_deref() == Ok("settings-composing-ai") {
                 self.toggle_sig_ai(cx);
             }
             cx.on_next_frame(window, |_, _, cx| cx.notify());
@@ -2984,7 +2985,7 @@ impl SettingsWindow {
         setting: &'static SettingMeta,
         on: bool,
         cx: &mut Context<Self>,
-        flip: impl Fn(&mut Nimbra) + 'static,
+        flip: impl Fn(&mut HiTechCloudMail) + 'static,
     ) -> AnyElement {
         self.setting_row(t, setting, |id| self.toggle_control(t, id, on, cx, flip))
     }
@@ -2995,7 +2996,7 @@ impl SettingsWindow {
         id: &'static str,
         on: bool,
         cx: &mut Context<Self>,
-        flip: impl Fn(&mut Nimbra) + 'static,
+        flip: impl Fn(&mut HiTechCloudMail) + 'static,
     ) -> Stateful<Div> {
         switch(t, id, on)
             .stop(self.stops.get(id, cx).tab_stop(true).round(10.5), t)
@@ -3050,7 +3051,7 @@ impl SettingsWindow {
         options: &[&str],
         selected: usize,
         cx: &mut Context<Self>,
-        pick: impl Fn(&mut Nimbra, usize) + Clone + 'static,
+        pick: impl Fn(&mut HiTechCloudMail, usize) + Clone + 'static,
     ) -> AnyElement {
         self.choice_with(t, id, beside, options, selected, cx, move |this, i, cx| {
             let pick = pick.clone();
@@ -3072,7 +3073,7 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
         pick: impl Fn(&mut Self, Option<&'static str>, &mut Context<Self>) + Clone + 'static,
     ) -> AnyElement {
-        let palette = nimbra_core::label_colors::PALETTE.iter();
+        let palette = hitechcloud_mail_core::label_colors::PALETTE.iter();
         let colors: Vec<Option<&'static str>> = automatic
             .then_some(None)
             .into_iter()
@@ -3498,7 +3499,7 @@ impl SettingsWindow {
                 |this, i, cx| this.pick_save_to(i, cx),
             ),
         );
-        // Nimbra in the tray (the menu bar on a Mac): its own preference (`tray`), saved at
+        // HiTechCloud Mail in the tray (the menu bar on a Mac): its own preference (`tray`), saved at
         // once, and the icon comes or goes with it.
         let kept = crate::tray::kept_in_tray();
         let tray = setting!(
@@ -3567,7 +3568,7 @@ impl SettingsWindow {
         ]
     }
 
-    /// Settings › General › Language: System (the system's preferred language Nimbra
+    /// Settings › General › Language: System (the system's preferred language HiTechCloud Mail
     /// speaks), then each language by its own name. Switches every window at once.
     fn language_row(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         use crate::i18n::Language;
@@ -3694,7 +3695,7 @@ impl SettingsWindow {
                         .text_size(dp(13.))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(t.text)
-                        .child("Nimbra"),
+                        .child("HiTechCloud Mail"),
                 ),
             Some(app) => div()
                 .flex()
@@ -3721,7 +3722,7 @@ impl SettingsWindow {
                 ),
         };
         // Windows lets only its own Settings make an app the default: the button opens it
-        // on Nimbra's page, and says so.
+        // on HiTechCloud Mail's page, and says so.
         let detail =
             if cfg!(target_os = "windows") && self.mail_app.as_ref().is_some_and(|app| !app.ours) {
                 t!("settings-mail-app-windows").to_string()
@@ -3732,11 +3733,11 @@ impl SettingsWindow {
         let ours = self.mail_app.as_ref().is_some_and(|app| app.ours);
         let control = div()
             .id("mail-app-status")
-            // Nimbra opens email links already: the row and the badge, read as text.
+            // HiTechCloud Mail opens email links already: the row and the badge, read as text.
             .when(ours, |d| {
                 d.role(Role::Label)
                     .aria_label(default_app.label())
-                    .aria_description("Nimbra")
+                    .aria_description("HiTechCloud Mail")
             })
             .when(self.mail_app.as_ref().is_none_or(|app| app.ours), |d| {
                 d.stop(self.stops.get(default_app.id, cx).tab_stop(false), t)
@@ -4091,7 +4092,7 @@ impl SettingsWindow {
                 let choose_for = account.id.clone();
                 let unchoose_for = account.id.clone();
                 let has_chosen = on && chosen.contains(&account.id);
-                // A Microsoft sign-in made before Nimbra asked for the profile: signing in
+                // A Microsoft sign-in made before HiTechCloud Mail asked for the profile: signing in
                 // again lets Microsoft share the photo.
                 let photo_refused = on
                     && provider_of(account).0 == Provider::Microsoft
@@ -4852,7 +4853,9 @@ impl SettingsWindow {
         } else {
             [0, 1, 3, 6, 7]
                 .iter()
-                .filter_map(|&i| crate::theme::hex_color(nimbra_core::label_colors::PALETTE[i].1))
+                .filter_map(|&i| {
+                    crate::theme::hex_color(hitechcloud_mail_core::label_colors::PALETTE[i].1)
+                })
                 .collect()
         };
         let fan = || {
@@ -5228,7 +5231,7 @@ impl SettingsWindow {
                 },
             ),
         );
-        // The mail list is listed again the other way at once (`Nimbra::set_conversations`).
+        // The mail list is listed again the other way at once (`HiTechCloud Mail::set_conversations`).
         let conversations_row = self.setting_row(
             t,
             setting!(
@@ -5676,7 +5679,7 @@ impl SettingsWindow {
     /// The buttons a row in the list shows under the pointer, each on or off. Once
     /// `MAX_ROW_BUTTONS` are on, the others are inert until one is turned off.
     fn row_buttons(&mut self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        use nimbra_core::settings::{MAX_ROW_BUTTONS, RowButton};
+        use hitechcloud_mail_core::settings::{MAX_ROW_BUTTONS, RowButton};
         let shown = self.owner.read(cx).settings.row_buttons.clone();
         let full = shown.len() >= MAX_ROW_BUTTONS;
         RowButton::ALL
@@ -5734,7 +5737,7 @@ impl SettingsWindow {
                 .update(cx, |input, cx| input.set(text, usize::MAX, cx));
         }
         const PRESETS: [Colors; 10] = [
-            Colors::Nimbra,
+            Colors::HiTechCloudMail,
             Colors::Mono,
             Colors::One,
             Colors::Nord,
@@ -5897,7 +5900,7 @@ impl SettingsWindow {
             .iter()
             .map(|p| crate::theme::preset_hexes(*p, dark)[role])
             .chain(
-                nimbra_core::label_colors::PALETTE
+                hitechcloud_mail_core::label_colors::PALETTE
                     .iter()
                     .filter_map(|(_, hex)| {
                         u32::from_str_radix(hex.trim_start_matches('#'), 16).ok()
@@ -6358,14 +6361,14 @@ impl SettingsWindow {
         // Indexes stay those of the whole list, which a drop moves within.
         let shown: Vec<(
             usize,
-            &nimbra_core::settings::AvatarSourceSetting,
-            nimbra_core::avatars::Source,
+            &hitechcloud_mail_core::settings::AvatarSourceSetting,
+            hitechcloud_mail_core::avatars::Source,
         )> = sources
             .iter()
             .enumerate()
             .filter_map(|(i, setting)| {
-                let source = nimbra_core::avatars::Source::from_id(&setting.id)?;
-                (apple || source != nimbra_core::avatars::Source::Apple)
+                let source = hitechcloud_mail_core::avatars::Source::from_id(&setting.id)?;
+                (apple || source != hitechcloud_mail_core::avatars::Source::Apple)
                     .then_some((i, setting, source))
             })
             .collect();
@@ -7695,8 +7698,8 @@ impl SettingsWindow {
         account: &crate::settings::AccountRef,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        use nimbra_core::mail::Role;
-        use nimbra_core::settings::Mailboxes;
+        use hitechcloud_mail_core::mail::Role;
+        use hitechcloud_mail_core::settings::Mailboxes;
         // Gmail, signed in with Google or over IMAP: a folder is a label, so only Archive.
         let gmail = is_gmail(account);
         let n = self.owner.read(cx);
@@ -7921,10 +7924,10 @@ impl SettingsWindow {
     }
 
     /// A folder picked for a job on an account's page: saved, and the account's connection
-    /// built again to use it (`Nimbra::set_mailbox`). Another folder for Trash or Spam asks
+    /// built again to use it (`HiTechCloud Mail::set_mailbox`). Another folder for Trash or Spam asks
     /// first, in a dialog: emptying either deletes everything in it for good.
     fn pick_mailbox(&mut self, pick: MailboxPick, cx: &mut Context<Self>) {
-        use nimbra_core::mail::Role;
+        use hitechcloud_mail_core::mail::Role;
         let now = self
             .owner
             .read(cx)
@@ -7969,7 +7972,7 @@ impl SettingsWindow {
     fn mailbox_dialog(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         let pick = self.confirm_mailbox.as_ref()?;
         let folder = pick.name.as_str();
-        let (title, action) = if pick.role == nimbra_core::mail::Role::Spam {
+        let (title, action) = if pick.role == hitechcloud_mail_core::mail::Role::Spam {
             (
                 t!("settings-mailbox-spam-title", folder = folder),
                 t!("settings-mailbox-use-spam"),
@@ -8300,12 +8303,12 @@ impl SettingsWindow {
         t: &Theme,
         id: &'static str,
         account: Option<String>,
-        keep: nimbra_core::mailstore::Window,
+        keep: hitechcloud_mail_core::mailstore::Window,
         detail: &str,
         kept: super::kept::KeptHint,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use nimbra_core::mailstore::Window;
+        use hitechcloud_mail_core::mailstore::Window;
         const WINDOWS: [Window; 8] = Window::ALL;
         let keep_options = [
             t!("settings-keep-weeks", n = 1),
@@ -10688,7 +10691,7 @@ impl SettingsWindow {
         )
     }
 
-    /// "Reset all shortcuts?": every key back as Nimbra came, in a dialog like Delete's.
+    /// "Reset all shortcuts?": every key back as HiTechCloud Mail came, in a dialog like Delete's.
     fn reset_shortcuts_dialog(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         if !self.confirm_reset_shortcuts {
             return None;
@@ -10699,7 +10702,7 @@ impl SettingsWindow {
         // Back to the keys started from, or over to another preset's.
         let (title, action, detail) = if to == base {
             let detail = match to {
-                Preset::Nimbra => t!("settings-shortcuts-reset-own", n = changed),
+                Preset::HiTechCloudMail => t!("settings-shortcuts-reset-own", n = changed),
                 to => t!(
                     "settings-shortcuts-reset-to",
                     n = changed,
@@ -11496,7 +11499,8 @@ impl SettingsWindow {
                         t,
                         (
                             bytes,
-                            t!("settings-storage-nimbra", size = size.as_str()).to_string(),
+                            t!("settings-storage-hitechcloud-mail", size = size.as_str())
+                                .to_string(),
                         ),
                         None,
                         drive,
@@ -11747,7 +11751,7 @@ impl SettingsWindow {
                 .child(meta(t!("settings-shortcuts-how"), t.text3))
                 .into_any_element(),
         );
-        // Above the search: the keys to start from, Nimbra's or another mail app's.
+        // Above the search: the keys to start from, HiTechCloud Mail's or another mail app's.
         if !searching {
             out.insert(0, group(t, None, vec![self.preset_row(t, cx)]));
         }
@@ -12234,7 +12238,7 @@ impl SettingsWindow {
                         .id("about-title")
                         .role(Role::Heading)
                         .aria_level(1)
-                        .aria_label("Nimbra")
+                        .aria_label("HiTechCloud Mail")
                         .size(dp(ABOUT_ICON))
                         // The glow follows the icon's own shape, which the image brings.
                         .rounded(dp(ABOUT_ICON / 4.))
@@ -12464,7 +12468,7 @@ impl SettingsWindow {
 /// A set of colours' name in Settings (`ThemeColors::name` is English).
 fn colors_name(colors: Colors) -> SharedString {
     match colors {
-        Colors::Nimbra => t!("settings-colors-nimbra"),
+        Colors::HiTechCloudMail => t!("settings-colors-hitechcloud-mail"),
         Colors::Mono => t!("settings-colors-mono"),
         Colors::One => t!("settings-colors-one"),
         Colors::Nord => t!("settings-colors-nord"),
@@ -12665,10 +12669,10 @@ fn alias_refused(refused: crate::settings::AliasRefused) -> SharedString {
     }
 }
 
-/// Nimbra's site and its policies, linked from About.
-const HOMEPAGE: &str = "https://nimbra.me";
-const PRIVACY: &str = "https://nimbra.me/privacy";
-const TERMS: &str = "https://nimbra.me/terms";
+/// HiTechCloud Mail's site and its policies, linked from About.
+const HOMEPAGE: &str = "https://hitechcloud.vn";
+const PRIVACY: &str = "https://hitechcloud.vn/chinh-sach-bao-mat/";
+const TERMS: &str = "https://hitechcloud.vn/tos/";
 
 /// A small text link that opens `url` in the browser.
 fn about_link(
@@ -12964,7 +12968,7 @@ fn label_width(cx: &App, text: &str, size: f32) -> f32 {
     crate::app::text_width_in(text, size, crate::theme::SANS, FontWeight::MEDIUM, cx)
 }
 
-/// Running as Nimbra.app, which is what macOS registers handlers and defaults for; on
+/// Running as HiTechCloudMail.app, which is what macOS registers handlers and defaults for; on
 /// Linux, installed with its desktop file, which is what the desktop registers.
 fn bundled() -> bool {
     #[cfg(target_os = "macos")]
@@ -12987,8 +12991,8 @@ fn bundled() -> bool {
 }
 
 /// A source's name, and what it sends where.
-fn source_setting(source: nimbra_core::avatars::Source) -> &'static SettingMeta {
-    use nimbra_core::avatars::Source;
+fn source_setting(source: hitechcloud_mail_core::avatars::Source) -> &'static SettingMeta {
+    use hitechcloud_mail_core::avatars::Source;
     match source {
         Source::Apple => setting!(
             Appearance,
@@ -13280,7 +13284,7 @@ enum ListPick {
 #[derive(Clone, Debug, PartialEq)]
 struct MailboxPick {
     account: String,
-    role: nimbra_core::mail::Role,
+    role: hitechcloud_mail_core::mail::Role,
     /// Its label id; `None` for the server's own.
     label: Option<String>,
     /// As the list shows it, for the dialog.
@@ -13297,13 +13301,13 @@ struct MailboxPick {
 /// one job. By name.
 fn offered_folders(
     labels: &[mail::Label],
-    doing: &[(nimbra_core::mail::Role, mail::Label)],
+    doing: &[(hitechcloud_mail_core::mail::Role, mail::Label)],
     server: &[String],
-    chosen: &nimbra_core::settings::Mailboxes,
-    role: nimbra_core::mail::Role,
+    chosen: &hitechcloud_mail_core::settings::Mailboxes,
+    role: hitechcloud_mail_core::mail::Role,
 ) -> Vec<mail::Label> {
-    use nimbra_core::mail::Proton;
-    use nimbra_core::settings::Mailboxes;
+    use hitechcloud_mail_core::mail::Proton;
+    use hitechcloud_mail_core::settings::Mailboxes;
     let picked = |id: &str| {
         Mailboxes::ROLES
             .iter()
@@ -13847,7 +13851,7 @@ mod provider_tests {
 
     #[test]
     fn kinds_are_read_as_before_for_gmail_imap_and_microsoft() {
-        use nimbra_core::accounts::Kind;
+        use hitechcloud_mail_core::accounts::Kind;
         assert_eq!(account(None, None).kind(), Kind::Gmail);
         assert_eq!(account(Some("imap.gmail.com"), None).kind(), Kind::Imap);
         assert_eq!(account(Some("imap.zoho.com"), None).kind(), Kind::Imap);

@@ -50,8 +50,8 @@ const LINK: &str = "ReaderStop ReaderLink";
 /// in Settings stays theirs outside the reader.
 pub(crate) fn bindings() -> Vec<KeyBinding> {
     // The list has the keys: not the sidebar, a text field, an email that was clicked into
-    // (Linux draws it in the app, `NimbraEmail`), or a stop already.
-    let into = Some("Mail && !Sidebar && !TextInput && !NimbraEmail && !ReaderStop");
+    // (Linux draws it in the app, `HiTechCloudMailEmail`), or a stop already.
+    let into = Some("Mail && !Sidebar && !TextInput && !HiTechCloudMailEmail && !ReaderStop");
     let stop = Some("ReaderStop");
     let button = Some("ReaderStop && !ReaderLink");
     let link = Some("ReaderLink");

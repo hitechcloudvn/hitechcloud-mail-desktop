@@ -2,13 +2,13 @@
 //! when that changes.
 //!
 //! A widget is a program of its own that macOS starts when it wants it drawn, and that can
-//! open nothing of Nimbra's: no store, no Keychain, no network. It asks the running app over
-//! a socket only Nimbra's own widgets are answered on (`mcp::peer::signed_as`), draws the
-//! answer and ends. Nimbra writes no mail to a file for them.
+//! open nothing of HiTechCloud Mail's: no store, no Keychain, no network. It asks the running app over
+//! a socket only HiTechCloud Mail's own widgets are answered on (`mcp::peer::signed_as`), draws the
+//! answer and ends. HiTechCloud Mail writes no mail to a file for them.
 //!
 //! Until a widget asks, nothing is worked out for them: with none on the desktop they cost
 //! nothing. Once one has, the app compares what it would be told now with what it was told
-//! last, and asks macOS to draw it again when they differ (`Nimbra::follow_widgets`), until
+//! last, and asks macOS to draw it again when they differ (`HiTechCloud Mail::follow_widgets`), until
 //! macOS says it was taken away.
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -21,7 +21,7 @@ use serde::Serialize;
 use crate::integration::{self, Event};
 
 /// The widgets' program, as its signature names it.
-const IDENTIFIER: &str = "com.riangle.nimbra.widgets";
+const IDENTIFIER: &str = "vn.hitechcloud.mail.widgets";
 
 /// The socket's name in the data folder; `macos/Widgets` and its entitlements name it too.
 const SOCKET: &str = "widget.sock";
@@ -94,10 +94,10 @@ pub struct Conversation {
 /// Answers the widgets for as long as the app runs, and has the ones on the desktop drawn
 /// again now that there is someone to ask. Not in a build with no widgets (`cargo run`),
 /// where only other programs could ask. Nor with sample mail, whose answers would show in
-/// the widgets of the Nimbra the user runs, unless `NIMBRA_WIDGETS` asks for it.
+/// the widgets of the HiTechCloud Mail the user runs, unless `HITECHCLOUD_MAIL_WIDGETS` asks for it.
 pub fn start() {
-    if bundled("PlugIns/NimbraWidgets.appex").is_none()
-        || (crate::mcp::sample_mail() && std::env::var_os("NIMBRA_WIDGETS").is_none())
+    if bundled("PlugIns/HiTechCloudMailWidgets.appex").is_none()
+        || (crate::mcp::sample_mail() && std::env::var_os("HITECHCLOUD_MAIL_WIDGETS").is_none())
     {
         return;
     }
@@ -108,7 +108,7 @@ pub fn start() {
         let listener = match crate::mcp::peer::listen_privately(&path) {
             Ok(listener) => listener,
             Err(error) => {
-                eprintln!("nimbra: no desktop widgets: {error:#}");
+                eprintln!("hitechcloud-mail: no desktop widgets: {error:#}");
                 return;
             }
         };
@@ -121,7 +121,9 @@ pub fn start() {
                 continue;
             };
             if !crate::mcp::peer::signed_as(&stream, IDENTIFIER) {
-                eprintln!("nimbra: refused a program that is not Nimbra's widgets");
+                eprintln!(
+                    "hitechcloud-mail: refused a program that is not HiTechCloud Mail's widgets"
+                );
                 continue;
             }
             std::thread::spawn(move || answer(stream, ask_the_app));
@@ -134,7 +136,7 @@ pub fn start() {
 /// ("Bundle version did not match"), so the widgets would stay as they were.
 fn end_old_ones() {
     let _ = std::process::Command::new("/usr/bin/pkill")
-        .args(["-x", "NimbraWidgets"])
+        .args(["-x", "HiTechCloudMailWidgets"])
         .status();
 }
 
@@ -145,7 +147,7 @@ fn bundled(part: &str) -> Option<std::path::PathBuf> {
     part.exists().then_some(part)
 }
 
-/// Has the main thread work out what `kind` shows (`Nimbra::widget_asked`).
+/// Has the main thread work out what `kind` shows (`HiTechCloud Mail::widget_asked`).
 fn ask_the_app(kind: Kind, answer: SyncSender<Content>) {
     integration::post(Event::WidgetAsked { kind, answer });
 }
@@ -194,16 +196,16 @@ pub fn draw_again(kind: Kind) {
 
     static RELOAD: std::sync::OnceLock<Option<Reload>> = std::sync::OnceLock::new();
     let reload = RELOAD.get_or_init(|| {
-        let library = bundled("Frameworks/libNimbraWidgets.dylib")?;
+        let library = bundled("Frameworks/libHiTechCloudMailWidgets.dylib")?;
         let library = std::ffi::CString::new(library.into_os_string().into_encoded_bytes()).ok()?;
-        // SAFETY: Nimbra's own library, from inside its bundle and sealed by its signature,
+        // SAFETY: HiTechCloud Mail's own library, from inside its bundle and sealed by its signature,
         // never closed; the symbol is the function `Reload.swift` exports with this type.
         unsafe {
             let library = libc::dlopen(library.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
             if library.is_null() {
                 return None;
             }
-            let symbol = libc::dlsym(library, c"nimbra_reload_widgets".as_ptr());
+            let symbol = libc::dlsym(library, c"hitechcloud_mail_reload_widgets".as_ptr());
             (!symbol.is_null()).then(|| std::mem::transmute::<*mut libc::c_void, Reload>(symbol))
         }
     });

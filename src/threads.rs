@@ -6,7 +6,7 @@ use crate::data::Earlier;
 use crate::outbox;
 
 // A thread put away until later, kept with its account: the engine's, as both apps keep it.
-pub(super) use nimbra_core::snooze::Snooze;
+pub(super) use hitechcloud_mail_core::snooze::Snooze;
 
 /// One choice in the snooze menu.
 #[derive(Clone)]
@@ -18,7 +18,7 @@ pub(super) struct SnoozeChoice {
     pub(super) no_reply: bool,
 }
 
-/// A draft discarded from its conversation (`Nimbra::discard_message`).
+/// A draft discarded from its conversation (`HiTechCloud Mail::discard_message`).
 pub(super) struct Discarded {
     /// As it was shown there.
     draft: Earlier,
@@ -35,7 +35,7 @@ impl Discarded {
     }
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// The thread left the undo history by itself (back with a newer message, or Gmail
     /// refused the change).
     pub(super) fn forget_cleared(&mut self, position: usize, cx: &mut Context<Self>) {
@@ -71,7 +71,7 @@ impl Nimbra {
 
     /// Empties Trash or Spam for good in these accounts (after a yes), each through its own
     /// connection: every message in it, not only the rows listed. If the account shown's
-    /// Gmail sign-in cannot delete yet, asks to give Nimbra that permission first; another
+    /// Gmail sign-in cannot delete yet, asks to give HiTechCloud Mail that permission first; another
     /// account's is opened to do that. What one account could not delete stays there.
     pub(super) fn empty_bin(
         &mut self,
@@ -202,7 +202,7 @@ impl Nimbra {
 
     /// Deletes threads for good (after a yes), each through its own account (every
     /// account's Trash mixes them). If the account shown's sign-in cannot do that yet, asks
-    /// to give Nimbra that permission first; another account's is opened to do that.
+    /// to give HiTechCloud Mail that permission first; another account's is opened to do that.
     pub(super) fn delete_forever(&mut self, ids: Vec<(String, String)>, cx: &mut Context<Self>) {
         let by_account = group_by_account(&ids, |account| self.client_for(Some(account)));
         if by_account.is_empty() {
@@ -530,11 +530,11 @@ impl Nimbra {
 
     /// The times offered when snoozing (`snooze::menu_times`), as the menu shows them.
     pub(super) fn snooze_choices() -> Vec<SnoozeChoice> {
-        use nimbra_core::snooze::MenuTime;
+        use hitechcloud_mail_core::snooze::MenuTime;
         let label = |when: chrono::DateTime<chrono::Local>| {
             crate::when::local(when, crate::when::WEEKDAY_DAY_TIME)
         };
-        nimbra_core::snooze::menu_times(chrono::Local::now())
+        hitechcloud_mail_core::snooze::menu_times(chrono::Local::now())
             .into_iter()
             .map(|(kind, when)| {
                 let (icon, name) = match kind {
@@ -717,7 +717,11 @@ impl Nimbra {
     fn change_snoozed(&mut self, change: impl Fn(&mut Vec<Snooze>) + Send + Sync + 'static) {
         change(&mut self.snoozed);
         if let Some(store) = &self.store {
-            drop(store.update_soon(nimbra_core::snooze::LIST, move |kept| change(kept)));
+            drop(
+                store.update_soon(hitechcloud_mail_core::snooze::LIST, move |kept| {
+                    change(kept)
+                }),
+            );
         }
     }
 
@@ -749,7 +753,11 @@ impl Nimbra {
         let (changes, list) = self.snoozed_away.entry(keeper.to_string()).or_default();
         *changes += 1;
         change(list);
-        drop(store.update_soon(nimbra_core::snooze::LIST, move |kept| change(kept)));
+        drop(
+            store.update_soon(hitechcloud_mail_core::snooze::LIST, move |kept| {
+                change(kept)
+            }),
+        );
         self.read_snoozed_elsewhere();
     }
 
@@ -809,7 +817,11 @@ impl Nimbra {
             let reading = store.clone();
             let list: Vec<Snooze> = cx
                 .background_executor()
-                .spawn(async move { reading.load(nimbra_core::snooze::LIST).unwrap_or_default() })
+                .spawn(async move {
+                    reading
+                        .load(hitechcloud_mail_core::snooze::LIST)
+                        .unwrap_or_default()
+                })
                 .await;
             this.update(cx, |this, cx| {
                 let same_store = this
@@ -938,7 +950,7 @@ impl Nimbra {
                     .any(|(keeper, list)| {
                         list.iter().any(|s| {
                             owner_of(s, keeper) == account
-                                && nimbra_core::snooze::is_answered(s, &mail.row)
+                                && hitechcloud_mail_core::snooze::is_answered(s, &mail.row)
                         })
                     })
                     .then(|| (account.to_string(), id.clone()))
@@ -993,12 +1005,15 @@ impl Nimbra {
                         if woken.as_ref().map_or_else(mail::is_gone, |_| true)
                             && let Some(store) = &store
                             && store
-                                .update(nimbra_core::snooze::LIST, |list: &mut Vec<Snooze>| {
-                                    drop_woken(list, &kept_by, &account, &kept)
-                                })
+                                .update(
+                                    hitechcloud_mail_core::snooze::LIST,
+                                    |list: &mut Vec<Snooze>| {
+                                        drop_woken(list, &kept_by, &account, &kept)
+                                    },
+                                )
                                 .is_err()
                         {
-                            eprintln!("nimbra: could not save the snoozed list");
+                            eprintln!("hitechcloud-mail: could not save the snoozed list");
                         }
                         woken
                     })
@@ -1192,7 +1207,7 @@ impl Nimbra {
             if id.is_empty() {
                 return None;
             }
-            let hash = nimbra_core::imap_mail::thread_id_for(&[], None, id);
+            let hash = hitechcloud_mail_core::imap_mail::thread_id_for(&[], None, id);
             match thread.split_once(';') {
                 Some((shared, _)) => format!("{shared};{hash}"),
                 None => hash,
@@ -2977,9 +2992,9 @@ pub(super) fn snooze_day(until_ms: i64) -> SharedString {
 }
 
 // `wake` moved to the core, with the snoozes the iOS app keeps.
-pub(super) use nimbra_core::snooze::wake;
+pub(super) use hitechcloud_mail_core::snooze::wake;
 
-/// A thread changed in a mailbox that is not listed any more (`Nimbra::undo_away`): the row
+/// A thread changed in a mailbox that is not listed any more (`HiTechCloud Mail::undo_away`): the row
 /// as it was, and what was done to it.
 pub(super) struct Away {
     pub(super) key: ThreadKey,
@@ -2987,7 +3002,7 @@ pub(super) struct Away {
     change: mail::Change,
 }
 
-/// A thread snoozed where it stays listed (`Nimbra::undo_in_place`): Undo cancels its
+/// A thread snoozed where it stays listed (`HiTechCloud Mail::undo_in_place`): Undo cancels its
 /// snooze and, if it was in its inbox, puts it back there.
 #[derive(Clone)]
 pub(super) struct InPlace {
@@ -3216,7 +3231,7 @@ pub(super) fn bin_name(bin: mail::Bin) -> SharedString {
 }
 
 /// A change that can move Drafts' count (`tally::drafts`), whose move Undo takes back as
-/// it was (`Nimbra::drafted`).
+/// it was (`HiTechCloud Mail::drafted`).
 fn moves_drafts(change: mail::Change) -> bool {
     matches!(
         change,
@@ -3580,16 +3595,17 @@ mod tests {
         use crate::app::app_tests::{as_gmail_imap, launched_with, server_with};
         let fake = server_with("me@gmail.com", "w1");
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-        as_gmail_imap(&nimbra, cx);
+        let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+        as_gmail_imap(&hitechcloudmail, cx);
         // Its labels are Gmail's, but its messages go by IMAP's ids, not by the row's key.
-        nimbra.read_with(cx, |n, _| {
+        hitechcloudmail.read_with(cx, |n, _| {
             let header = crate::data::Header {
                 key: "key".into(),
                 message_id: "<m1@example.com>".into(),
                 ..Default::default()
             };
-            let hash = nimbra_core::imap_mail::thread_id_for(&[], None, "<m1@example.com>");
+            let hash =
+                hitechcloud_mail_core::imap_mail::thread_id_for(&[], None, "<m1@example.com>");
             assert_eq!(
                 n.message_row_of(&n.mails[0], &header),
                 Some(mail::message_row_id("w1", &hash))

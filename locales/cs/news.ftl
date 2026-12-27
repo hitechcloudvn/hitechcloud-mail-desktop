@@ -1,6 +1,6 @@
 # The newsletter question: shown by itself once (a minute into the third launch), and
-# again whenever it is opened from Settings › About › Get Nimbra news. "Nimbra" and
-# "nimbra.me" stay as they are.
+# again whenever it is opened from Settings › About › Get HiTechCloud Mail news. "HiTechCloud Mail" and
+# "hitechcloud.vn" stay as they are.
 
 news-overline = Jedna otázka, jen jednou
 news-title = Chceš novinky o nových funkcích?
@@ -18,7 +18,7 @@ news-sending = Přihlašování…
 # Under the buttons, only when the question opened by itself.
 news-once = Zeptáme se jen jednou. Najdeš to znovu v Nastavení › O aplikaci.
 news-invalid = Tohle nevypadá jako e-mailová adresa.
-news-failed = Nepodařilo se spojit s nimbra.me. Zkontroluj připojení a zkus to znovu.
+news-failed = Nepodařilo se spojit s hitechcloud.vn. Zkontroluj připojení a zkus to znovu.
 # After subscribing.
 news-done-overline = Jsi na seznamu
 news-done-title = Díky. Budeme struční.

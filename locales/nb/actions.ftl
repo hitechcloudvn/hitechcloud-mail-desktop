@@ -25,14 +25,14 @@ actions-menu-first-sync-count =
        *[other] { $n } samtaler
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is HiTechCloud Mail's version number.
+actions-menu-version = HiTechCloud Mail { $version }
 actions-menu-restart = Start på nytt
 actions-menu-update = Oppdater
-actions-menu-updating = Oppdaterer til Nimbra { $version }…
+actions-menu-updating = Oppdaterer til HiTechCloud Mail { $version }…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size } MB
-actions-menu-checking = Sjekker Nimbra { $version }…
+actions-menu-checking = Sjekker HiTechCloud Mail { $version }…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = Lukk
@@ -61,7 +61,7 @@ actions-menu-nowhere = Ingen steder å flytte dette til ennå.
 actions-menu-copy = Kopier
 actions-menu-open-link = Åpne lenke
 actions-menu-copy-link = Kopier lenke
-actions-menu-copy-nimbra-link = Kopier Nimbra-lenke
+actions-menu-copy-hitechcloud-mail-link = Kopier HiTechCloud Mail-lenke
 actions-link-copied = Lenken er kopiert
 actions-address-copied = Adressen er kopiert
 

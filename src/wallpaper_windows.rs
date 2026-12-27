@@ -1,7 +1,7 @@
 //! The sidebar's glass on Windows (`wallpaper.rs` says what it is on a Mac): the desktop
 //! picture, blurred, drawn by the app itself in the sidebar, where the picture is on screen.
 //!
-//! The window stays opaque: Windows' own materials need DirectComposition, which Nimbra
+//! The window stays opaque: Windows' own materials need DirectComposition, which HiTechCloud Mail
 //! turns off for WebView2, and Acrylic turns solid once another app is in front. So the
 //! sidebar keeps its solid colour (`theme::sidebar_alpha`), and the picture is laid over it
 //! at `SHOWS`, which comes out as the Mac's sidebar over its picture does.
@@ -276,7 +276,7 @@ mod system {
     /// a picture picked in Settings, or a slideshow's next one, but always writes it there.
     fn watch() {
         std::thread::Builder::new()
-            .name("nimbra-wallpaper-watch".into())
+            .name("hitechcloud-mail-wallpaper-watch".into())
             .spawn(|| {
                 let mut key = HKEY::default();
                 // SAFETY: a constant path, and a key the call fills in, kept for the life of
@@ -300,7 +300,7 @@ mod system {
         let reading = ASKED.fetch_add(1, Ordering::Relaxed) + 1;
         let newest = move || ASKED.load(Ordering::Relaxed) == reading;
         std::thread::Builder::new()
-            .name("nimbra-wallpaper".into())
+            .name("hitechcloud-mail-wallpaper".into())
             .spawn(move || {
                 std::thread::sleep(after);
                 if !newest() {
@@ -573,7 +573,7 @@ mod system {
         }
     }
 
-    /// The picture at `path`, or, in a format Nimbra doesn't read (HEIC, BMP), the copy
+    /// The picture at `path`, or, in a format HiTechCloud Mail doesn't read (HEIC, BMP), the copy
     /// Windows makes of the one it shows.
     fn open(path: &str) -> Option<RgbaImage> {
         if path.is_empty() {

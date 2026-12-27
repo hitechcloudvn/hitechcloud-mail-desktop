@@ -1,7 +1,7 @@
 //! Labels and folders dragged among the sidebar's: onto the middle of another, one goes
 //! inside it (a rename on the server, with Undo); onto the edge of one beside it, it takes
 //! a place above or below (the sidebar's order, kept here); onto their section's title, it
-//! goes back to the top. Where it would go shows as it is dragged (`Nimbra::drop_mark`).
+//! goes back to the top. Where it would go shows as it is dragged (`HiTechCloud Mail::drop_mark`).
 
 use super::*;
 use gpui::{Bounds, Pixels, px};
@@ -78,7 +78,7 @@ impl Onto {
     }
 }
 
-/// What Undo takes back after a label was dropped in another (`Nimbra::undo_nested`): its
+/// What Undo takes back after a label was dropped in another (`HiTechCloud Mail::undo_nested`): its
 /// name now, the one it had, and the accounts it was renamed in.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Nested {
@@ -118,7 +118,7 @@ fn name_inside(
     (!taken).then_some(new)
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// The whole name of the label `view`: the shown account's, or every account's by it.
     pub(super) fn label_name_of(&self, view: View) -> Option<&str> {
         let View::Label(index) = view.base() else {

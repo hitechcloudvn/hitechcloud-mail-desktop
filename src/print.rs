@@ -1,19 +1,19 @@
-//! The printed page: a whole conversation or one message, laid out by Nimbra (the Figma
+//! The printed page: a whole conversation or one message, laid out by HiTechCloud Mail (the Figma
 //! file's "Print" frames) and handed to the hidden print web view.
 //!
 //! The page is always light. Its own type is the app's (Geist and Geist Mono, embedded as
 //! `data:` fonts, since the web view cannot see the app's fonts), and its masthead the
 //! outlined wordmark the About page shows. Each
 //! email in its original HTML sits in a shadow root of its own, so its CSS styles only that
-//! email: not Nimbra's headers, and not the other emails of the conversation. The same
+//! email: not HiTechCloud Mail's headers, and not the other emails of the conversation. The same
 //! Content-Security-Policy as the reading view blocks everything remote, and remote images
 //! load only when the reading view shows them.
 
 use std::sync::OnceLock;
 
-use nimbra_core::listing::Header;
-use nimbra_core::mail::Person;
-use nimbra_core::rich::{Block, Kind};
+use hitechcloud_mail_core::listing::Header;
+use hitechcloud_mail_core::mail::Person;
+use hitechcloud_mail_core::rich::{Block, Kind};
 
 /// What to print, chosen in the More menu or with its shortcut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +54,7 @@ pub struct Page<'a> {
     /// Where the message sits in its thread: (place, of how many), oldest first.
     pub place: (usize, usize),
     pub messages: Vec<Message<'a>>,
-    /// "Printed from Nimbra on …".
+    /// "Printed from HiTechCloud Mail on …".
     pub printed: String,
     /// Remote images may load (the reading view shows them).
     pub images: bool,
@@ -68,7 +68,7 @@ pub struct Page<'a> {
 pub const READY: &str = "(function(){if(document.readyState!=='complete')return '';\
 var n=0;document.querySelectorAll('template[shadowrootmode]').forEach(function(t){\
 var h=t.parentNode;if(h&&!h.shadowRoot){h.attachShadow({mode:'open'}).appendChild(t.content);n++;}\
-t.remove();});var m=document.querySelector('meta[name=\"nimbra-print\"]');\
+t.remove();});var m=document.querySelector('meta[name=\"hitechcloud-mail-print\"]');\
 return m?m.content+' '+n:'';})()";
 
 /// `READY`'s answer: the page's job, and whether emails were attached just now (their
@@ -79,12 +79,12 @@ pub fn ready(answer: &str) -> Option<(u64, bool)> {
     Some((job.parse().ok()?, attached.parse::<u32>().ok()? > 0))
 }
 
-/// The masthead's "Nimbra": the app's outlined wordmark, inline, in the page's ink.
+/// The masthead's "HiTechCloud Mail": the app's outlined wordmark, inline, in the page's ink.
 fn wordmark() -> String {
     include_str!("../assets/icons/wordmark.svg")
         .replacen(
             "<svg ",
-            "<svg class=\"np-word\" role=\"img\" aria-label=\"Nimbra\" ",
+            "<svg class=\"np-word\" role=\"img\" aria-label=\"HiTechCloud Mail\" ",
             1,
         )
         .replacen("fill=\"#000\"", "fill=\"#17161c\"", 1)
@@ -100,7 +100,7 @@ pub fn document(page: &Page) -> String {
          base-uri 'none'\">\
          <meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">\
          <meta name=\"color-scheme\" content=\"light only\">\
-         <meta name=\"nimbra-print\" content=\"{}\">\
+         <meta name=\"hitechcloud-mail-print\" content=\"{}\">\
          <title>{}</title><style>{}{STYLE}{PAPER}</style></head><body>",
         page.job,
         esc(page.subject),
@@ -413,9 +413,9 @@ fn contained(html: &str) -> String {
             Some((
                 "template".len(),
                 if closing {
-                    "</nimbra-x"
+                    "</hitechcloud-mail-x"
                 } else {
-                    "<nimbra-x hidden"
+                    "<hitechcloud-mail-x hidden"
                 },
             ))
         } else if starts(b"plaintext") {
@@ -489,7 +489,7 @@ const PAPER: &str = "";
 #[cfg(not(target_os = "macos"))]
 const PAPER: &str = "@page{margin:40pt 44pt}";
 
-/// Nimbra's page, the Figma "Print" frames in light colours (`Nimbra` collection, Light).
+/// HiTechCloud Mail's page, the Figma "Print" frames in light colours (`HiTechCloud Mail` collection, Light).
 /// WebKit lays a printed page out about a quarter wider than the paper and shrinks it, so
 /// 14px text prints near 11pt.
 const STYLE: &str = "\
@@ -559,7 +559,7 @@ color-scheme:light only}\
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nimbra_core::rich::Span;
+    use hitechcloud_mail_core::rich::Span;
 
     fn header(name: &str, address: &str) -> Header {
         Header {
@@ -582,7 +582,7 @@ mod tests {
             scope,
             place: (1, messages.len()),
             messages,
-            printed: "Printed from Nimbra".into(),
+            printed: "Printed from HiTechCloud Mail".into(),
             images: false,
         }
     }
@@ -632,7 +632,7 @@ mod tests {
         assert!(doc.contains("Hi &lt;both&gt;"));
         assert!(doc.contains("Maya, ben@example.com"), "participants");
         assert!(doc.contains("linear-gradient(135deg,#9b8cff,#5b47e0)"));
-        assert!(doc.contains("<meta name=\"nimbra-print\" content=\"7\">"));
+        assert!(doc.contains("<meta name=\"hitechcloud-mail-print\" content=\"7\">"));
         // Its HTML in a shadow root of its own, full width.
         assert!(doc.contains(
             "np-body np-wide\"><div class=\"np-mail\"><template shadowrootmode=\"open\">"
@@ -697,7 +697,7 @@ mod tests {
         );
         assert!(!out.to_ascii_lowercase().contains("template"));
         assert!(!out.to_ascii_lowercase().contains("plaintext"));
-        assert!(out.contains("</nimbra-x ><h1>x</h1><nimbra-x hidden><b></b></nimbra-x>"));
+        assert!(out.contains("</hitechcloud-mail-x ><h1>x</h1><hitechcloud-mail-x hidden><b></b></hitechcloud-mail-x>"));
         assert!(out.contains("<pre>rest<meta rel=preconnect"));
         // Words that only start the same are left alone.
         assert_eq!(contained("<templates><linked>"), "<templates><linked>");
@@ -777,12 +777,12 @@ mod tests {
 }
 
 /// Writes the sample inbox's first thread as both pages, to look at them in WebKit:
-/// `NIMBRA_PRINT_OUT=<folder> cargo test print_sample -- --ignored`.
+/// `HITECHCLOUD_MAIL_PRINT_OUT=<folder> cargo test print_sample -- --ignored`.
 #[cfg(test)]
 #[test]
 #[ignore]
 fn print_sample() {
-    let Some(dir) = std::env::var_os("NIMBRA_PRINT_OUT") else {
+    let Some(dir) = std::env::var_os("HITECHCLOUD_MAIL_PRINT_OUT") else {
         return;
     };
     let dir = std::path::PathBuf::from(dir);
@@ -839,7 +839,7 @@ fn print_sample() {
             scope,
             place: (count - chosen[0], count),
             messages: chosen.iter().map(|&i| message(i, original)).collect(),
-            printed: "Printed from Nimbra on Sat, Nov 28, 2026 at 2:32 PM".into(),
+            printed: "Printed from HiTechCloud Mail on Sat, Nov 28, 2026 at 2:32 PM".into(),
             images: false,
         };
         std::fs::write(dir.join(format!("{name}.html")), document(&page)).unwrap();

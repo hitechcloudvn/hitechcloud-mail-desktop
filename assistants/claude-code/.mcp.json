@@ -1,6 +1,6 @@
 {
-  "nimbra": {
-    "command": "${CLAUDE_PLUGIN_ROOT}/bin/nimbra-mcp",
+  "hitechcloud-mail": {
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/hitechcloud-mail-mcp",
     "args": []
   }
 }

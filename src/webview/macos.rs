@@ -603,7 +603,7 @@ mod click {
 
     /// WKNavigationTypeLinkActivated. A refresh, a redirect or a load is `Other` (-1).
     const LINK_ACTIVATED: isize = 0;
-    const GATE: &std::ffi::CStr = c"NimbraClickGate";
+    const GATE: &std::ffi::CStr = c"HiTechCloudMailClickGate";
 
     #[link(name = "objc")]
     unsafe extern "C" {
@@ -684,7 +684,7 @@ mod hover {
     use objc2::runtime::{AnyClass, AnyObject, Sel};
     use objc2::{msg_send, sel};
 
-    const HOVER: &std::ffi::CStr = c"NimbraHoverGate";
+    const HOVER: &std::ffi::CStr = c"HiTechCloudMailHoverGate";
 
     type Heard = Rc<dyn Fn(Option<String>)>;
 
@@ -894,7 +894,8 @@ mod restyle {
             ) else {
                 return false;
             };
-            let name: *mut AnyObject = msg_send![strings, stringWithUTF8String: c"Nimbra".as_ptr()];
+            let name: *mut AnyObject =
+                msg_send![strings, stringWithUTF8String: c"HiTechCloud Mail".as_ptr()];
             let world: *mut AnyObject = msg_send![worlds, worldWithName: name];
             let source: *mut AnyObject = msg_send![strings, stringWithUTF8String: source.as_ptr()];
             if world.is_null() || source.is_null() {
@@ -947,7 +948,7 @@ mod clip {
     /// A plain view, flipped so that its subview's frame reads from the top; the pointer
     /// finds nothing in it while its clicks are the app's (`click_through`).
     fn class() -> &'static AnyClass {
-        if let Some(class) = AnyClass::get(c"NimbraClipView") {
+        if let Some(class) = AnyClass::get(c"HiTechCloudMailClipView") {
             return class;
         }
         extern "C" fn flipped(_: &AnyObject, _: Sel) -> Bool {
@@ -966,7 +967,7 @@ mod clip {
             unsafe { msg_send![super(this, class!(NSView)), hitTest: point] }
         }
         let mut decl =
-            ClassBuilder::new(c"NimbraClipView", class!(NSView)).expect("class name free");
+            ClassBuilder::new(c"HiTechCloudMailClipView", class!(NSView)).expect("class name free");
         // SAFETY: the signatures match -[NSView isFlipped] and -[NSView hitTest:].
         unsafe {
             decl.add_method(sel!(isFlipped), flipped as extern "C" fn(_, _) -> _);
@@ -1193,7 +1194,7 @@ mod hole {
     /// superview), so every mouse event over it goes straight to the app, as if the web
     /// view under it were not there.
     fn pass_through_class() -> &'static AnyClass {
-        if let Some(class) = AnyClass::get(c"NimbraPassThroughView") {
+        if let Some(class) = AnyClass::get(c"HiTechCloudMailPassThroughView") {
             return class;
         }
         extern "C" fn hit_test(this: &AnyObject, _: Sel, point: Point) -> *mut AnyObject {
@@ -1213,8 +1214,8 @@ mod hole {
                 msg_send![container, superview]
             }
         }
-        let mut decl =
-            ClassBuilder::new(c"NimbraPassThroughView", class!(NSView)).expect("class name free");
+        let mut decl = ClassBuilder::new(c"HiTechCloudMailPassThroughView", class!(NSView))
+            .expect("class name free");
         // SAFETY: the signature matches -[NSView hitTest:] (NSPoint in, NSView out).
         unsafe {
             decl.add_method(sel!(hitTest:), hit_test as extern "C" fn(_, _, _) -> _);

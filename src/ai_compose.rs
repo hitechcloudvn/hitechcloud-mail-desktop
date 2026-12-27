@@ -59,7 +59,7 @@ pub(super) enum AiChoice {
     Page(AiPage),
     /// The reader's message, into this language (`ai_ui.rs`).
     TranslateMessage(String),
-    /// Into the language typed in the list's search (`Nimbra::ai_typed`).
+    /// Into the language typed in the list's search (`HiTechCloud Mail::ai_typed`).
     Typed(TranslateFor),
 }
 
@@ -254,7 +254,7 @@ pub(super) struct ReviewCard {
     focus: FocusHandle,
 }
 
-impl Nimbra {
+impl HiTechCloudMail {
     /// ⌘J in the composer, or the toolbar's sparkles: the menu, or why it can't help yet.
     pub(super) fn toggle_ai_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.compose.is_none() {
@@ -1307,20 +1307,20 @@ mod window_tests {
     use super::*;
     use crate::ai::loopback::{Answer, LocalAi, Loopback};
     use crate::app::app_tests::{signed_in, write_new};
-    use nimbra_core::testing::Fake;
+    use hitechcloud_mail_core::testing::Fake;
 
     /// The card's state and answer so far, once `done` says so (the provider answers on a
     /// thread of its own).
     fn card_when(
-        nimbra: &Entity<Nimbra>,
+        hitechcloudmail: &Entity<HiTechCloudMail>,
         cx: &mut gpui::VisualTestContext,
         done: impl Fn(&ReviewState, &str) -> bool,
     ) -> String {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         loop {
             cx.run_until_parked();
-            let seen = nimbra.read_with(cx, |nimbra, _| {
-                let card = nimbra.compose.as_ref()?.ai.card.as_ref()?;
+            let seen = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+                let card = hitechcloudmail.compose.as_ref()?.ai.card.as_ref()?;
                 done(&card.state, &card.text).then(|| card.text.clone())
             });
             if let Some(text) = seen {
@@ -1334,32 +1334,45 @@ mod window_tests {
         }
     }
 
-    fn typed(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
-        nimbra.update(cx, |nimbra, cx| nimbra.compose.as_ref().unwrap().typed(cx))
+    fn typed(
+        hitechcloudmail: &Entity<HiTechCloudMail>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> String {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.compose.as_ref().unwrap().typed(cx)
+        })
     }
 
-    fn review(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, action: Action) {
-        nimbra.update(cx, |nimbra, cx| nimbra.start_review(action, cx));
+    fn review(
+        hitechcloudmail: &Entity<HiTechCloudMail>,
+        cx: &mut gpui::VisualTestContext,
+        action: Action,
+    ) {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.start_review(action, cx)
+        });
     }
 
     #[test]
     fn an_improved_text_streams_in_and_replaces_the_message() {
         let server = Loopback::start(|_| Answer::Stream(vec!["Hello".into(), " there.".into()]));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(cx, "mira@example.com", "Lunch", "hi there");
-        review(&nimbra, cx, Action::Improve);
-        let answer = card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
+        review(&hitechcloudmail, cx, Action::Improve);
+        let answer = card_when(&hitechcloudmail, cx, |state, _| {
+            matches!(state, ReviewState::Done)
+        });
         assert_eq!(answer, "Hello there.");
         assert!(
             server.asked()[0].body.contains("hi there"),
             "the message was asked about"
         );
-        nimbra.update(cx, |nimbra, cx| nimbra.review_apply(cx));
-        assert_eq!(typed(&nimbra, cx), "Hello there.");
-        assert!(nimbra.read_with(cx, |nimbra, _| {
-            nimbra.compose.as_ref().unwrap().ai.card.is_none()
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.review_apply(cx));
+        assert_eq!(typed(&hitechcloudmail, cx), "Hello there.");
+        assert!(hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail.compose.as_ref().unwrap().ai.card.is_none()
         }));
     }
 
@@ -1367,21 +1380,21 @@ mod window_tests {
     fn stopped_what_came_so_far_stays_on_the_card_and_the_message_is_left_alone() {
         let server = Loopback::start(|_| Answer::Hang(vec!["Hel".into()]));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(cx, "mira@example.com", "Lunch", "hi there");
-        review(&nimbra, cx, Action::Improve);
-        card_when(&nimbra, cx, |state, text| {
+        review(&hitechcloudmail, cx, Action::Improve);
+        card_when(&hitechcloudmail, cx, |state, text| {
             matches!(state, ReviewState::Running(_)) && text == "Hel"
         });
-        nimbra.update(cx, |nimbra, cx| nimbra.review_stop(cx));
-        let kept = card_when(&nimbra, cx, |state, _| {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.review_stop(cx));
+        let kept = card_when(&hitechcloudmail, cx, |state, _| {
             matches!(state, ReviewState::Failed(AiError::Cancelled))
         });
         assert_eq!(kept, "Hel");
-        nimbra.update(cx, |nimbra, cx| nimbra.review_apply(cx));
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.review_apply(cx));
         assert_eq!(
-            typed(&nimbra, cx),
+            typed(&hitechcloudmail, cx),
             "hi there",
             "a stopped answer is not put in"
         );
@@ -1395,7 +1408,7 @@ mod window_tests {
             Answer::Lines(vec![part.into(), length.into(), "data: [DONE]".into()])
         });
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(
             cx,
@@ -1404,11 +1417,13 @@ mod window_tests {
             "Hi Mandro, no need to apologize.",
         );
         let language = "Hungarian".to_string();
-        review(&nimbra, cx, Action::Translate { language });
-        let answer = card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
+        review(&hitechcloudmail, cx, Action::Translate { language });
+        let answer = card_when(&hitechcloudmail, cx, |state, _| {
+            matches!(state, ReviewState::Done)
+        });
         assert_eq!(answer, "Szia Mandro!");
-        assert!(nimbra.read_with(cx, |nimbra, _| {
-            nimbra
+        assert!(hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail
                 .compose
                 .as_ref()
                 .unwrap()
@@ -1424,23 +1439,27 @@ mod window_tests {
             ai_settings::DEFAULT_LIMIT,
             "the limit is asked for"
         );
-        nimbra.update(cx, |nimbra, cx| nimbra.review_apply(cx));
-        assert_eq!(typed(&nimbra, cx), "Szia Mandro!");
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.review_apply(cx));
+        assert_eq!(typed(&hitechcloudmail, cx), "Szia Mandro!");
     }
 
     #[test]
     fn discarded_the_card_goes_and_the_message_is_as_it_was() {
         let server = Loopback::start(|_| Answer::Stream(vec!["Hello there.".into()]));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(cx, "mira@example.com", "Lunch", "hi there");
-        review(&nimbra, cx, Action::Improve);
-        card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
-        assert!(nimbra.update(cx, |nimbra, cx| nimbra.review_discard(cx)));
-        assert_eq!(typed(&nimbra, cx), "hi there");
-        assert!(nimbra.read_with(cx, |nimbra, _| {
-            nimbra.compose.as_ref().unwrap().ai.card.is_none()
+        review(&hitechcloudmail, cx, Action::Improve);
+        card_when(&hitechcloudmail, cx, |state, _| {
+            matches!(state, ReviewState::Done)
+        });
+        assert!(
+            hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.review_discard(cx))
+        );
+        assert_eq!(typed(&hitechcloudmail, cx), "hi there");
+        assert!(hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail.compose.as_ref().unwrap().ai.card.is_none()
         }));
     }
 
@@ -1449,9 +1468,11 @@ mod window_tests {
         let server = Loopback::start(|_| Answer::Stream(vec!["yes for monday".into()]));
         let mut app = gpui::TestAppContext::single();
         let fake = Fake::new("me@example.com");
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
         let _ai = LocalAi::on(&server);
-        let db = nimbra.read_with(cx, |nimbra, _| nimbra.db_of(&nimbra.account_id).unwrap());
+        let db = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            hitechcloudmail.db_of(&hitechcloudmail.account_id).unwrap()
+        });
         voice::keep_sent(
             &fake,
             &db,
@@ -1467,8 +1488,8 @@ mod window_tests {
             instruction: "yes, monday".into(),
         };
         let shown = |cx: &mut gpui::VisualTestContext| {
-            nimbra.read_with(cx, |nimbra, _| {
-                nimbra
+            hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+                hitechcloudmail
                     .compose
                     .as_ref()
                     .unwrap()
@@ -1480,14 +1501,18 @@ mod window_tests {
             })
         };
 
-        review(&nimbra, cx, write());
-        card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
+        review(&hitechcloudmail, cx, write());
+        card_when(&hitechcloudmail, cx, |state, _| {
+            matches!(state, ReviewState::Done)
+        });
         assert!(!server.asked()[0].body.contains("looking tomorrow"));
         assert_eq!(shown(cx), 0);
 
         ai_settings::change(|s| s.voice = true);
-        review(&nimbra, cx, write());
-        let answer = card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
+        review(&hitechcloudmail, cx, write());
+        let answer = card_when(&hitechcloudmail, cx, |state, _| {
+            matches!(state, ReviewState::Done)
+        });
         assert_eq!(answer, "yes for monday");
         let asked = &server.asked()[1].body;
         assert!(asked.contains("(to the person this email is for)\\nhey Mira,"));
@@ -1509,25 +1534,27 @@ mod window_tests {
     fn a_refusal_shows_as_its_error() {
         let server = Loopback::start(|_| Answer::Status(401));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(cx, "mira@example.com", "Lunch", "hi there");
-        review(&nimbra, cx, Action::Improve);
-        card_when(&nimbra, cx, |state, _| {
+        review(&hitechcloudmail, cx, Action::Improve);
+        card_when(&hitechcloudmail, cx, |state, _| {
             matches!(state, ReviewState::Failed(AiError::Unauthorized))
         });
-        assert_eq!(typed(&nimbra, cx), "hi there");
+        assert_eq!(typed(&hitechcloudmail, cx), "hi there");
     }
 
     #[test]
     fn with_nothing_written_nothing_is_sent_to_change() {
         let server = Loopback::start(|_| Answer::Stream(vec!["Hello".into()]));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(cx, "mira@example.com", "Lunch", "");
-        review(&nimbra, cx, Action::Improve);
-        card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Empty));
+        review(&hitechcloudmail, cx, Action::Improve);
+        card_when(&hitechcloudmail, cx, |state, _| {
+            matches!(state, ReviewState::Empty)
+        });
         assert!(server.asked().is_empty());
     }
 
@@ -1535,12 +1562,14 @@ mod window_tests {
     fn a_translation_remembers_its_language() {
         let server = Loopback::start(|_| Answer::Stream(vec!["Hallo".into()]));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(cx, "mira@example.com", "Lunch", "hi there");
         let language = "German".to_string();
-        review(&nimbra, cx, Action::Translate { language });
-        card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
+        review(&hitechcloudmail, cx, Action::Translate { language });
+        card_when(&hitechcloudmail, cx, |state, _| {
+            matches!(state, ReviewState::Done)
+        });
         assert_eq!(ai_settings::load().last_language, "German");
     }
 }

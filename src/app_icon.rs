@@ -1,6 +1,6 @@
 //! The app's icon in the Dock: the default (the bundle's own, from `assets/AppIcon.icon`)
 //! or one of the alternates picked in Settings › Appearance. An alternate is the Dock icon
-//! while Nimbra runs, and the Dock tile plug-in (macos/DockTile) keeps it there while it is
+//! while HiTechCloud Mail runs, and the Dock tile plug-in (macos/DockTile) keeps it there while it is
 //! closed, and Finder shows it as the app's custom icon (as it shows one set in Get Info).
 //! The choice is kept next to the window's frame and put back at launch.
 //!
@@ -21,6 +21,7 @@ pub struct Choice {
     png: Option<&'static [u8]>,
 }
 
+#[allow(unused_macros)]
 macro_rules! alternate {
     ($key:literal) => {
         Choice {
@@ -35,44 +36,30 @@ macro_rules! alternate {
 }
 
 /// Every icon, the default first, in the order Settings shows them.
-pub const CHOICES: [Choice; 17] = [
+pub const CHOICES: [Choice; 3] = [
     Choice {
         key: DEFAULT,
         png: None,
     },
     Choice {
-        key: "nimbra-light",
+        key: "hitechcloud-mail-light",
         png: Some(DEFAULT_LIGHT),
     },
     Choice {
-        key: "nimbra-dark",
+        key: "hitechcloud-mail-dark",
         png: Some(DEFAULT_DARK),
     },
-    alternate!("daybreak"),
-    alternate!("borealis"),
-    alternate!("ember"),
-    alternate!("tide"),
-    alternate!("graphite"),
-    alternate!("paper"),
-    alternate!("full-moon"),
-    alternate!("synthwave"),
-    alternate!("sakura"),
-    alternate!("spectrum"),
-    alternate!("luxe"),
-    alternate!("blue-moon"),
-    alternate!("lunar-tide"),
-    alternate!("starlight"),
 ];
 
-pub const DEFAULT: &str = "nimbra";
+pub const DEFAULT: &str = "hitechcloud-mail";
 
 /// The size Settings shows an icon at, in points.
 pub const THUMB: f32 = 64.;
 
 /// The default icon in each look, as the alternates are made (`scripts/app-icons.py`), and
 /// named as the choices that keep to one (the Dock tile plug-in finds them by key).
-const DEFAULT_LIGHT: &[u8] = include_bytes!("../assets/app-icons/nimbra-light.png");
-const DEFAULT_DARK: &[u8] = include_bytes!("../assets/app-icons/nimbra-dark.png");
+const DEFAULT_LIGHT: &[u8] = include_bytes!("../assets/app-icons/hitechcloud-mail-light.png");
+const DEFAULT_DARK: &[u8] = include_bytes!("../assets/app-icons/hitechcloud-mail-dark.png");
 
 /// Thumbnails by icon and pixels.
 type Thumbs = std::collections::HashMap<(&'static str, u32), Arc<gpui::Image>>;
@@ -197,7 +184,7 @@ pub fn choose(key: &str) {
     }
 }
 
-/// The Dock tile plug-in (macos/DockTile) keeps the icon on the Dock while Nimbra is
+/// The Dock tile plug-in (macos/DockTile) keeps the icon on the Dock while HiTechCloud Mail is
 /// closed: it reads the choice from the app's preferences (`DockIcon`) and shows it again
 /// when told it changed. Only for a kept choice: sample mail and screenshots change nothing.
 #[cfg(target_os = "macos")]
@@ -224,7 +211,7 @@ fn tell_dock(key: &str) {
         if !center.is_null() {
             let nil: *mut AnyObject = std::ptr::null_mut();
             let _: () = msg_send![center,
-                postNotificationName: string("com.riangle.nimbra.DockIconChanged"),
+                postNotificationName: string("vn.hitechcloud.mail.DockIconChanged"),
                 object: nil,
                 userInfo: nil,
                 deliverImmediately: true];
@@ -269,7 +256,7 @@ fn finder_path() -> Option<PathBuf> {
 #[derive(Debug, PartialEq)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 enum FinderStep {
-    /// Nothing: it shows `wanted` already, or Nimbra never gave it one (a custom icon set
+    /// Nothing: it shows `wanted` already, or HiTechCloud Mail never gave it one (a custom icon set
     /// by hand in Get Info stays).
     Leave,
     /// Only note `wanted` as given: the bundle has no custom icon left to clear.
@@ -321,7 +308,7 @@ fn give_finder() {
         }
     }
     if std::fs::write(&record, choice.key).is_err() {
-        eprintln!("nimbra: could not note the app icon given to Finder");
+        eprintln!("hitechcloud-mail: could not note the app icon given to Finder");
     }
 }
 
@@ -463,7 +450,7 @@ fn save() {
         })
     });
     if written.is_err() {
-        eprintln!("nimbra: could not save the app icon");
+        eprintln!("hitechcloud-mail: could not save the app icon");
     }
 }
 
@@ -503,22 +490,28 @@ mod tests {
 
     #[test]
     fn the_kept_default_key_still_reads_as_automatic() {
-        // Kept before Nimbra Light and Dark came, "nimbra" stays the default, which follows
+        // Kept before HiTechCloud Mail Light and Dark came, "hitechcloud-mail" stays the default, which follows
         // the system's icon style.
-        assert_eq!(DEFAULT, "nimbra");
-        let automatic = find("nimbra").unwrap();
+        assert_eq!(DEFAULT, "hitechcloud-mail");
+        let automatic = find("hitechcloud-mail").unwrap();
         assert_eq!(automatic.key, CHOICES[0].key);
         assert!(automatic.png.is_none());
         assert_eq!(
-            crate::i18n::lookup("settings-app-icon-nimbra", None).as_ref(),
+            crate::i18n::lookup("settings-app-icon-hitechcloud-mail", None).as_ref(),
             "Automatic"
         );
         // The fixed looks are the default's two pictures, under keys of their own that the
         // Dock tile plug-in finds as files (`AppIcons/<key>.png`).
-        assert_eq!(find("nimbra-light").unwrap().png, Some(DEFAULT_LIGHT));
-        assert_eq!(find("nimbra-dark").unwrap().png, Some(DEFAULT_DARK));
         assert_eq!(
-            include_bytes!("../assets/app-icons/nimbra-light.png").as_slice(),
+            find("hitechcloud-mail-light").unwrap().png,
+            Some(DEFAULT_LIGHT)
+        );
+        assert_eq!(
+            find("hitechcloud-mail-dark").unwrap().png,
+            Some(DEFAULT_DARK)
+        );
+        assert_eq!(
+            include_bytes!("../assets/app-icons/hitechcloud-mail-light.png").as_slice(),
             DEFAULT_LIGHT
         );
     }

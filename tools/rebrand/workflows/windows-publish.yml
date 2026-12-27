@@ -1,0 +1,82 @@
+  # HiTechCloud Mail: the installer and the portable zip go to the release the macOS workflow
+  # makes for the tag (vX.Y.Z-hitechcloud.N), named after it. Not signed (Authenticode) until
+  # HiTechCloud's signing is set up, and no update feed (latest-windows.json) is published.
+  release:
+    name: Wait for the macOS release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 250
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 240); do
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 && exit 0
+            sleep 60
+          done
+          echo "::error::No release for $TAG"
+          exit 1
+
+  publish:
+    name: Attach the Windows installer to the release
+    needs: [build, release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    concurrency:
+      group: release-checksums-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hitechcloud-mail-windows-setup
+          path: setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hitechcloud-mail-windows
+          path: programs
+      - name: Name the installer after the release, make the portable zip
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          installer="$(ls setup/HiTechCloudMail-Setup-*.exe | head -1)"
+          mv "$installer" "setup/HiTechCloudMail-Setup-$version.exe"
+          for program in hitechcloud-mail.exe hitechcloud-mail-mcp.exe; do
+            test -f "programs/$program" || { echo "No $program"; ls programs; exit 1; }
+          done
+          : > programs/portable
+          python3 - "programs" "setup/HiTechCloudMail-Portable-$version.zip" <<'PY'
+          import sys, zipfile
+          programs, out = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zip:
+              for name in ("hitechcloud-mail.exe", "hitechcloud-mail-mcp.exe", "portable"):
+                  zip.write(f"{programs}/{name}", name)
+          PY
+          ls -l setup
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            setup/HiTechCloudMail-Setup-*.exe
+            setup/HiTechCloudMail-Portable-*.zip
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          mkdir -p sums
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D sums || touch sums/SHA256SUMS.txt
+          awk '!/HiTechCloudMail-Setup|HiTechCloudMail-Portable/' sums/SHA256SUMS.txt > sums/kept.txt
+          (cd setup && sha256sum "HiTechCloudMail-Setup-$version.exe" "HiTechCloudMail-Portable-$version.zip") >> sums/kept.txt
+          mv sums/kept.txt sums/SHA256SUMS.txt
+          gh release upload "$TAG" "setup/HiTechCloudMail-Setup-$version.exe" \
+            "setup/HiTechCloudMail-Portable-$version.zip" sums/SHA256SUMS.txt \
+            -R "$GITHUB_REPOSITORY" --clobber
