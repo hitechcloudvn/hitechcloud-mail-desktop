@@ -26,7 +26,7 @@ on upstream commit `30fbf72f786355c9386198b75a8925b1858daac9` (2026-12-27, relea
    template picture; the disk image background lost upstream's caption. Upstream's
    README screenshots are removed.
 4. **Engine.** Depends on `hitechcloud-mail-core` from
-   <https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core> (v0.1.132-hitechcloud.2).
+   <https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core> (v0.1.140-hitechcloud.1).
 5. **No upstream servers.** Links point to <https://hitechcloud.vn>, support to
    <https://support.hitechcloud.vn>, downloads to this repository's GitHub Releases.
    Automatic updates are **off**: no update feed is built in, upstream's update public key

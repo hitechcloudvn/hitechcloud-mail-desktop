@@ -3695,7 +3695,7 @@ dependencies = [
 [[package]]
 name = "hitechcloud-mail-core"
 version = "0.1.140-hitechcloud.1"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=1a8bb8c986d923ee80bf56f6aabfa15d29410f82#1a8bb8c986d923ee80bf56f6aabfa15d29410f82"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?tag=v0.1.140-hitechcloud.1#d5de078794499d1818acafb13b4f147fa6e4892f"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",
@@ -4077,7 +4077,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=1a8bb8c986d923ee80bf56f6aabfa15d29410f82#1a8bb8c986d923ee80bf56f6aabfa15d29410f82"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=d5de078794499d1818acafb13b4f147fa6e4892f#d5de078794499d1818acafb13b4f147fa6e4892f"
 dependencies = [
  "nom 7.1.3",
 ]
