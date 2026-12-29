@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.90-hitechcloud.1] - 2026-12-29
+
+<!-- hitechcloud:keep -->
+HiTechCloud Mail on Nimbra 0.1.90 and what came after it, with the engine hitechcloud-mail-core 0.1.140-hitechcloud.1. It also has everything under 0.1.89 and 0.1.90 in [CHANGELOG.md](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/blob/main/CHANGELOG.md). The builds are self-signed (bản tự ký), as in 0.1.88-hitechcloud.1.
+<!-- /hitechcloud:keep -->
+
 ### New
 
 - **A blue badge for verified senders.** When a company's logo comes with a certificate that proves the logo and the domain are theirs (a Verified Mark Certificate), a blue badge shows beside the sender's name, as in Gmail. Point at it for whose logo it is and who checked it.
