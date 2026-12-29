@@ -4568,6 +4568,17 @@ impl HiTechCloudMail {
         let warned = (self.scam_place(mail) == Some(index))
             .then(|| self.scam_verdict(mail))
             .flatten();
+        // As their logo: not on mail warned about.
+        let mark = match warned {
+            Some(_) => None,
+            None => self.verified_mark(
+                &header.from.address,
+                super::pictures::held(header.own_copy, header.authenticity),
+            ),
+        };
+        let badge = mark
+            .as_deref()
+            .map(|mark| super::certificates::verified_badge(t, mark, index));
         let opens = self.opens_person(mail, header);
         let count = opens.then(|| self.person_count(mail, header, cx)).flatten();
         let shows_address = self.address_to_check(mail, index, header, count);
@@ -4591,7 +4602,10 @@ impl HiTechCloudMail {
                         + 2.,
                     address: beside_w,
                     checked: shows_address,
-                    seal: if seal.is_some() { 15. } else { 0. },
+                    seal: match usize::from(seal.is_some()) + usize::from(badge.is_some()) {
+                        0 => 0.,
+                        n => n as f32 * super::certificates::BADGE + (n - 1) as f32 * NAME_GAP,
+                    },
                     state: state
                         .as_ref()
                         // Its padding, icon and gap, then its word.
@@ -4930,6 +4944,7 @@ impl HiTechCloudMail {
                                     .min_w(dp(0.))
                                     .overflow_hidden()
                                     .child(name)
+                                    .children(badge)
                                     .children(seal)
                                     // Cut to fit with "…" by hand: GPUI's own truncation lays
                                     // the text out before the row has its width, and crops it.
@@ -5060,9 +5075,17 @@ impl HiTechCloudMail {
                         )
                     });
                 d.child(
-                    self.details_card(t, header, &card_thread, index, raw_target, cx)
-                        .mt(dp(ORIGINAL_SIDE - 8.))
-                        .when(original, |card| card.mb(dp(ORIGINAL_SIDE - ORIGINAL_GAP))),
+                    self.details_card(
+                        t,
+                        header,
+                        mark.as_deref(),
+                        &card_thread,
+                        index,
+                        raw_target,
+                        cx,
+                    )
+                    .mt(dp(ORIGINAL_SIDE - 8.))
+                    .when(original, |card| card.mb(dp(ORIGINAL_SIDE - ORIGINAL_GAP))),
                 )
             })
             // Encrypted to a certificate (or OpenPGP key) that is not here: why there is
@@ -5181,10 +5204,12 @@ impl HiTechCloudMail {
 
     /// A message's full header (From, To, Cc, Reply-To, Date). Each address copies on
     /// click; "Copy all" copies the lot as text.
+    #[allow(clippy::too_many_arguments)]
     fn details_card(
         &self,
         t: &Theme,
         header: &crate::data::Header,
+        mark: Option<&hitechcloud_mail_core::bimi::VerifiedMark>,
         thread: &str,
         index: usize,
         raw_target: Option<(String, String)>,
@@ -5534,6 +5559,10 @@ impl HiTechCloudMail {
                         .into_any_element(),
                 )
             }))
+            .children(
+                super::certificates::security_details(t, &header.security, mark)
+                    .map(|said| row(&t!("reading-field-security"), said)),
+            )
             .child(
                 div()
                     .flex()
@@ -8249,7 +8278,7 @@ struct HeaderParts {
     address: f32,
     /// What is beside the name is an address to check: its end counts more than the date's.
     checked: bool,
-    /// The seal of a signed or encrypted message.
+    /// The badge of a verified sender and the seal of a signed or encrypted message.
     seal: f32,
     /// The chip of a draft or a deleted message, with its word and as its icon alone.
     state: Option<(f32, f32)>,

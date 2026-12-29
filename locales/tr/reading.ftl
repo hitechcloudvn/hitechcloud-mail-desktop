@@ -49,6 +49,7 @@ reading-field-to = Kime
 reading-field-cc = Bilgi
 reading-field-reply-to = Yanıt adresi
 reading-field-date = Tarih
+reading-field-security = Güvenlik
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Kimden: { $value }
 reading-copied-to = Kime: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = İmza geçerli, ancak sertifikası gönderenin a
 reading-smime-invalid-detail = İleti imzalandıktan sonra değişti ya da imza bozuk.
 reading-smime-encrypted-detail = Bu ileti sizin için şifrelendi ve bu { -device } üzerinde şifresi çözüldü.
 reading-smime-locked-detail = Bu ileti, bu { -device } üzerinde olmayan bir sertifika için şifrelenmiş. Okumak için sertifikayı Ayarlar’da içe aktarın.
+reading-verified = Doğrulanmış gönderen
+reading-verified-detail = { $issuer }, { $domain } alan adının ve bu logonun { $organisation } kuruluşuna ait olduğunu doğruladı.
 reading-openpgp-unverified = İmzalı, anahtar doğrulanmadı
 reading-openpgp-trusted-detail = İmza geçerli ve bu OpenPGP anahtarını siz doğruladınız. İleti imzalandığından beri değişmedi.
 reading-openpgp-unverified-detail = İmza geçerli. Anahtarın gönderene ait olduğundan emin olmak için parmak izini gönderenle karşılaştırın, ardından Ayarlar’da doğrulandı olarak işaretleyin.

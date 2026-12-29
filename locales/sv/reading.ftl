@@ -49,6 +49,7 @@ reading-field-to = Till
 reading-field-cc = Kopia
 reading-field-reply-to = Svar till
 reading-field-date = Datum
+reading-field-security = Säkerhet
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Från: { $value }
 reading-copied-to = Till: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = Signaturen är giltig, men dess certifikat gäll
 reading-smime-invalid-detail = Meddelandet har ändrats efter att det signerades, eller så är signaturen skadad.
 reading-smime-encrypted-detail = Meddelandet krypterades för dig och dekrypterades på din { -device }.
 reading-smime-locked-detail = Meddelandet är krypterat för ett certifikat som inte finns på din { -device }. Importera det i Inställningar för att läsa det.
+reading-verified = Verifierad avsändare
+reading-verified-detail = { $issuer } har kontrollerat att { $domain } och den här logotypen tillhör { $organisation }.
 reading-openpgp-unverified = Signerat, nyckeln ej verifierad
 reading-openpgp-trusted-detail = Signaturen är giltig och du har verifierat den här OpenPGP-nyckeln. Meddelandet har inte ändrats sedan det signerades.
 reading-openpgp-unverified-detail = Signaturen är giltig. För att vara säker på att nyckeln är avsändarens, jämför dess fingeravtryck med avsändaren och markera den sedan som verifierad i Inställningar.

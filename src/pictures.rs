@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use futures::channel::mpsc::UnboundedSender;
 use hitechcloud_mail_core::accounts::Held;
 use hitechcloud_mail_core::avatars::{self, AvatarRequest, Picture, Source};
+use hitechcloud_mail_core::bimi::VerifiedMark;
 use hitechcloud_mail_core::mail::Authenticity;
 use hitechcloud_mail_core::rich::ImageKind;
 use hitechcloud_mail_core::settings::AvatarSourceSetting;
@@ -110,6 +111,8 @@ impl AvatarImage {
 pub(super) struct Found {
     image: AvatarImage,
     source: Source,
+    /// Whose the brand logo was verified to be, if it was.
+    mark: Option<Arc<VerifiedMark>>,
 }
 
 impl Found {
@@ -121,6 +124,7 @@ impl Found {
         Some(Found {
             image: AvatarImage::Render(decode_avatar(&picture.bytes)?),
             source: picture.source,
+            mark: picture.mark.map(Arc::new),
         })
     }
 }
@@ -500,6 +504,7 @@ impl Lookup for Sample {
                     bytes,
                     kind: ImageKind::Png,
                     source,
+                    mark: None,
                 })
             })
     }
@@ -610,6 +615,31 @@ impl Pictures {
         self.stale
             .get(face)
             .map(|found| (found.image.clone(), None))
+    }
+
+    /// `address`'s logo as a source found it, verified to be `mark`'s.
+    #[cfg(test)]
+    pub(super) fn found_verified(&mut self, address: &str, mark: VerifiedMark) {
+        let face = Face::new(address, Authenticity::Pass).expect("an address");
+        let logo = Found {
+            image: AvatarImage::Encoded(Arc::new(gpui::Image::from_bytes(
+                gpui::ImageFormat::Png,
+                include_bytes!("../assets/app-icon-96.png").to_vec(),
+            ))),
+            source: Source::Business,
+            mark: Some(Arc::new(mark)),
+        };
+        self.known.insert(face, Known::Found(logo, None));
+    }
+
+    /// Whose the brand logo drawn for `face` was verified to be. Only what is known: its
+    /// picture, drawn beside it, is what asks.
+    fn mark(&self, face: &Face) -> Option<Arc<VerifiedMark>> {
+        match self.known.get(face) {
+            Some(Known::Found(found, _)) => found.mark.clone(),
+            Some(Known::Nothing(_)) => None,
+            None => self.stale.get(face)?.mark.clone(),
+        }
     }
 
     fn underway(&self, face: &Face) -> bool {
@@ -930,6 +960,15 @@ impl HiTechCloudMail {
             return None;
         }
         Face::new(address, authenticity).and_then(|face| self.pictures.image(&face))
+    }
+
+    /// Whose brand mail from `address` held as `held` was verified to be, when it wears that
+    /// brand's logo: received mail that passed DMARC, and never the user's own.
+    pub(super) fn verified_mark(&self, address: &str, held: Held) -> Option<Arc<VerifiedMark>> {
+        if held != Held::Received(Authenticity::Pass) || self.own_picture(address, held).is_some() {
+            return None;
+        }
+        self.pictures.mark(&Face::new(address, Authenticity::Pass)?)
     }
 
     /// The picture of the user's own account for mail from `address` held as `held`
@@ -1254,6 +1293,7 @@ mod tests {
                 vec![1],
             ))),
             source,
+            mark: None,
         }
     }
 
@@ -1281,6 +1321,34 @@ mod tests {
             Face::new("ana@example.com", Authenticity::Pass),
             Some(face("ana@example.com"))
         );
+    }
+
+    #[test]
+    fn a_verified_logo_says_whose_it_is_while_it_is_the_one_drawn() {
+        let mut p = pictures();
+        let brand = Face::new("news@brand.com", Authenticity::Pass).unwrap();
+        let mark = VerifiedMark {
+            organisation: "Brand Inc.".into(),
+            domain: "brand.com".into(),
+            issuer: "Authority".into(),
+            expires_ms: 0,
+        };
+        assert_eq!(p.mark(&brand), None, "nothing is known yet");
+        let checked = draw(&mut p, &[&brand]);
+        let logo = Found {
+            mark: Some(Arc::new(mark.clone())),
+            ..found(Source::Business)
+        };
+        p.stored(p.generation, vec![(checked[0].clone(), Some(Some(logo)))]);
+        assert_eq!(p.mark(&brand).as_deref(), Some(&mark));
+        // Mail that nothing vouches for is another face: it has no mark.
+        let unknown = Face::new("news@brand.com", Authenticity::Unknown).unwrap();
+        assert_eq!(p.mark(&unknown), None);
+        // Asked again, it stays beside the logo it came with, and goes with its source.
+        p.reset(&[Source::Business]);
+        assert_eq!(p.mark(&brand).as_deref(), Some(&mark));
+        p.reset(&[Source::Gravatar]);
+        assert_eq!(p.mark(&brand), None);
     }
 
     #[test]
@@ -1575,6 +1643,7 @@ mod tests {
             bytes: huge,
             kind: ImageKind::Png,
             source: Source::Gravatar,
+            mark: None,
         };
         assert!(Found::of(refused).is_none());
     }

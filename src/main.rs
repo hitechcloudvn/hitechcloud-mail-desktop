@@ -210,6 +210,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "ring",
     "loader-circle",
     "badge-check",
+    "badge-check-fill",
     "shield-alert",
     "copy",
     "scissors",

@@ -49,6 +49,7 @@ reading-field-to = A
 reading-field-cc = Cc
 reading-field-reply-to = Rispondi a
 reading-field-date = Data
+reading-field-security = Sicurezza
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Da: { $value }
 reading-copied-to = A: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = La firma è valida, ma il suo certificato è per
 reading-smime-invalid-detail = Il messaggio è cambiato dopo la firma, oppure la firma è danneggiata.
 reading-smime-encrypted-detail = Questo messaggio è stato cifrato per te e decifrato su questo { -device }.
 reading-smime-locked-detail = Questo messaggio è cifrato per un certificato che non è su questo { -device }. Importalo in Impostazioni per leggerlo.
+reading-verified = Mittente verificato
+reading-verified-detail = { $issuer } ha verificato che { $domain } e questo logo appartengono a { $organisation }.
 reading-openpgp-unverified = Firmato, chiave non verificata
 reading-openpgp-trusted-detail = La firma è valida e hai verificato questa chiave OpenPGP. Il messaggio non è cambiato da quando è stato firmato.
 reading-openpgp-unverified-detail = La firma è valida. Per essere sicuro che la chiave sia del mittente, confronta la sua impronta con lui, poi contrassegnala come verificata in Impostazioni.

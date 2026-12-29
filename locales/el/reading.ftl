@@ -49,6 +49,7 @@ reading-field-to = Προς
 reading-field-cc = Κοιν.
 reading-field-reply-to = Απάντηση σε
 reading-field-date = Ημερομηνία
+reading-field-security = Ασφάλεια
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Από: { $value }
 reading-copied-to = Προς: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = Η υπογραφή είναι έγκυρη, α�
 reading-smime-invalid-detail = Το μήνυμα άλλαξε αφού υπογράφηκε ή η υπογραφή είναι κατεστραμμένη.
 reading-smime-encrypted-detail = Αυτό το μήνυμα κρυπτογραφήθηκε για εσάς και αποκρυπτογραφήθηκε σε αυτόν τον { -device }.
 reading-smime-locked-detail = Αυτό το μήνυμα είναι κρυπτογραφημένο για πιστοποιητικό που δεν υπάρχει σε αυτόν τον { -device }. Εισαγάγετέ το στις Ρυθμίσεις για να το διαβάσετε.
+reading-verified = Επαληθευμένος αποστολέας
+reading-verified-detail = Ο εκδότης { $issuer } έλεγξε ότι το { $domain } και αυτό το λογότυπο ανήκουν στον οργανισμό { $organisation }.
 reading-openpgp-unverified = Υπογεγραμμένο, το κλειδί δεν έχει επαληθευτεί
 reading-openpgp-trusted-detail = Η υπογραφή είναι έγκυρη και έχετε επαληθεύσει αυτό το κλειδί OpenPGP. Το μήνυμα δεν έχει αλλάξει από τότε που υπογράφηκε.
 reading-openpgp-unverified-detail = Η υπογραφή είναι έγκυρη. Για να βεβαιωθείτε ότι το κλειδί ανήκει στον αποστολέα, συγκρίνετε μαζί του το αποτύπωμα του κλειδιού και, στη συνέχεια, επισημάνετέ το ως επαληθευμένο στις Ρυθμίσεις.

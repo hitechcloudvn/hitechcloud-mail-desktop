@@ -49,6 +49,7 @@ reading-field-to = Til
 reading-field-cc = Kopi
 reading-field-reply-to = Svar til
 reading-field-date = Dato
+reading-field-security = Sikkerhet
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Fra: { $value }
 reading-copied-to = Til: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = Signaturen er gyldig, men sertifikatet gjelder e
 reading-smime-invalid-detail = Meldingen er endret etter at den ble signert, eller signaturen er skadet.
 reading-smime-encrypted-detail = Denne meldingen ble kryptert for deg og dekryptert på denne { -device }.
 reading-smime-locked-detail = Denne meldingen er kryptert for et sertifikat som ikke finnes på denne { -device }. Importer det i Innstillinger for å lese den.
+reading-verified = Bekreftet avsender
+reading-verified-detail = { $issuer } har kontrollert at { $domain } og denne logoen tilhører { $organisation }.
 reading-openpgp-unverified = Signert, nøkkelen er ikke bekreftet
 reading-openpgp-trusted-detail = Signaturen er gyldig, og du har bekreftet denne OpenPGP-nøkkelen. Meldingen er ikke endret siden den ble signert.
 reading-openpgp-unverified-detail = Signaturen er gyldig. For å være sikker på at nøkkelen tilhører avsenderen, sammenlign fingeravtrykket med vedkommende, og marker den deretter som bekreftet i Innstillinger.

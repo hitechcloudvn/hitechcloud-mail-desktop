@@ -763,6 +763,42 @@ fn the_address_is_beside_the_name_only_when_it_has_to_be_checked() {
 }
 
 #[test]
+fn a_verified_brand_has_its_mark_beside_the_name_only_on_mail_that_is_theirs() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = launched(&mut app);
+    let held_as = |cx: &mut VisualTestContext, authenticity| {
+        hitechcloudmail.update(cx, |n, cx| {
+            let at = n.selected;
+            n.mails[at].header.authenticity = authenticity;
+            n.details = Some((n.mails[at].id.clone().unwrap_or_default(), 0));
+            cx.notify();
+        });
+        redraw(cx);
+        ["verified-0", "detail-security"].map(|part| cx.debug_bounds(part).is_some())
+    };
+    assert_eq!(held_as(cx, mail::Authenticity::Pass), [false, false]);
+    hitechcloudmail.update(cx, |n, _| {
+        let mark = hitechcloud_mail_core::bimi::VerifiedMark {
+            organisation: "Example Inc.".into(),
+            domain: "example.com".into(),
+            issuer: "DigiCert".into(),
+            expires_ms: 4_000_000_000_000,
+        };
+        n.pictures.found_verified(ANA, mark);
+    });
+    assert_eq!(held_as(cx, mail::Authenticity::Pass), [true, true]);
+    let badge = A11yTree::of(cx).expect("Image", &t!("reading-verified"));
+    let said = badge.description().expect("whose it is").to_string();
+    for part in ["DigiCert", "example.com", "Example Inc."] {
+        assert!(said.contains(part), "{said}");
+    }
+    // In her name by someone else, or with nothing that vouches for it: no mark.
+    for authenticity in [mail::Authenticity::Fail, mail::Authenticity::Unknown] {
+        assert_eq!(held_as(cx, authenticity), [false, false]);
+    }
+}
+
+#[test]
 fn a_drag_over_the_name_and_address_copies_them() {
     use gpui::{Modifiers, MouseButton, point};
     let mut app = gpui::TestAppContext::single();

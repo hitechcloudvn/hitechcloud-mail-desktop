@@ -49,6 +49,7 @@ reading-field-to = Për
 reading-field-cc = Cc
 reading-field-reply-to = Përgjigju te
 reading-field-date = Data
+reading-field-security = Siguria
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Nga: { $value }
 reading-copied-to = Për: { $value }
@@ -248,6 +249,8 @@ reading-smime-mismatch-detail = Nënshkrimi është i vlefshëm, por certifikata
 reading-smime-invalid-detail = Mesazhi ndryshoi pasi u nënshkrua, ose nënshkrimi është i dëmtuar.
 reading-smime-encrypted-detail = Ky mesazh u enkriptua për ju dhe u deshifrua në këtë { -device }.
 reading-smime-locked-detail = Ky mesazh është enkriptuar për një certifikatë që nuk është në këtë { -device }. Importojeni te Preferencat për ta lexuar.
+reading-verified = Dërgues i verifikuar
+reading-verified-detail = { $issuer } ka verifikuar që { $domain } dhe kjo logo i përkasin { $organisation }.
 reading-openpgp-unverified = I nënshkruar, çelës i paverifikuar
 reading-openpgp-trusted-detail = Nënshkrimi është i vlefshëm dhe ju e keni verifikuar këtë çelës OpenPGP. Mesazhi nuk ka ndryshuar që kur u nënshkrua.
 reading-openpgp-unverified-detail = Nënshkrimi është i vlefshëm. Për t’u siguruar që çelësi është i dërguesit, krahasoni shenjën e gishtit me të, pastaj shënojeni si të verifikuar te Preferencat.

@@ -49,6 +49,7 @@ reading-field-to = Aan
 reading-field-cc = Cc
 reading-field-reply-to = Antwoord aan
 reading-field-date = Datum
+reading-field-security = Beveiliging
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Van: { $value }
 reading-copied-to = Aan: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = De handtekening is geldig, maar het certificaat 
 reading-smime-invalid-detail = Het bericht is veranderd nadat het is ondertekend, of de handtekening is beschadigd.
 reading-smime-encrypted-detail = Dit bericht is voor jou versleuteld en op deze { -device } ontsleuteld.
 reading-smime-locked-detail = Dit bericht is versleuteld voor een certificaat dat niet op deze { -device } staat. Importeer het in Instellingen om het te lezen.
+reading-verified = Geverifieerde afzender
+reading-verified-detail = { $issuer } heeft gecontroleerd dat { $domain } en dit logo van { $organisation } zijn.
 reading-openpgp-unverified = Ondertekend, sleutel niet geverifieerd
 reading-openpgp-trusted-detail = De handtekening is geldig en je hebt deze OpenPGP-sleutel geverifieerd. Het bericht is niet veranderd sinds het is ondertekend.
 reading-openpgp-unverified-detail = De handtekening is geldig. Vergelijk de vingerafdruk met de afzender om zeker te weten dat de sleutel van hen is, en markeer hem daarna als geverifieerd in Instellingen.

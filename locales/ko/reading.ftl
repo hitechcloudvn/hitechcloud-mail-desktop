@@ -49,6 +49,7 @@ reading-field-to = 받는 사람
 reading-field-cc = 참조
 reading-field-reply-to = 회신 주소
 reading-field-date = 날짜
+reading-field-security = 보안
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = 보낸 사람: { $value }
 reading-copied-to = 받는 사람: { $value }
@@ -236,6 +237,8 @@ reading-smime-mismatch-detail = 서명은 유효하지만, 인증서가 보낸 �
 reading-smime-invalid-detail = 서명된 후 메시지가 변경되었거나 서명이 손상되었습니다.
 reading-smime-encrypted-detail = 이 메시지는 사용자용으로 암호화되었으며 이 { -device }에서 복호화되었습니다.
 reading-smime-locked-detail = 이 메시지는 이 { -device }에 없는 인증서용으로 암호화되어 있습니다. 읽으려면 설정에서 인증서를 가져오십시오.
+reading-verified = 확인된 발신자
+reading-verified-detail = { $domain } 도메인과 이 로고의 소유자가 { $organisation }임을 { $issuer }에서 확인했습니다.
 reading-openpgp-unverified = 서명됨, 키 확인 안 됨
 reading-openpgp-trusted-detail = 서명이 유효하며 이 OpenPGP 키를 직접 확인했습니다. 서명된 이후 메시지가 변경되지 않았습니다.
 reading-openpgp-unverified-detail = 서명은 유효합니다. 키가 보낸 사람의 것인지 확인하려면 보낸 사람과 지문을 비교한 다음, 설정에서 확인됨으로 표시하십시오.

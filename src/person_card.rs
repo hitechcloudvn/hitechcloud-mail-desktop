@@ -92,6 +92,8 @@ pub(super) struct PersonCard {
     scope: Scope,
     pub(super) person: Person,
     picture: super::pictures::Shown,
+    /// Whose brand they were verified to be.
+    mark: Option<std::sync::Arc<hitechcloud_mail_core::bimi::VerifiedMark>>,
     /// The automatic colour of their initials.
     tone: Tone,
     initials: SharedString,
@@ -654,6 +656,7 @@ impl HiTechCloudMail {
             place: self.person_place(),
             scope: scope.clone(),
             picture: self.picture_held(&address, held),
+            mark: self.verified_mark(&address, held),
             tone,
             initials,
             // Not where a warning alone hides their picture, which the colour is not for.
@@ -1201,6 +1204,11 @@ impl MenuPopup {
             .justify_center()
             .child(
                 line(NAME, &name, cx)
+                    .children(
+                        card.mark
+                            .as_deref()
+                            .map(|mark| super::certificates::verified_badge(t, mark, usize::MAX)),
+                    )
                     .text_size(dp(15.))
                     .line_height(dp(20.))
                     .font_weight(FontWeight::SEMIBOLD),

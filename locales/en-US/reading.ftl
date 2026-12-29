@@ -49,6 +49,7 @@ reading-field-to = To
 reading-field-cc = Cc
 reading-field-reply-to = Reply-To
 reading-field-date = Date
+reading-field-security = Security
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = From: { $value }
 reading-copied-to = To: { $value }
@@ -264,6 +265,10 @@ reading-smime-mismatch-detail = The signature is valid, but its certificate is f
 reading-smime-invalid-detail = The message changed after it was signed, or the signature is damaged.
 reading-smime-encrypted-detail = This message was encrypted for you, and decrypted on this { -device }.
 reading-smime-locked-detail = This message is encrypted for a certificate that isn’t on this { -device }. Import it in Settings to read it.
+# A sender whose brand logo a certificate proves to be theirs. $issuer is the authority that
+# checked it (DigiCert, Inc.), $organisation whose logo it is (PayPal, Inc.).
+reading-verified = Verified sender
+reading-verified-detail = { $issuer } checked that { $domain } and this logo belong to { $organisation }.
 reading-openpgp-unverified = Signed, key not verified
 reading-openpgp-trusted-detail = The signature is valid and you verified this OpenPGP key. The message hasn’t changed since it was signed.
 reading-openpgp-unverified-detail = The signature is valid. To be sure the key is the sender’s, compare its fingerprint with them, then mark it verified in Settings.

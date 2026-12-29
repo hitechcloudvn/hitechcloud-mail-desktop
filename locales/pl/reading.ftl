@@ -49,6 +49,7 @@ reading-field-to = Do
 reading-field-cc = DW
 reading-field-reply-to = Odpowiedź do
 reading-field-date = Data
+reading-field-security = Ochrona
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Od: { $value }
 reading-copied-to = Do: { $value }
@@ -263,6 +264,8 @@ reading-smime-mismatch-detail = Podpis jest prawidłowy, ale jego certyfikat dot
 reading-smime-invalid-detail = Wiadomość zmieniła się po podpisaniu albo podpis jest uszkodzony.
 reading-smime-encrypted-detail = Ta wiadomość została zaszyfrowana dla ciebie i odszyfrowana na tym { -device }.
 reading-smime-locked-detail = Ta wiadomość jest zaszyfrowana dla certyfikatu, którego nie ma na tym { -device }. Zaimportuj go w Ustawieniach, aby ją przeczytać.
+reading-verified = Zweryfikowany nadawca
+reading-verified-detail = { $issuer } potwierdza, że { $domain } i to logo należą do organizacji { $organisation }.
 reading-openpgp-unverified = Podpisano, klucz niezweryfikowany
 reading-openpgp-trusted-detail = Podpis jest prawidłowy, a ten klucz OpenPGP został przez ciebie zweryfikowany. Wiadomość nie zmieniła się od podpisania.
 reading-openpgp-unverified-detail = Podpis jest prawidłowy. Aby mieć pewność, że klucz należy do nadawcy, porównaj z nadawcą odcisk klucza, a potem oznacz klucz jako zweryfikowany w Ustawieniach.

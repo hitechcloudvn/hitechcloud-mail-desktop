@@ -49,6 +49,7 @@ reading-field-to = 收件人
 reading-field-cc = 副本
 reading-field-reply-to = 回覆給
 reading-field-date = 日期
+reading-field-security = 安全性
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = 寄件人：{ $value }
 reading-copied-to = 收件人：{ $value }
@@ -236,6 +237,8 @@ reading-smime-mismatch-detail = 簽章有效，但其憑證屬於另一個地址
 reading-smime-invalid-detail = 郵件在簽署後遭到變更，或簽章已損毀。
 reading-smime-encrypted-detail = 這封郵件是為你加密的，並已在這部{ -device }上解密。
 reading-smime-locked-detail = 這封郵件是為不在這部{ -device }上的憑證加密的。請在設定中輸入該憑證以閱讀郵件。
+reading-verified = 已驗證的寄件者
+reading-verified-detail = { $issuer } 已核實 { $domain } 和此標誌屬於 { $organisation }。
 reading-openpgp-unverified = 已簽署，金鑰未驗證
 reading-openpgp-trusted-detail = 簽章有效，且你已驗證這把 OpenPGP 金鑰。郵件自簽署後未經變更。
 reading-openpgp-unverified-detail = 簽章有效。若要確認金鑰屬於寄件人，請與對方核對其指紋，然後在設定中將它標示為已驗證。

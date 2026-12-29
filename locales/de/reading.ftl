@@ -49,6 +49,7 @@ reading-field-to = An
 reading-field-cc = Kopie
 reading-field-reply-to = Antwort an
 reading-field-date = Datum
+reading-field-security = Sicherheit
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Von: { $value }
 reading-copied-to = An: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = Die Signatur ist gültig, aber ihr Zertifikat gi
 reading-smime-invalid-detail = Die Nachricht wurde nach dem Signieren verändert, oder die Signatur ist beschädigt.
 reading-smime-encrypted-detail = Diese Nachricht wurde für dich verschlüsselt und auf diesem { -device } entschlüsselt.
 reading-smime-locked-detail = Diese Nachricht ist für ein Zertifikat verschlüsselt, das nicht auf diesem { -device } ist. Importiere es in den Einstellungen, um sie zu lesen.
+reading-verified = Verifizierter Absender
+reading-verified-detail = { $issuer } hat geprüft, dass { $domain } und dieses Logo zu { $organisation } gehören.
 reading-openpgp-unverified = Signiert, Schlüssel nicht verifiziert
 reading-openpgp-trusted-detail = Die Signatur ist gültig und du hast diesen OpenPGP-Schlüssel verifiziert. Die Nachricht wurde seit dem Signieren nicht verändert.
 reading-openpgp-unverified-detail = Die Signatur ist gültig. Um sicherzugehen, dass der Schlüssel dem Absender gehört, vergleiche den Fingerabdruck mit ihm und markiere den Schlüssel dann in den Einstellungen als verifiziert.

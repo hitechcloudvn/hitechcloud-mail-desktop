@@ -7,7 +7,8 @@ use gpui::{AnyElement, Context, SharedString, prelude::*};
 use super::HiTechCloudMail;
 use crate::smime::{self, Certificate, Encryption, Protection, Scheme, Security, Verdict};
 use crate::theme::Theme;
-use crate::ui::{Press, icon_button, tip};
+use crate::ui::{Press, dp, icon_button, tip};
+use hitechcloud_mail_core::bimi::VerifiedMark;
 
 impl HiTechCloudMail {
     /// Reads every account's certificate and OpenPGP key in the background (the keychain
@@ -235,11 +236,7 @@ impl HiTechCloudMail {
 /// without either.
 pub(super) fn security_seal(t: &Theme, security: &Security, index: usize) -> Option<AnyElement> {
     let shown = shown(security, t)?;
-    let glyph = if security.signature.is_some() {
-        "badge-check"
-    } else {
-        "lock"
-    };
+    let glyph = seal_glyph(security);
     Some(
         gpui::div()
             .id(("smime", index))
@@ -250,7 +247,7 @@ pub(super) fn security_seal(t: &Theme, security: &Security, index: usize) -> Opt
             .flex()
             .flex_none()
             .items_center()
-            .child(crate::ui::icon(glyph, 15., shown.tone))
+            .child(crate::ui::icon(glyph, BADGE, shown.tone))
             .tooltip(crate::tooltip::card(
                 t.dark,
                 crate::tooltip::Card {
@@ -261,6 +258,116 @@ pub(super) fn security_seal(t: &Theme, security: &Security, index: usize) -> Opt
             ))
             .into_any_element(),
     )
+}
+
+/// The mark of a sender whose brand logo a certificate proves to be theirs, right after
+/// their name: a filled badge, unlike a signature's outlined one, with whose logo it is and
+/// who checked it in its tooltip.
+pub(super) fn verified_badge(t: &Theme, mark: &VerifiedMark, index: usize) -> AnyElement {
+    let detail = verified_detail(mark);
+    gpui::div()
+        .id(("verified", index))
+        .debug_selector(move || format!("verified-{index}"))
+        .role(gpui::Role::Image)
+        .aria_label(t!("reading-verified"))
+        .aria_description(detail.clone())
+        .flex()
+        .flex_none()
+        .items_center()
+        .child(crate::ui::icon("badge-check-fill", BADGE, t.sky))
+        .tooltip(crate::tooltip::card(
+            t.dark,
+            crate::tooltip::Card {
+                title: t!("reading-verified"),
+                detail,
+                about: vec![
+                    mark.organisation.clone().into(),
+                    mark.domain.clone().into(),
+                    issued_by(&mark.issuer, mark.expires_ms),
+                ],
+            },
+        ))
+        .into_any_element()
+}
+
+/// How wide a badge or seal beside a name is.
+pub(super) const BADGE: f32 = 15.;
+
+fn verified_detail(mark: &VerifiedMark) -> SharedString {
+    t!(
+        "reading-verified-detail",
+        issuer = mark.issuer.as_str(),
+        domain = mark.domain.as_str(),
+        organisation = mark.organisation.as_str()
+    )
+}
+
+/// What a message's details say of its security, spelled out: its signature and encryption,
+/// and its sender's verified brand. `None` when it has neither.
+pub(super) fn security_details(
+    t: &Theme,
+    security: &Security,
+    mark: Option<&VerifiedMark>,
+) -> Option<AnyElement> {
+    let line = |glyph: &str, tone: gpui::Hsla, title: SharedString, rest: SharedString| {
+        gpui::div()
+            .flex()
+            .items_start()
+            .gap(dp(6.))
+            .py(dp(3.))
+            .child(
+                gpui::div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .h(dp(18.))
+                    .child(crate::ui::icon(glyph, 14., tone)),
+            )
+            .child(
+                gpui::div()
+                    .flex_1()
+                    .min_w(dp(0.))
+                    .child(
+                        gpui::div()
+                            .font_weight(gpui::FontWeight::MEDIUM)
+                            .text_color(t.text)
+                            .child(title),
+                    )
+                    .child(gpui::div().text_color(t.text3).child(rest)),
+            )
+    };
+    let signed = shown(security, t).map(|shown| {
+        let glyph = seal_glyph(security);
+        let rest = match shown.signer.is_empty() {
+            true => shown.detail,
+            false => shown.signer.join("\n").into(),
+        };
+        line(glyph, shown.tone, shown.label, rest)
+    });
+    let verified = mark.map(|mark| {
+        line(
+            "badge-check-fill",
+            t.sky,
+            t!("reading-verified"),
+            verified_detail(mark),
+        )
+    });
+    (signed.is_some() || verified.is_some()).then(|| {
+        gpui::div()
+            .debug_selector(|| "detail-security".into())
+            .children(signed)
+            .children(verified)
+            .into_any_element()
+    })
+}
+
+/// A badge for a signature, a lock for encryption alone.
+fn seal_glyph(security: &Security) -> &'static str {
+    if security.signature.is_some() {
+        "badge-check"
+    } else {
+        "lock"
+    }
 }
 
 /// How a message's S/MIME status is shown: a word, its colour, what it means, and who
@@ -352,12 +459,16 @@ fn whose(certificate: &Certificate) -> String {
 
 /// Who gave a certificate, and until when it is good.
 fn issued(certificate: &Certificate) -> SharedString {
-    let expires = crate::when::millis(certificate.expires_ms, crate::when::DAY_MONTH_YEAR);
+    issued_by(&certificate.issuer, certificate.expires_ms)
+}
+
+fn issued_by(issuer: &str, expires_ms: i64) -> SharedString {
+    let expires = crate::when::millis(expires_ms, crate::when::DAY_MONTH_YEAR);
     // The date stays on one line where the rest wraps.
     let expires = expires.replace(' ', "\u{a0}");
     t!(
         "settings-smime-issued",
-        issuer = certificate.issuer.as_str(),
+        issuer = issuer,
         date = expires.as_str()
     )
 }

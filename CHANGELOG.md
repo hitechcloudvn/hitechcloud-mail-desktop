@@ -1,32 +1,11 @@
 # HiTechCloud Mail changelog
 
-<!-- hitechcloud:keep -->
-## [0.1.88-hitechcloud.2] - 2026-12-27
-
-### New
-
-- **Gmail qua HiTechCloud ID and Outlook qua HiTechCloud ID.** Add a Gmail or Outlook account by signing in with your HiTechCloud ID in the browser and allowing access on Google's or Microsoft's page. HiTechCloud Mail builds in no Google or Microsoft client, and keeps no provider password or long-lived provider token: HiTechCloud's IAM holds that sign-in and hands the app short-lived tokens. You see and remove connected mailboxes at iam.hitechcloud.vn › Account › Security. These sign-ins open once HiTechCloud turns them on. Until then the page says so, and IMAP/SMTP and JMAP accounts work as before.
-
-### Changed
-
-- The engine is hitechcloud-mail-core 0.1.132-hitechcloud.2.
-
-## [0.1.88-hitechcloud.1] - 2026-12-27
-
-The first HiTechCloud Mail release: Nimbra 0.1.88 (https://github.com/nimbra-mail/desktop, commit 30fbf72), rebranded by HiTechCloud under the same license (GPL-3.0-or-later). See CHANGES-HITECHCLOUD.md.
-
-### Changed
-
-- **HiTechCloud Mail.** The name, icons, identifiers (`vn.hitechcloud.mail`), links and downloads are HiTechCloud's. The engine is hitechcloud-mail-core 0.1.132-hitechcloud.1.
-- **No automatic updates yet.** Download new versions from this repository's Releases.
-- **Self-signed builds (bản tự ký).** Not signed by Apple or Microsoft. macOS (Apple silicon and Intel disk images, ad-hoc signature, not notarized): drag HiTechCloudMail.app to Applications, then right-click it › Open › Open, or run `xattr -dr com.apple.quarantine "/Applications/HiTechCloudMail.app"`. Windows (installer and portable zip, x64): if SmartScreen stops it, choose More info › Run anyway. Linux (AppImage, .deb, .rpm, tarball; x86_64 and aarch64): packages are not signed. SHA256SUMS.txt lists every file's checksum.
-- **Gmail and Outlook sign-in** are to go through HiTechCloud's IAM, not wired yet: this release builds in no Google or Microsoft client. IMAP/SMTP and JMAP accounts work.
-<!-- /hitechcloud:keep -->
-
 ## [Unreleased]
 
 ### New
 
+- **A blue badge for verified senders.** When a company's logo comes with a certificate that proves the logo and the domain are theirs (a Verified Mark Certificate), a blue badge shows beside the sender's name, as in Gmail. Point at it for whose logo it is and who checked it.
+- **What signs and protects an email, spelled out.** Its details have a new Security line: who signed it with S/MIME or OpenPGP, who gave the certificate and until when, whether it was encrypted, and whether its sender is verified.
 - **Subscriptions in the sidebar.** The page has its own row, above Files, so you can open it without inbox categories. Drag it where you want it, or right-click it to hide it. The button over Newsletters still goes there. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Put a copy in a folder with a quick action.** **Also copy to**, a new step in Settings › Shortcuts › Quick actions, files the conversation in a second folder (a second label on Gmail), whether the action leaves it where it is, archives it or moves it. Undo takes the copy away. Where a server keeps each email in one folder, as Zoho Mail and Proton Mail Bridge do, nothing is copied and HiTechCloud Mail says why. Thanks, [kurrat](https://github.com/kurrat).
 - **Save, copy or open a picture in an email.** Right-click it for **Save image as…**, **Copy image** and **Open image**. It is saved and opened as it was sent, in its own size and format, and copied as a PNG, which every app can paste. In the reader view, `Tab` to the picture and `↵` opens the same menu.
@@ -43,6 +22,7 @@ The first HiTechCloud Mail release: Nimbra 0.1.88 (https://github.com/nimbra-mai
 
 ### Fixed
 
+- **S/MIME signatures show as trusted on Linux when they should.** Certificates from authorities made for email, such as Sectigo's, DigiCert's and GlobalSign's, read as "Signature not verified".
 - **Subscriptions shows the account you are in**, not every account at once. Open it from All inboxes to see them all. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - Senders you unsubscribed from move to the bottom of Subscriptions when you open it again. What is left to finish by hand stays at the top. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Subscriptions works with a screen reader.** `J` and `K` say the sender they move to, and what is selected or finished is announced.
@@ -163,6 +143,29 @@ The first HiTechCloud Mail release: Nimbra 0.1.88 (https://github.com/nimbra-mai
 - Screen readers say the name of each switch when editing a filter.
 - **A signed email's details fit in their tooltip.** Pointing at the seal showed four lines on a background made for one, on Windows and the Mac. The verdict now comes first, then what it means and who signed it, and long tooltips wrap instead of being cut off. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Emails no longer turn into a huge, blurry picture while you scroll on Windows.** It happened to an open email further down a long conversation, which was drawn from a tiny square until the scrolling stopped. Thanks, [kua8](https://github.com/kua8).
+
+<!-- hitechcloud:keep -->
+## [0.1.88-hitechcloud.2] - 2026-12-27
+
+### New
+
+- **Gmail qua HiTechCloud ID and Outlook qua HiTechCloud ID.** Add a Gmail or Outlook account by signing in with your HiTechCloud ID in the browser and allowing access on Google's or Microsoft's page. HiTechCloud Mail builds in no Google or Microsoft client, and keeps no provider password or long-lived provider token: HiTechCloud's IAM holds that sign-in and hands the app short-lived tokens. You see and remove connected mailboxes at iam.hitechcloud.vn › Account › Security. These sign-ins open once HiTechCloud turns them on. Until then the page says so, and IMAP/SMTP and JMAP accounts work as before.
+
+### Changed
+
+- The engine is hitechcloud-mail-core 0.1.132-hitechcloud.2.
+
+## [0.1.88-hitechcloud.1] - 2026-12-27
+
+The first HiTechCloud Mail release: Nimbra 0.1.88 (https://github.com/nimbra-mail/desktop, commit 30fbf72), rebranded by HiTechCloud under the same license (GPL-3.0-or-later). See CHANGES-HITECHCLOUD.md.
+
+### Changed
+
+- **HiTechCloud Mail.** The name, icons, identifiers (`vn.hitechcloud.mail`), links and downloads are HiTechCloud's. The engine is hitechcloud-mail-core 0.1.132-hitechcloud.1.
+- **No automatic updates yet.** Download new versions from this repository's Releases.
+- **Self-signed builds (bản tự ký).** Not signed by Apple or Microsoft. macOS (Apple silicon and Intel disk images, ad-hoc signature, not notarized): drag HiTechCloudMail.app to Applications, then right-click it › Open › Open, or run `xattr -dr com.apple.quarantine "/Applications/HiTechCloudMail.app"`. Windows (installer and portable zip, x64): if SmartScreen stops it, choose More info › Run anyway. Linux (AppImage, .deb, .rpm, tarball; x86_64 and aarch64): packages are not signed. SHA256SUMS.txt lists every file's checksum.
+- **Gmail and Outlook sign-in** are to go through HiTechCloud's IAM, not wired yet: this release builds in no Google or Microsoft client. IMAP/SMTP and JMAP accounts work.
+<!-- /hitechcloud:keep -->
 
 ## [0.1.88] - 2026-12-27
 

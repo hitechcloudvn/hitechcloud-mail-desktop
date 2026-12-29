@@ -49,6 +49,7 @@ reading-field-to = 宛先
 reading-field-cc = Cc
 reading-field-reply-to = 返信先
 reading-field-date = 日付
+reading-field-security = セキュリティ
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = 差出人：{ $value }
 reading-copied-to = 宛先：{ $value }
@@ -236,6 +237,8 @@ reading-smime-mismatch-detail = 署名は有効ですが、証明書は差出人
 reading-smime-invalid-detail = メッセージが署名後に変更されたか、署名が破損しています。
 reading-smime-encrypted-detail = このメッセージはあなた宛てに暗号化され、この{ -device }で復号されました。
 reading-smime-locked-detail = このメッセージは、この{ -device }にない証明書宛てに暗号化されています。読むには、設定で証明書を読み込んでください。
+reading-verified = 確認済みの送信者
+reading-verified-detail = { $domain } とこのロゴが { $organisation } のものであることを { $issuer } が確認しました。
 reading-openpgp-unverified = 署名済み、鍵は未検証
 reading-openpgp-trusted-detail = 署名は有効で、このOpenPGP鍵はあなたが検証済みです。メッセージは署名後に変更されていません。
 reading-openpgp-unverified-detail = 署名は有効です。鍵が差出人のものか確かめるには、フィンガープリントを差出人と照合してから、設定で検証済みにしてください。

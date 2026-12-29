@@ -49,6 +49,7 @@ reading-field-to = Către
 reading-field-cc = Cc
 reading-field-reply-to = Răspuns către
 reading-field-date = Data
+reading-field-security = Securitate
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = De la: { $value }
 reading-copied-to = Către: { $value }
@@ -254,6 +255,8 @@ reading-smime-mismatch-detail = Semnătura este validă, dar certificatul ei est
 reading-smime-invalid-detail = Mesajul s-a schimbat după ce a fost semnat sau semnătura este deteriorată.
 reading-smime-encrypted-detail = Acest mesaj a fost criptat pentru dvs. și decriptat pe acest { -device }.
 reading-smime-locked-detail = Acest mesaj este criptat pentru un certificat care nu se află pe acest { -device }. Importați-l în Setări pentru a-l citi.
+reading-verified = Expeditor verificat
+reading-verified-detail = { $issuer } a verificat că { $domain } și acest logo aparțin organizației { $organisation }.
 reading-openpgp-unverified = Semnat, cheie neverificată
 reading-openpgp-trusted-detail = Semnătura este validă și ați verificat această cheie OpenPGP. Mesajul nu s-a schimbat de când a fost semnat.
 reading-openpgp-unverified-detail = Semnătura este validă. Ca să fiți sigur că cheia este a expeditorului, comparați amprenta ei împreună cu acesta, apoi marcați-o ca verificată în Setări.

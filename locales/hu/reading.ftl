@@ -49,6 +49,7 @@ reading-field-to = Címzett
 reading-field-cc = Másolat
 reading-field-reply-to = Válaszcím
 reading-field-date = Dátum
+reading-field-security = Biztonság
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Feladó: { $value }
 reading-copied-to = Címzett: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = Az aláírás érvényes, de a tanúsítványa n
 reading-smime-invalid-detail = Az üzenet az aláírás után megváltozott, vagy az aláírás sérült.
 reading-smime-encrypted-detail = Ezt az üzenetet Önnek titkosították, és ezen a { -device } lett visszafejtve.
 reading-smime-locked-detail = Ez az üzenet egy olyan tanúsítványhoz van titkosítva, amely nincs ezen a { -device }. Importálja a Beállításokban, hogy elolvashassa.
+reading-verified = Ellenőrzött feladó
+reading-verified-detail = A(z) { $issuer } ellenőrizte, hogy a(z) { $domain } és ez a logó a következőé: { $organisation }.
 reading-openpgp-unverified = Aláírva, a kulcs nincs ellenőrizve
 reading-openpgp-trusted-detail = Az aláírás érvényes, és Ön ellenőrizte ezt az OpenPGP-kulcsot. Az üzenet az aláírás óta nem változott.
 reading-openpgp-unverified-detail = Az aláírás érvényes. Hogy biztos lehessen benne, hogy a kulcs a feladóé, vesse össze vele a kulcs ujjlenyomatát, majd jelölje ellenőrzöttnek a Beállításokban.

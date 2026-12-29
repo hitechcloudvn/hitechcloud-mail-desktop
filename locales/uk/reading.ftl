@@ -49,6 +49,7 @@ reading-field-to = Кому
 reading-field-cc = Копія
 reading-field-reply-to = Відповідати
 reading-field-date = Дата
+reading-field-security = Захист
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Від: { $value }
 reading-copied-to = Кому: { $value }
@@ -263,6 +264,8 @@ reading-smime-mismatch-detail = Підпис дійсний, але його с�
 reading-smime-invalid-detail = Лист змінився після підписання, або підпис пошкоджено.
 reading-smime-encrypted-detail = Цей лист зашифровано для вас і розшифровано на цьому { -device }.
 reading-smime-locked-detail = Цей лист зашифровано для сертифіката, якого немає на цьому { -device }. Імпортуйте його в Параметрах, щоб прочитати лист.
+reading-verified = Перевірений відправник
+reading-verified-detail = Центр { $issuer } підтвердив, що { $domain } і цей логотип належать організації { $organisation }.
 reading-openpgp-unverified = Підписано, ключ не перевірено
 reading-openpgp-trusted-detail = Підпис дійсний, і ви перевірили цей ключ OpenPGP. Лист не змінювався відтоді, як його підписали.
 reading-openpgp-unverified-detail = Підпис дійсний. Щоб переконатися, що ключ належить відправникові, звірте з ним відбиток ключа, а потім позначте ключ як перевірений у Параметрах.

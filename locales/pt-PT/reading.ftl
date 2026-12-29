@@ -49,6 +49,7 @@ reading-field-to = Para
 reading-field-cc = Cc
 reading-field-reply-to = Responder a
 reading-field-date = Data
+reading-field-security = Segurança
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = De: { $value }
 reading-copied-to = Para: { $value }
@@ -245,6 +246,8 @@ reading-smime-mismatch-detail = A assinatura é válida, mas o certificado é de
 reading-smime-invalid-detail = A mensagem foi alterada depois de ser assinada, ou a assinatura está danificada.
 reading-smime-encrypted-detail = Esta mensagem foi encriptada para si e desencriptada neste { -device }.
 reading-smime-locked-detail = Esta mensagem está encriptada para um certificado que não está neste { -device }. Importe-o nas Definições para a ler.
+reading-verified = Remetente verificado
+reading-verified-detail = { $issuer } verificou que { $domain } e este logótipo pertencem a { $organisation }.
 reading-openpgp-unverified = Assinado, chave não verificada
 reading-openpgp-trusted-detail = A assinatura é válida e verificou esta chave OpenPGP. A mensagem não foi alterada desde que foi assinada.
 reading-openpgp-unverified-detail = A assinatura é válida. Para ter a certeza de que a chave é do remetente, compare a impressão digital com ele e depois marque-a como verificada nas Definições.

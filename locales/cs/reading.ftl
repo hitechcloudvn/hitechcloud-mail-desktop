@@ -54,6 +54,7 @@ reading-field-to = Komu
 reading-field-cc = Kopie
 reading-field-reply-to = Odpovědět na
 reading-field-date = Datum
+reading-field-security = Zabezpečení
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = Od: { $value }
 reading-copied-to = Komu: { $value }
@@ -280,6 +281,8 @@ reading-smime-locked-detail = Tato zpráva je zašifrovaná pro certifikát, kte
         [windows] tomto PC
        *[linux] tomto počítači
     } není. Importuj ho v Nastavení a zprávu si přečteš.
+reading-verified = Ověřený odesílatel
+reading-verified-detail = { $issuer } ověřila, že { $domain } i toto logo patří organizaci { $organisation }.
 reading-openpgp-unverified = Podepsáno, klíč neověřen
 reading-openpgp-trusted-detail = Podpis je platný a tento klíč OpenPGP máš ověřený. Zpráva se od podepsání nezměnila.
 reading-openpgp-unverified-detail = Podpis je platný. Pro jistotu, že klíč patří odesílateli, s ním porovnej otisk klíče a pak klíč v Nastavení označ jako ověřený.
