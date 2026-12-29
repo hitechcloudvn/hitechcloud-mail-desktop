@@ -300,6 +300,7 @@ impl HiTechCloudMail {
         if view.is_every() {
             self.leave_unconnected(cx);
         }
+        self.leave_subscriptions();
         self.leave_sidebar(cx);
         self.show_list(true, cx);
         // Chosen now: where the window was last time no longer matters, nor a thread asked
@@ -335,6 +336,10 @@ impl HiTechCloudMail {
         if view.base() == View::Scheduled {
             self.enter_mailbox(view);
             self.show_listed(view, Some(self.scheduled_rows()), cx);
+            // A notice offering to open it has nothing more to offer.
+            if let Some(said) = self.said_with(&NoticeAction::ViewScheduled) {
+                self.put_away(&said);
+            }
             return;
         }
         if view.base() == View::Screener {
@@ -1174,6 +1179,8 @@ impl HiTechCloudMail {
                             this.hide_discarded(&(id, account), cx);
                             filled += 1;
                         }
+                        // No longer on the server: opening it says so (`load_body`).
+                        Ok(Opened::Fetched(messages)) if messages.is_empty() => {}
                         Ok(Opened::Fetched(messages)) => {
                             if let Some(row) = this.row_of(&id, &account)
                                 && !this.mails[row].loaded
@@ -1668,11 +1675,11 @@ impl HiTechCloudMail {
     /// thread asked for opens if it is there now, else it stays asked for.
     fn relist_here(&mut self, late: Vec<Mail>, cx: &mut Context<Self>) {
         let pending = self.pending.clone();
-        let notice = self.notice.clone();
+        let said = self.said_now();
         let wanted = self.open_when_listed.take();
         self.insert_late_rows(late, &HashSet::new(), cx);
         self.pending = pending;
-        self.notice = notice;
+        self.say_again(said);
         if let Some(wanted) = wanted
             && !self.open_listed(&wanted.account, &wanted.id, cx)
         {
@@ -1864,6 +1871,7 @@ impl HiTechCloudMail {
             // Leave a message being written alone; just bring the app forward.
             return;
         }
+        self.leave_subscriptions();
         let (account, thread) = match id
             .strip_prefix("acct:")
             .and_then(|rest| rest.split_once(':'))
@@ -2058,11 +2066,11 @@ impl HiTechCloudMail {
         // stays until Gmail's own listing agrees, and a notice on screen stays up. A
         // thread asked for stays asked for.
         let pending = std::mem::take(&mut self.pending);
-        let notice = self.notice.clone();
+        let said = self.said_now();
         let wanted = self.open_when_listed.take();
         self.install(fresh, cx);
         self.pending = pending;
-        self.notice = notice;
+        self.say_again(said);
         if self.open_when_listed.is_none() {
             self.open_when_listed = wanted;
         }
@@ -2358,8 +2366,9 @@ impl HiTechCloudMail {
                 let asked = from.clone();
                 let check = {
                     let client = client.clone();
+                    let noted = account.clone();
                     within(cx.background_executor(), move || {
-                        match from {
+                        let looked = match from {
                             // First look: just remember where the feed is now.
                             None => client.profile().map(|(_, at)| (at, None, false)),
                             Some(from) => match client.history(&from) {
@@ -2369,7 +2378,9 @@ impl HiTechCloudMail {
                                 }
                                 Err(error) => Err(error),
                             },
-                        }
+                        };
+                        crate::notes::follow(&*client, &noted);
+                        looked
                     })
                     .await
                 };
@@ -2382,7 +2393,7 @@ impl HiTechCloudMail {
                     continue; // offline, timed out or signed out: try again next time
                 };
                 first = false;
-                let (fresh, filed, store, (notify_filed, only)) = this
+                let (fresh, filed, store, (notify_filed, (only, muted))) = this
                     .update(cx, |this, cx| {
                         let notify_filed = (this.notifies_filed(), this.notifies_only(&account));
                         // Account removed or signed out meanwhile: nothing to update.
@@ -2438,7 +2449,13 @@ impl HiTechCloudMail {
                         Vec::new(),
                         Vec::new(),
                         None,
-                        (false, hitechcloud_mail_core::settings::CategoryStyle::Off),
+                        (
+                            false,
+                            (
+                                hitechcloud_mail_core::settings::CategoryStyle::Off,
+                                Default::default(),
+                            ),
+                        ),
                     ));
                 if fresh.is_empty() && filed.is_empty() {
                     continue;
@@ -2463,6 +2480,7 @@ impl HiTechCloudMail {
                         filed,
                         notify_filed,
                         only,
+                        &muted,
                         dedup,
                     );
                     let rows = arrivals(&*client, &news, &fresh);
@@ -2661,7 +2679,7 @@ impl HiTechCloudMail {
             pictures,
             screen_filed,
             notify_filed,
-            only,
+            (only, muted),
             dedup,
         ))) = setup
         else {
@@ -2697,6 +2715,7 @@ impl HiTechCloudMail {
                     Err(error) => return Err(error),
                 },
             };
+            crate::notes::follow(&*client, &account);
             // Its labels as its store last kept them, when not listed this
             // session (`read_labels`).
             let labels = labels.filter(|l| !l.is_empty()).unwrap_or_else(|| {
@@ -2720,6 +2739,7 @@ impl HiTechCloudMail {
                 filed,
                 notify_filed,
                 only,
+                &muted,
                 dedup,
             );
             let rows = arrivals(&*client, &news, &fresh);
@@ -2739,8 +2759,7 @@ impl HiTechCloudMail {
             let mut woken = Vec::new();
             if let Some(store) = &store {
                 use hitechcloud_mail_core::snooze;
-                for item in snooze::due(&snooze::list(store), chrono::Utc::now().timestamp_millis())
-                {
+                for item in snooze::due(&snooze::list(store), composer::now_ms()) {
                     let whose = item.mail.account.as_ref().unwrap_or(&account);
                     let Some(client) = connected.get(whose) else {
                         continue; // not connected: later
@@ -2956,6 +2975,7 @@ impl HiTechCloudMail {
         let stamp = self.tally.stamp();
         let store = self.store.clone();
         let stop = self.checks.stop_for(check);
+        let noted = self.account_id.clone();
         // A search finds conversations by their notes too, or with has:note only those.
         let notes = (view == View::Search)
             .then(|| crate::notes::Asks::of(&self.query))
@@ -2989,6 +3009,7 @@ impl HiTechCloudMail {
                         count,
                     )
                 })?;
+                crate::notes::follow(&*client, &noted);
                 if let Some((account, asks)) = &notes
                     && matches!(asks, crate::notes::Asks::Also(_))
                 {
@@ -3827,8 +3848,9 @@ impl HiTechCloudMail {
     }
 
     /// Asks `account`'s Drafts count again a little after one of its drafts went away
-    /// (sent, discarded or deleted): Gmail's own count is a few seconds behind, so the one
-    /// asked for as the change came in can still have the draft, and nothing else asks
+    /// (sent, discarded or deleted) or was saved and closed: Gmail's own count is a few
+    /// seconds behind, so the one asked for as the change came in can still have the draft
+    /// (or not have it yet), and nothing else asks
     /// again until the account changes or its counts are due (`listing::COUNT_EVERY`).
     /// Asked twice, for a server slower than the first wait.
     pub(super) fn recount_drafts_soon(&mut self, account: &str, cx: &mut Context<Self>) {
@@ -4102,6 +4124,7 @@ impl HiTechCloudMail {
         self.reader_idle = false;
         self.images_on_open(cx);
         self.kept_unread = None;
+        self.note_opened();
         // One left before its content came is read now.
         if let Some((id, account)) = self.read_on_load.take()
             && let Some(row) = self.row_of(&id, &account)
@@ -4160,9 +4183,7 @@ impl HiTechCloudMail {
         if self.draft_saving(mail) {
             return;
         }
-        if self.mailbox.base() == View::Drafts && !self.is_demo() {
-            self.prefetch_draft(self.selected, cx);
-        }
+        self.prefetch_shown_draft(cx);
         let Some(thread) = self.mails.get(self.selected).map(|m| self.thread_key(m)) else {
             return;
         };
@@ -4189,6 +4210,12 @@ impl HiTechCloudMail {
             return;
         };
         let account = self.account_of(mail).to_string();
+        // Asked again, it would come as large, and each listing asks.
+        let key = (id, account);
+        if matches!(self.body_why.get(&key), Some(BodyFailure::TooLarge)) {
+            return;
+        }
+        let (id, account) = key;
         self.load_body(id, account, cx);
     }
 
@@ -4344,6 +4371,7 @@ impl HiTechCloudMail {
         };
         let generation = self.account_gen;
         self.body_failed.remove(&key);
+        self.body_why.remove(&key);
         let opened = key.clone();
         cx.notify();
         // Kept on this Mac and unchanged since: opened from there, at once and offline too;
@@ -4420,9 +4448,20 @@ impl HiTechCloudMail {
                 };
                 match result {
                     Ok(mut messages) => {
+                        let none = messages.is_empty();
                         this.leave_out_own_drafts(&mut messages);
                         this.leave_out_discarded(&key, &mut messages);
                         this.add_on_its_way(&account, &id, &mut messages);
+                        // None of it on the server (IMAP says so, rather than an error):
+                        // removed elsewhere since it was listed, not an email without text.
+                        // A draft just saved may not be in its folder yet.
+                        if none && messages.is_empty() && !draft {
+                            this.body_failed.insert(key.clone());
+                            this.body_why.insert(key.clone(), BodyFailure::Gone);
+                            this.answer_waiting(&key, cx);
+                            cx.notify();
+                            return;
+                        }
                         // The inbox may have been reloaded meanwhile, so look the thread up again.
                         if let Some(row) = this.row_of(&id, &account) {
                             let open = this.open_messages(row);
@@ -4430,7 +4469,11 @@ impl HiTechCloudMail {
                             let before = (row == this.selected)
                                 .then(|| this.standing_in_key())
                                 .flatten();
+                            let draft_was = shown_draft(&this.mails[row]);
                             this.mails[row].fill(messages);
+                            if draft_was.is_some() && draft_was != shown_draft(&this.mails[row]) {
+                                this.draft_changed_in(&key, cx);
+                            }
                             this.stood_in_now(before);
                             this.open_found(row);
                             this.keep_loaded(&account, &this.mails[row]);
@@ -4458,7 +4501,23 @@ impl HiTechCloudMail {
                             this.recheck_kept(&account, checker, id.clone(), cx);
                         }
                         this.body_failed.insert(key.clone());
-                        this.fail(error, cx);
+                        // The account's or the connection's is said for the whole mailbox;
+                        // this conversation's own, in the message's place: the mailbox did
+                        // load.
+                        if error.is::<mail::Offline>()
+                            || error.is::<mail::SignedOut>()
+                            || this.limited(&account, &error)
+                        {
+                            this.fail(error, cx);
+                        } else {
+                            if !mail::is_gone(&error) {
+                                eprintln!(
+                                    "hitechcloud-mail: a conversation did not load: {error:#}"
+                                );
+                            }
+                            this.body_why.insert(key.clone(), BodyFailure::of(&error));
+                            cx.notify();
+                        }
                         this.answer_waiting(&key, cx);
                     }
                 }
@@ -4480,6 +4539,11 @@ impl HiTechCloudMail {
         // The server knows nothing of a new draft that is kept on this computer.
         if self.sync_local(index, change, cx) {
             return;
+        }
+        if change == mail::Change::NotSpam
+            && let Some(mail) = self.mails.get(index).cloned()
+        {
+            self.scam_not_spam(&mail, cx);
         }
         // Trashing a row made up for a new draft deletes that draft (`trash_made_up`).
         if change == mail::Change::Trash
@@ -5262,8 +5326,26 @@ impl HiTechCloudMail {
         if cancelled {
             cx.notify();
         } else if say {
+            let error = self.about(&account, &id, removed, error);
             self.fail_change(error, cx);
         }
+    }
+
+    /// `error`, with the conversation whose change the server refused named before its words;
+    /// `removed`: the change had taken it out of the list.
+    fn about(&self, account: &str, id: &str, removed: bool, error: anyhow::Error) -> anyhow::Error {
+        let row = self.row_of(id, account);
+        let subject = row.map_or("", |row| self.mails[row].subject.trim());
+        if subject.is_empty() {
+            return error;
+        }
+        let said = t!(
+            "actions-change-refused",
+            subject = short(subject, 40),
+            back = if removed { "yes" } else { "no" },
+            error = error_text(&error)
+        );
+        error.context(said)
     }
 
     /// "Load more" at the end of the list: the next page of the mailbox.
@@ -5316,7 +5398,7 @@ impl HiTechCloudMail {
             return;
         }
         self.loading_more = true;
-        self.pause_fills();
+        self.pause_fills(asked.iter().map(|(id, ..)| id.clone()).collect());
         cx.notify();
         let generation = self.account_gen;
         let count = if from_top { self.mails.len() + 30 } else { 30 };
@@ -5404,6 +5486,7 @@ impl HiTechCloudMail {
     /// Waits a moment with the next page: changes are still on their way.
     fn ask_again_soon(&mut self, cx: &mut Context<Self>) {
         self.loading_more = true;
+        self.pause_fills(Vec::new());
         let generation = self.account_gen;
         cx.spawn(async move |this, cx| {
             cx.background_executor()
@@ -5476,7 +5559,7 @@ impl HiTechCloudMail {
             return;
         }
         self.loading_more = true;
-        self.pause_fills();
+        self.pause_fills(vec![self.account_id.clone()]);
         cx.notify();
         let view = self.mailbox;
         let label_id = match view {
@@ -5614,9 +5697,18 @@ enum Opened {
     Fetched(Vec<mail::Message>),
 }
 
+/// The draft among `mail`'s messages, once they are read: the provider's id of its message,
+/// which a save changes.
+fn shown_draft(mail: &Mail) -> Option<String> {
+    std::iter::once(&mail.header)
+        .chain(mail.earlier.iter().map(|e| &e.header))
+        .find(|header| header.draft && header.bin.is_none() && !header.key.is_empty())
+        .map(|header| header.key.clone())
+}
+
 /// A listed row with its messages, from the mail kept on this Mac (`db`): only when they are
 /// there and still the ones it lists (`data::merge`). Blocking (disk).
-fn read_kept(
+pub(super) fn read_kept(
     db: Option<&hitechcloud_mail_core::mailstore::MailStore>,
     listed: &Row,
 ) -> Option<Box<Row>> {
@@ -5879,6 +5971,29 @@ fn same_conversation(mail: &Mail, id: &str) -> bool {
         .is_some_and(|own| mail::thread_of_row(own) == mail::thread_of_row(id))
 }
 
+/// Why a conversation's content did not load, where its messages would be.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum BodyFailure {
+    /// The server has it no more: nothing to try again.
+    Gone,
+    /// More than HiTechCloud Mail reads (`mail::TooLarge`): it would be again.
+    TooLarge,
+    /// Anything else, in words.
+    Said(SharedString),
+}
+
+impl BodyFailure {
+    fn of(error: &anyhow::Error) -> Self {
+        if mail::is_gone(error) {
+            BodyFailure::Gone
+        } else if error.is::<mail::TooLarge>() {
+            BodyFailure::TooLarge
+        } else {
+            BodyFailure::Said(crate::app::error_text(error).into())
+        }
+    }
+}
+
 /// What a row opens to: a conversation's messages, or for a message listed on its own
 /// (`mail::message_row_id`) that message alone, with none of its conversation's before it.
 /// Blocking (network).
@@ -6132,6 +6247,36 @@ fn faces_by_thread(
         .collect()
 }
 
+/// What of an account's new mail never notifies (`Settings::muted_labels`).
+#[derive(Clone, Debug, Default)]
+pub(super) struct Muted {
+    /// Labels: a conversation with one is silent, in the inbox too.
+    pub(super) labels: std::collections::BTreeSet<String>,
+    /// Folders: only the mail in one is silent. A conversation has the folders of all its
+    /// messages, so a reply in the inbox to one filed there would be too.
+    pub(super) folders: std::collections::BTreeSet<String>,
+}
+
+impl Muted {
+    fn is_empty(&self) -> bool {
+        self.labels.is_empty() && self.folders.is_empty()
+    }
+
+    /// Whether all that is unread of a conversation is in muted folders.
+    fn holds(&self, row: &mail::Summary) -> bool {
+        let muted = |labels: &[String]| labels.iter().any(|label| self.folders.contains(label));
+        let mut unread = row
+            .message_labels
+            .iter()
+            .filter(|labels| labels.iter().any(|label| label == "UNREAD"))
+            .peekable();
+        if unread.peek().is_none() {
+            return muted(&row.labels);
+        }
+        unread.all(|labels| muted(labels))
+    }
+}
+
 /// `notifying::new_important_mail` with up to `dedup::MAX_INSPECT` threads named, so that
 /// duplicates among them can be told apart before any is shown. Blocking (network).
 fn news_to_combine(
@@ -6139,9 +6284,10 @@ fn news_to_combine(
     store: Option<&hitechcloud_mail_core::store::Store>,
     threads: Vec<String>,
     only: hitechcloud_mail_core::settings::CategoryStyle,
+    muted: &Muted,
 ) -> hitechcloud_mail_core::notifying::NewMail {
-    use hitechcloud_mail_core::notifying::{NewMail, important};
-    if only == hitechcloud_mail_core::settings::CategoryStyle::Off {
+    use hitechcloud_mail_core::notifying::{NewMail, told};
+    if only == hitechcloud_mail_core::settings::CategoryStyle::Off && muted.is_empty() {
         let (fresh, named) =
             crate::dedup::fresh_summaries(client, store, threads, crate::dedup::MAX_INSPECT);
         let more = fresh.len().saturating_sub(named.len());
@@ -6157,7 +6303,7 @@ fn news_to_combine(
     let mut named: Vec<mail::Summary> = rows
         .into_iter()
         .flatten()
-        .filter(|row| important(only, &row.labels))
+        .filter(|row| told(only, &muted.labels, &row.labels) && !muted.holds(row))
         .collect();
     let more = named.len().saturating_sub(crate::dedup::MAX_INSPECT);
     named.truncate(crate::dedup::MAX_INSPECT);
@@ -6168,8 +6314,9 @@ fn news_to_combine(
 /// `notify_filed` the mail filed in the account's own folders (`filed`,
 /// `Changes::new_unread_elsewhere`). Blocked senders' are put away wherever they came, so
 /// filed mail is screened even when it does not notify (the badge may count it). `only`:
-/// the inbox's important mail alone is told (`notifying::new_important_mail`). Blocking
-/// (network).
+/// the inbox's important mail alone is told (`notifying::new_important_mail`); `muted`:
+/// mail with one of these labels is not. Blocking (network).
+#[allow(clippy::too_many_arguments)]
 fn news_of(
     client: &mail::Client,
     store: Option<&hitechcloud_mail_core::store::Store>,
@@ -6177,25 +6324,42 @@ fn news_of(
     filed: Vec<String>,
     notify_filed: bool,
     only: hitechcloud_mail_core::settings::CategoryStyle,
+    muted: &Muted,
     deduplicate: bool,
 ) -> hitechcloud_mail_core::notifying::NewMail {
     let filed: Vec<String> = filed.into_iter().filter(|t| !inbox.contains(t)).collect();
     if notify_filed {
         let all: Vec<String> = inbox.iter().cloned().chain(filed).collect();
-        if deduplicate {
-            return news_to_combine(client, store, all, only);
-        }
-        return hitechcloud_mail_core::notifying::new_important_mail(client, store, all, only);
+        return news_told(client, store, all, only, muted, deduplicate);
     }
     if let Some(store) = store
         && !filed.is_empty()
     {
         crate::blocking::screen(client, store, filed);
     }
-    if deduplicate {
-        return news_to_combine(client, store, inbox.to_vec(), only);
+    news_told(client, store, inbox.to_vec(), only, muted, deduplicate)
+}
+
+/// `threads` as `news_of` tells of them.
+fn news_told(
+    client: &mail::Client,
+    store: Option<&hitechcloud_mail_core::store::Store>,
+    threads: Vec<String>,
+    only: hitechcloud_mail_core::settings::CategoryStyle,
+    muted: &Muted,
+    deduplicate: bool,
+) -> hitechcloud_mail_core::notifying::NewMail {
+    use hitechcloud_mail_core::notifying::{NAMED, new_important_mail};
+    // The engine knows labels, not folders.
+    if !deduplicate && muted.folders.is_empty() {
+        return new_important_mail(client, store, threads, only, &muted.labels);
     }
-    hitechcloud_mail_core::notifying::new_important_mail(client, store, inbox.to_vec(), only)
+    let mut news = news_to_combine(client, store, threads, only, muted);
+    if !deduplicate {
+        news.more += news.named.len().saturating_sub(NAMED);
+        news.named.truncate(NAMED);
+    }
+    news
 }
 
 /// Elapsed wait time using both monotonic and wall-clock time: macOS pauses `Instant`
@@ -6842,6 +7006,74 @@ mod filed_mail_tests {
     }
 
     #[test]
+    fn a_muted_label_silences_its_mail_in_the_inbox_and_filed_but_keeps_its_rows() {
+        let fake = Fake::new("me@example.com");
+        fake.add(Fake::thread("kept", &["INBOX", "Label_news", "UNREAD"], 1));
+        fake.add(Fake::thread("other", &["INBOX", "UNREAD"], 1));
+        fake.add(Fake::thread("filed", &["Label_news", "UNREAD"], 1));
+        let client: Arc<mail::Client> = fake;
+        let inbox = ["kept", "other"].map(String::from);
+        let muted = Muted {
+            labels: ["Label_news".to_string()].into(),
+            ..Muted::default()
+        };
+        for combine in [true, false] {
+            let news = news_of(
+                &*client,
+                None,
+                &inbox,
+                vec!["filed".into()],
+                true,
+                Off,
+                &muted,
+                combine,
+            );
+            let named: Vec<&str> = news.named.iter().map(|row| row.id.as_str()).collect();
+            assert_eq!((named, news.more), (vec!["other"], 0), "{combine}");
+            assert_eq!(
+                arrivals(&*client, &news, &inbox).len(),
+                2,
+                "both still listed"
+            );
+        }
+    }
+
+    #[test]
+    fn a_reply_in_the_inbox_to_mail_in_a_muted_folder_still_notifies() {
+        let row = |id: &str, messages: &[&[&str]]| {
+            let whole: Vec<&str> = messages.iter().copied().flatten().copied().collect();
+            let mut row = Fake::thread(id, &whole, 1);
+            row.message_labels = messages
+                .iter()
+                .map(|labels| labels.iter().map(|l| l.to_string()).collect())
+                .collect();
+            row
+        };
+        let fake = Fake::new("me@example.com");
+        fake.add(row("reply", &[&["Clients"], &["INBOX", "UNREAD"]]));
+        fake.add(row("filed", &[&["INBOX"], &["Clients", "UNREAD"]]));
+        for i in 0..5 {
+            fake.add(row(&format!("more{i}"), &[&["INBOX", "UNREAD"]]));
+        }
+        let client: Arc<mail::Client> = fake;
+        let muted = Muted {
+            folders: ["Clients".to_string()].into(),
+            ..Muted::default()
+        };
+        let mut inbox = vec!["reply".to_string()];
+        inbox.extend((0..5).map(|i| format!("more{i}")));
+        for combine in [true, false] {
+            let filed = vec!["filed".to_string()];
+            let news = news_of(&*client, None, &inbox, filed, true, Off, &muted, combine);
+            let named: Vec<&str> = news.named.iter().map(|row| row.id.as_str()).collect();
+            assert_eq!(named[0], "reply", "{combine}");
+            assert!(!named.contains(&"filed"), "{combine}");
+            assert_eq!(named.len() + news.more, inbox.len(), "{combine}");
+            assert!(combine || named.len() == hitechcloud_mail_core::notifying::NAMED);
+        }
+    }
+
+    #[test]
     fn muting_one_feed_silences_its_threads_and_summary_but_keeps_unread_rows() {
         let fake = Fake::new("me@example.com");
         for id in ["a", "b", "c", "d"] {
@@ -6857,6 +7089,7 @@ mod filed_mail_tests {
             vec!["a".into(), "filed".into()],
             true,
             Off,
+            &Default::default(),
             false,
         );
         let rows = arrivals(&*client, &news, &inbox);
@@ -6949,10 +7182,28 @@ mod filed_mail_tests {
         let filed = || vec!["filed".to_string()];
 
         // Notify about: Inbox. The filed thread is screened but never told about.
-        let news = news_of(&*client, Some(&store), &inbox, filed(), false, Off, false);
+        let news = news_of(
+            &*client,
+            Some(&store),
+            &inbox,
+            filed(),
+            false,
+            Off,
+            &Default::default(),
+            false,
+        );
         assert_eq!(ids(&news.fresh), ["in"]);
         // All folders: both are told about, but only the inbox's goes in the lists.
-        let news = news_of(&*client, Some(&store), &inbox, filed(), true, Off, false);
+        let news = news_of(
+            &*client,
+            Some(&store),
+            &inbox,
+            filed(),
+            true,
+            Off,
+            &Default::default(),
+            false,
+        );
         assert_eq!(ids(&news.fresh), ["in", "filed"]);
         let rows = arrivals(&*client, &news, &inbox);
         let listed: Vec<String> = rows.iter().filter_map(|m| m.id.clone()).collect();
@@ -6976,6 +7227,7 @@ mod filed_mail_tests {
                 vec!["filed".into()],
                 notify_filed,
                 Off,
+                &Default::default(),
                 false,
             );
             assert!(news.fresh.is_empty(), "{notify_filed}");
@@ -7072,6 +7324,7 @@ mod filed_mail_tests {
                 Vec::new(),
                 false,
                 ImportantOther,
+                &Default::default(),
                 combine,
             );
             assert_eq!(ids(&news.fresh), ["in", "ad"]);
@@ -7095,7 +7348,16 @@ mod filed_mail_tests {
             fake.add(s);
         }
         let client: Arc<mail::Client> = fake;
-        let news = news_of(&*client, None, &inbox, Vec::new(), false, Off, true);
+        let news = news_of(
+            &*client,
+            None,
+            &inbox,
+            Vec::new(),
+            false,
+            Off,
+            &Default::default(),
+            true,
+        );
         assert_eq!(news.named.len(), 6);
         assert_eq!(news.more, 0);
     }
@@ -7770,6 +8032,7 @@ pub(super) fn rows_print(record: &str, rows: &[listing::Row]) -> RowsPrint {
             sender_address,
             brand_domain,
             authenticity,
+            proof,
             has_attachments,
             has_invite,
             subject,
@@ -7805,6 +8068,7 @@ pub(super) fn rows_print(record: &str, rows: &[listing::Row]) -> RowsPrint {
         (id, message, latest_message_id, subject).hash(&mut hasher);
         (snippet, sender, sender_address, brand_domain).hash(&mut hasher);
         (authenticity, timestamp_ms, unread, starred).hash(&mut hasher);
+        hash_saved(&mut hasher, proof);
         (newest_ms, received_ms, arrived_ms).hash(&mut hasher);
         (labels, message_labels, thread, message_count).hash(&mut hasher);
         (has_attachments, has_invite, participants).hash(&mut hasher);

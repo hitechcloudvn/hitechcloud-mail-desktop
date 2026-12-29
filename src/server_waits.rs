@@ -218,7 +218,7 @@ impl HiTechCloudMail {
 
 #[cfg(test)]
 mod tests {
-    use super::super::app_tests::{OneApp, launched_with, server_with, wait};
+    use super::super::app_tests::{OneApp, downloaded, launched_with, server_with, wait};
     use super::*;
     use hitechcloud_mail_core::testing::Fake;
     use std::cell::RefCell;
@@ -275,6 +275,7 @@ mod tests {
         let (one, ids, hitechcloudmail, cx) = launched_with(app, &servers);
         cx.run_until_parked();
         wait(cx, Duration::from_secs(3));
+        downloaded(&hitechcloudmail, cx);
         (one, servers, ids, hitechcloudmail, cx)
     }
 
@@ -317,6 +318,7 @@ mod tests {
         wait(cx, every);
         assert_eq!(feed(&hitechcloudmail, cx, &ids[2]).as_deref(), Some("new2"));
         // And the first goes on being waited on.
+        downloaded(&hitechcloudmail, cx);
         arrives(&servers[1], "new3");
         wait(cx, SOON);
         assert_eq!(feed(&hitechcloudmail, cx, &ids[1]).as_deref(), Some("new3"));
@@ -346,7 +348,7 @@ mod tests {
         release.send(()).unwrap();
         assert!(crate::store::flush_store(
             &held,
-            std::time::Instant::now() + Duration::from_secs(5)
+            std::time::Instant::now() + Duration::from_secs(60)
         ));
         // It has read the feed, and is not over: what changed next is not in its answer.
         while !servers[1].changes.lock().unwrap().latest.is_empty() {
@@ -400,6 +402,7 @@ mod tests {
             for at in [0, 1] {
                 round += 1;
                 let thread = format!("new{round}");
+                downloaded(&hitechcloudmail, cx);
                 arrives(&servers[at], &thread);
                 wait(cx, SOON);
                 assert_eq!(

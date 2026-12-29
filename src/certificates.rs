@@ -7,7 +7,8 @@ use gpui::{AnyElement, Context, SharedString, prelude::*};
 use super::HiTechCloudMail;
 use crate::smime::{self, Certificate, Encryption, Protection, Scheme, Security, Verdict};
 use crate::theme::Theme;
-use crate::ui::{Press, icon_button, tip};
+use crate::ui::{Press, dp, icon_button, tip};
+use hitechcloud_mail_core::bimi::VerifiedMark;
 
 impl HiTechCloudMail {
     /// Reads every account's certificate and OpenPGP key in the background (the keychain
@@ -235,36 +236,156 @@ impl HiTechCloudMail {
 /// without either.
 pub(super) fn security_seal(t: &Theme, security: &Security, index: usize) -> Option<AnyElement> {
     let shown = shown(security, t)?;
-    let glyph = if security.signature.is_some() {
-        "badge-check"
-    } else {
-        "lock"
-    };
+    let glyph = seal_glyph(security);
     Some(
         gpui::div()
             .id(("smime", index))
             // What the seal means, and whose certificate, for a screen reader.
             .role(gpui::Role::Image)
             .aria_label(shown.label.clone())
-            .aria_description(crate::a11y::spoken_lines(&shown.detail))
+            .aria_description(crate::a11y::spoken_lines(&shown.spoken()))
             .flex()
             .flex_none()
             .items_center()
-            .child(crate::ui::icon(glyph, 15., shown.tone))
-            .tooltip(tip(
+            .child(crate::ui::icon(glyph, BADGE, shown.tone))
+            .tooltip(crate::tooltip::card(
                 t.dark,
-                format!("{}\n{}", shown.label, shown.detail),
-                "",
+                crate::tooltip::Card {
+                    title: shown.label,
+                    detail: shown.detail,
+                    about: shown.signer,
+                },
             ))
             .into_any_element(),
     )
 }
 
-/// How a message's S/MIME status is shown: a word, its colour, and what it means.
+/// The mark of a sender whose brand logo a certificate proves to be theirs, right after
+/// their name: a filled badge, unlike a signature's outlined one, with whose logo it is and
+/// who checked it in its tooltip.
+pub(super) fn verified_badge(t: &Theme, mark: &VerifiedMark, index: usize) -> AnyElement {
+    let detail = verified_detail(mark);
+    gpui::div()
+        .id(("verified", index))
+        .debug_selector(move || format!("verified-{index}"))
+        .role(gpui::Role::Image)
+        .aria_label(t!("reading-verified"))
+        .aria_description(detail.clone())
+        .flex()
+        .flex_none()
+        .items_center()
+        .child(crate::ui::icon("badge-check-fill", BADGE, t.sky))
+        .tooltip(crate::tooltip::card(
+            t.dark,
+            crate::tooltip::Card {
+                title: t!("reading-verified"),
+                detail,
+                about: vec![
+                    mark.organisation.clone().into(),
+                    mark.domain.clone().into(),
+                    issued_by(&mark.issuer, mark.expires_ms),
+                ],
+            },
+        ))
+        .into_any_element()
+}
+
+/// How wide a badge or seal beside a name is.
+pub(super) const BADGE: f32 = 15.;
+
+fn verified_detail(mark: &VerifiedMark) -> SharedString {
+    t!(
+        "reading-verified-detail",
+        issuer = mark.issuer.as_str(),
+        domain = mark.domain.as_str(),
+        organisation = mark.organisation.as_str()
+    )
+}
+
+/// What a message's details say of its security, spelled out: its signature and encryption,
+/// and its sender's verified brand. `None` when it has neither.
+pub(super) fn security_details(
+    t: &Theme,
+    security: &Security,
+    mark: Option<&VerifiedMark>,
+) -> Option<AnyElement> {
+    let line = |glyph: &str, tone: gpui::Hsla, title: SharedString, rest: SharedString| {
+        gpui::div()
+            .flex()
+            .items_start()
+            .gap(dp(6.))
+            .py(dp(3.))
+            .child(
+                gpui::div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .h(dp(18.))
+                    .child(crate::ui::icon(glyph, 14., tone)),
+            )
+            .child(
+                gpui::div()
+                    .flex_1()
+                    .min_w(dp(0.))
+                    .child(
+                        gpui::div()
+                            .font_weight(gpui::FontWeight::MEDIUM)
+                            .text_color(t.text)
+                            .child(title),
+                    )
+                    .child(gpui::div().text_color(t.text3).child(rest)),
+            )
+    };
+    let signed = shown(security, t).map(|shown| {
+        let glyph = seal_glyph(security);
+        let rest = match shown.signer.is_empty() {
+            true => shown.detail,
+            false => shown.signer.join("\n").into(),
+        };
+        line(glyph, shown.tone, shown.label, rest)
+    });
+    let verified = mark.map(|mark| {
+        line(
+            "badge-check-fill",
+            t.sky,
+            t!("reading-verified"),
+            verified_detail(mark),
+        )
+    });
+    (signed.is_some() || verified.is_some()).then(|| {
+        gpui::div()
+            .debug_selector(|| "detail-security".into())
+            .children(signed)
+            .children(verified)
+            .into_any_element()
+    })
+}
+
+/// A badge for a signature, a lock for encryption alone.
+fn seal_glyph(security: &Security) -> &'static str {
+    if security.signature.is_some() {
+        "badge-check"
+    } else {
+        "lock"
+    }
+}
+
+/// How a message's S/MIME status is shown: a word, its colour, what it means, and who
+/// signed it (`signer_lines`).
 struct Shown {
     label: SharedString,
     tone: gpui::Hsla,
     detail: SharedString,
+    signer: Vec<SharedString>,
+}
+
+impl Shown {
+    /// What it means and who signed it, for a screen reader.
+    fn spoken(&self) -> String {
+        let mut lines = vec![self.detail.as_ref()];
+        lines.extend(self.signer.iter().map(|line| line.as_ref()));
+        lines.join("\n")
+    }
 }
 
 /// What a message's header shows of its signature and encryption, if it had any: the
@@ -293,15 +414,11 @@ fn shown(security: &Security, t: &Theme) -> Option<Shown> {
             (Verdict::Mismatch, true) => t!("reading-openpgp-mismatch-detail"),
             (Verdict::Invalid, _) => t!("reading-smime-invalid-detail"),
         };
-        let detail = match signer {
-            Some(signer) if openpgp => format!("{why}\n{}", openpgp_signer(signer)),
-            Some(signer) => format!("{why}\n{}", described(signer)),
-            None => why.to_string(),
-        };
         return Some(Shown {
             label,
             tone,
-            detail: detail.into(),
+            detail: why,
+            signer: signer.map_or_else(Vec::new, |signer| signer_lines(signer, openpgp)),
         });
     }
     match security.encryption {
@@ -309,6 +426,7 @@ fn shown(security: &Security, t: &Theme) -> Option<Shown> {
             label: t!("reading-smime-encrypted"),
             tone: t.violet,
             detail: t!("reading-smime-encrypted-detail"),
+            signer: Vec::new(),
         }),
         Encryption::Locked => Some(Shown {
             label: t!("reading-smime-locked"),
@@ -318,6 +436,7 @@ fn shown(security: &Security, t: &Theme) -> Option<Shown> {
             } else {
                 t!("reading-smime-locked-detail")
             },
+            signer: Vec::new(),
         }),
         Encryption::None => None,
     }
@@ -325,39 +444,54 @@ fn shown(security: &Security, t: &Theme) -> Option<Shown> {
 
 /// A certificate in a few lines: whose, for which address, from whom, until when.
 pub(super) fn described(certificate: &Certificate) -> String {
+    format!("{}\n{}", whose(certificate), issued(certificate))
+}
+
+/// Whose a certificate or an OpenPGP key is, on one line.
+fn whose(certificate: &Certificate) -> String {
     let addresses = certificate.addresses.join(", ");
-    let who = match (certificate.name.is_empty(), addresses.is_empty()) {
+    match (certificate.name.is_empty(), addresses.is_empty()) {
         (false, false) => format!("{} <{addresses}>", certificate.name),
         (false, true) => certificate.name.clone(),
         (true, _) => addresses,
-    };
-    let expires = crate::when::millis(certificate.expires_ms, crate::when::DAY_MONTH_YEAR);
-    format!(
-        "{who}\n{}",
-        t!(
-            "settings-smime-issued",
-            issuer = certificate.issuer.as_str(),
-            date = expires.as_str()
-        )
+    }
+}
+
+/// Who gave a certificate, and until when it is good.
+fn issued(certificate: &Certificate) -> SharedString {
+    issued_by(&certificate.issuer, certificate.expires_ms)
+}
+
+fn issued_by(issuer: &str, expires_ms: i64) -> SharedString {
+    let expires = crate::when::millis(expires_ms, crate::when::DAY_MONTH_YEAR);
+    // The date stays on one line where the rest wraps.
+    let expires = expires.replace(' ', "\u{a0}");
+    t!(
+        "settings-smime-issued",
+        issuer = issuer,
+        date = expires.as_str()
     )
 }
 
-/// An OpenPGP signer in a few lines: whose key (its User ID) and its fingerprint, to
-/// compare with theirs.
-pub(super) fn openpgp_signer(signer: &Certificate) -> String {
-    let addresses = signer.addresses.join(", ");
-    let who = match (signer.name.is_empty(), addresses.is_empty()) {
-        (false, false) => format!("{} <{addresses}>", signer.name),
-        (false, true) => signer.name.clone(),
-        (true, _) => addresses,
-    };
-    format!(
-        "{who}\n{}",
+/// A signer, line by line: their name, their address, and who gave their certificate, or
+/// their OpenPGP key's fingerprint to compare with theirs.
+fn signer_lines(signer: &Certificate, openpgp: bool) -> Vec<SharedString> {
+    let proof = if openpgp {
         t!(
             "settings-openpgp-fingerprint",
             fingerprint = signer.fingerprint.as_str()
         )
-    )
+    } else {
+        issued(signer)
+    };
+    [
+        signer.name.clone().into(),
+        signer.addresses.join(", ").into(),
+        proof,
+    ]
+    .into_iter()
+    .filter(|line: &SharedString| !line.is_empty())
+    .collect()
 }
 
 /// A locked message's body: it is encrypted, and why it does not open here (in its

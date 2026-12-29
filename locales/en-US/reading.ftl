@@ -49,6 +49,7 @@ reading-field-to = To
 reading-field-cc = Cc
 reading-field-reply-to = Reply-To
 reading-field-date = Date
+reading-field-security = Security
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = From: { $value }
 reading-copied-to = To: { $value }
@@ -76,7 +77,7 @@ reading-add-to-calendar = Add to Calendar
 # call), and the phone number's tooltip (a click copies it).
 reading-event-all-day = All day
 reading-event-range = { $start } – { $end }
-reading-event-cancelled = Cancelled
+reading-event-cancelled = Canceled
 reading-event-join = Join
 reading-event-copy-phone = Copy number
 reading-saved = Saved
@@ -84,6 +85,9 @@ reading-save-ask = Save…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Saved to { $folder }
 reading-save-to = Save to { $folder }
+reading-save-all = Save all
+reading-save-all-to = Save all to { $folder }
+reading-drag-not-ready = { $name } is still downloading. Drag it out again in a moment.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = FILE
 reading-attachments-need-account = Attachments need a connected account.
@@ -91,6 +95,7 @@ reading-preview-failed = Could not preview the file: { $error }
 reading-save-failed = Could not save the attachment: { $error }
 reading-ask-save-failed = Could not ask where to save: { $error }
 reading-download-failed = Could not get the attachment: { $error }
+reading-image-failed = Could not get the image: { $error }
 reading-open-not-what-it-says = This attachment isn't what its name says it is, so it wasn't opened.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } isn't there, so it was saved to Downloads.
@@ -195,6 +200,7 @@ reading-images-failed = This email didn't pass its sender's check, so its images
 reading-image-alt = Image: { $alt }
 reading-no-content = No content
 reading-load-failed = This message could not be loaded.
+reading-message-gone = This message is no longer on the server.
 reading-show-failed = This message could not be shown.
 reading-try-again = Try again
 # The AI summary over a conversation, and how many messages it sums up.
@@ -259,6 +265,10 @@ reading-smime-mismatch-detail = The signature is valid, but its certificate is f
 reading-smime-invalid-detail = The message changed after it was signed, or the signature is damaged.
 reading-smime-encrypted-detail = This message was encrypted for you, and decrypted on this { -device }.
 reading-smime-locked-detail = This message is encrypted for a certificate that isn’t on this { -device }. Import it in Settings to read it.
+# A sender whose brand logo a certificate proves to be theirs. $issuer is the authority that
+# checked it (DigiCert, Inc.), $organisation whose logo it is (PayPal, Inc.).
+reading-verified = Verified sender
+reading-verified-detail = { $issuer } checked that { $domain } and this logo belong to { $organisation }.
 reading-openpgp-unverified = Signed, key not verified
 reading-openpgp-trusted-detail = The signature is valid and you verified this OpenPGP key. The message hasn’t changed since it was signed.
 reading-openpgp-unverified-detail = The signature is valid. To be sure the key is the sender’s, compare its fingerprint with them, then mark it verified in Settings.
@@ -328,3 +338,61 @@ screener-no-tip = Block: their mail goes to Blocked from now on
 screener-let-in = { $name } can reach your inbox
 screener-offline = You're offline. Blocking a sender needs a connection.
 screener-not-saved = This setting could not be changed.
+
+## Scam and look-alike warnings, over a message (`scam_card`). Each reason is a sentence of its
+## own: a bullet under a red warning's title, or after `scam-careful` in the quiet line.
+scam-careful = Be careful with this email.
+scam-title = This message may be a scam
+scam-title-company = This might not be from { $company }
+scam-look-alike = The message came from { $domain }, which looks like { $like } but is a different site.
+scam-name-in-domain = The message came from { $domain }, which uses the name of { $like } but is a different site.
+scam-other-ending = The message came from { $domain }, not { $like }.
+scam-claims-company = The sender's name says “{ $name }”, but the message came from { $domain }.
+scam-personal-mailbox = The sender's name says “{ $name }”, but the message came from a personal mailbox, { $address }.
+scam-unreadable-sender = The sender's name says “{ $name }”, but their address can't be read.
+scam-hosted-page = A link goes to { $opens }, a service where anyone can make a page.
+scam-link-mismatch = A link shows { $shown } but opens { $opens }.
+scam-link-look-alike = A link shows { $shown } but opens { $opens }, which only looks like the same site.
+scam-opens-look-alike = A link opens { $opens }, made to look like { $like }.
+scam-number-link = A link opens a bare number address, { $opens }.
+scam-known-name = { $name } usually writes from { $usual }, not { $address }.
+scam-failed-checks = The message claims to be from { $domain }, but failed the checks that would prove that.
+scam-address-in-name = The sender's name shows an email address that isn't theirs: { $name }.
+scam-risky-file = The file { $name } could harm your computer.
+scam-replies-elsewhere = Replies go to a different address, { $address }.
+scam-first-from-domain = You don't usually get email from { $domain }.
+scam-nameless = The message came from { $domain }, but its links go to { $opens }, and the text mentions neither.
+scam-hidden-text = The message hides a lot of text, a trick to get past spam filters.
+scam-impossible-address = The sender's address, { $address }, can't be a real one.
+scam-odd-letters = Invisible or look-alike letters are hidden in “{ $text }”.
+scam-your-name = The sender's name shows { $name }, which is yours, but the message came from somewhere else.
+scam-mailbox-notice = The message is about your mailbox, but nothing shows that your email provider sent it.
+scam-greets-by-address = You're greeted by your email address, not your name.
+scam-only-picture = The message is only a picture, and nothing proves who sent it.
+scam-to-spam = Move to spam
+scam-trust = Trust this sender
+scam-link-title = This link goes somewhere else
+scam-link-detail = The text says { $shown }, but the link opens { $opens }.
+scam-link-stay = Don't open
+scam-link-open = Open anyway
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = History with { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Show all
+reading-person-none = No other conversations
+# In the place of that count when there is none: opens the sender's card.
+reading-person-about = About the sender
+# Under a sender's name: how many conversations there are with them besides the open one.
+reading-person-count =
+    { $n ->
+        [one] { $n } other conversation
+       *[other] { $n } other conversations
+    }
+# As above, when there are more than were counted.
+reading-person-count-over = More than { $n } other conversations
+# Over Automatic and the inbox categories: where their mail goes, picked on the card.
+reading-person-show-in = Always show in
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

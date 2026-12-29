@@ -49,6 +49,7 @@ reading-field-to = Para
 reading-field-cc = Cc
 reading-field-reply-to = Responder a
 reading-field-date = Data
+reading-field-security = Segurança
 # The header as text, copied by "Copy all": one line each.
 reading-copied-from = De: { $value }
 reading-copied-to = Para: { $value }
@@ -79,6 +80,9 @@ reading-save-ask = Salvar…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Salvo em { $folder }
 reading-save-to = Salvar em { $folder }
+reading-save-all = Salvar todos
+reading-save-all-to = Salvar todos em { $folder }
+reading-drag-not-ready = { $name } ainda está sendo baixado. Arraste-o de novo daqui a pouco.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = ARQUIVO
 reading-attachments-need-account = Os anexos precisam de uma conta conectada.
@@ -86,6 +90,7 @@ reading-preview-failed = Não foi possível pré-visualizar o arquivo: { $error 
 reading-save-failed = Não foi possível salvar o anexo: { $error }
 reading-ask-save-failed = Não foi possível perguntar onde salvar: { $error }
 reading-download-failed = Não foi possível obter o anexo: { $error }
+reading-image-failed = Não foi possível obter a imagem: { $error }
 reading-open-not-what-it-says = Este anexo não é o que o nome diz, por isso não foi aberto.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } não existe, então foi salvo em Downloads.
@@ -179,6 +184,7 @@ reading-images-failed = Este e-mail não passou na verificação do remetente, e
 reading-image-alt = Imagem: { $alt }
 reading-no-content = Sem conteúdo
 reading-load-failed = Não foi possível carregar esta mensagem.
+reading-message-gone = Esta mensagem não está mais no servidor.
 reading-show-failed = Não foi possível mostrar esta mensagem.
 reading-try-again = Tentar de novo
 # The AI summary over a thread, and how many messages it sums up.
@@ -240,6 +246,8 @@ reading-smime-mismatch-detail = A assinatura é válida, mas o certificado dela 
 reading-smime-invalid-detail = A mensagem mudou depois de ser assinada, ou a assinatura está danificada.
 reading-smime-encrypted-detail = Esta mensagem foi criptografada para você e descriptografada neste { -device }.
 reading-smime-locked-detail = Esta mensagem está criptografada para um certificado que não está neste { -device }. Importe-o em Ajustes para lê-la.
+reading-verified = Remetente verificado
+reading-verified-detail = { $issuer } verificou que { $domain } e este logotipo pertencem a { $organisation }.
 reading-openpgp-unverified = Assinado, chave não verificada
 reading-openpgp-trusted-detail = A assinatura é válida e você verificou esta chave OpenPGP. A mensagem não mudou desde que foi assinada.
 reading-openpgp-unverified-detail = A assinatura é válida. Para ter certeza de que a chave é do remetente, compare a impressão digital dela com ele e depois marque-a como verificada em Ajustes.
@@ -298,3 +306,54 @@ screener-no-tip = Bloquear: os e-mails vão para Bloqueados a partir de agora
 screener-let-in = { $name } já pode escrever para você
 screener-offline = Você está offline. Bloquear um remetente exige conexão.
 screener-not-saved = Não foi possível alterar este ajuste.
+scam-careful = Cuidado com este e-mail.
+scam-title = Esta mensagem pode ser um golpe
+scam-title-company = Isto pode não ser de { $company }
+scam-look-alike = A mensagem veio de { $domain }, que se parece com { $like }, mas é outro site.
+scam-name-in-domain = A mensagem veio de { $domain }, que usa o nome de { $like }, mas é outro site.
+scam-other-ending = A mensagem veio de { $domain }, não de { $like }.
+scam-claims-company = O nome do remetente é “{ $name }”, mas a mensagem veio de { $domain }.
+scam-personal-mailbox = O nome do remetente é “{ $name }”, mas a mensagem veio de uma caixa de correio pessoal, { $address }.
+scam-unreadable-sender = O nome do remetente é “{ $name }”, mas o endereço não pode ser lido.
+scam-hosted-page = Um link leva a { $opens }, um serviço em que qualquer pessoa pode criar uma página.
+scam-link-mismatch = Um link mostra { $shown }, mas abre { $opens }.
+scam-link-look-alike = Um link mostra { $shown }, mas abre { $opens }, que só parece ser o mesmo site.
+scam-opens-look-alike = Um link abre { $opens }, feito para se parecer com { $like }.
+scam-number-link = Um link abre um endereço só de números, { $opens }.
+scam-known-name = { $name } costuma escrever de { $usual }, não de { $address }.
+scam-failed-checks = A mensagem diz ser de { $domain }, mas não passou nas verificações que provariam isso.
+scam-address-in-name = O nome do remetente mostra um endereço de e-mail que não é dele: { $name }.
+scam-risky-file = O arquivo { $name } pode danificar seu computador.
+scam-replies-elsewhere = As respostas vão para outro endereço, { $address }.
+scam-first-from-domain = Você não costuma receber e-mails de { $domain }.
+scam-nameless = A mensagem veio de { $domain }, mas os links levam a { $opens }, e o texto não menciona nenhum dos dois.
+scam-hidden-text = A mensagem esconde muito texto, um truque para passar pelos filtros de spam.
+scam-impossible-address = O endereço do remetente, { $address }, não pode ser real.
+scam-odd-letters = Há letras invisíveis ou parecidas com outras escondidas em “{ $text }”.
+scam-your-name = O nome do remetente mostra { $name }, que é o seu, mas a mensagem veio de outro lugar.
+scam-mailbox-notice = A mensagem é sobre sua caixa de correio, mas nada mostra que seu provedor de e-mail a enviou.
+scam-greets-by-address = A mensagem chama você pelo endereço de e-mail, não pelo nome.
+scam-only-picture = A mensagem é só uma imagem, e nada prova quem a enviou.
+scam-to-spam = Mover para o Spam
+scam-trust = Confiar neste remetente
+scam-link-title = Este link leva a outro lugar
+scam-link-detail = O texto diz { $shown }, mas o link abre { $opens }.
+scam-link-stay = Não abrir
+scam-link-open = Abrir mesmo assim
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Histórico com { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Mostrar tudo
+reading-person-none = Nenhuma outra conversa
+reading-person-about = Sobre o remetente
+reading-person-count =
+    { $n ->
+        [one] { $n } outra conversa
+       *[other] { $n } outras conversas
+    }
+reading-person-count-over = Mais de { $n } outras conversas
+reading-person-show-in = Sempre mostrar em
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

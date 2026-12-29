@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use futures::channel::mpsc::UnboundedSender;
 use hitechcloud_mail_core::accounts::Held;
 use hitechcloud_mail_core::avatars::{self, AvatarRequest, Picture, Source};
+use hitechcloud_mail_core::bimi::VerifiedMark;
 use hitechcloud_mail_core::mail::Authenticity;
 use hitechcloud_mail_core::rich::ImageKind;
 use hitechcloud_mail_core::settings::AvatarSourceSetting;
@@ -110,6 +111,8 @@ impl AvatarImage {
 pub(super) struct Found {
     image: AvatarImage,
     source: Source,
+    /// Whose the brand logo was verified to be, if it was.
+    mark: Option<Arc<VerifiedMark>>,
 }
 
 impl Found {
@@ -121,6 +124,7 @@ impl Found {
         Some(Found {
             image: AvatarImage::Render(decode_avatar(&picture.bytes)?),
             source: picture.source,
+            mark: picture.mark.map(Arc::new),
         })
     }
 }
@@ -500,6 +504,7 @@ impl Lookup for Sample {
                     bytes,
                     kind: ImageKind::Png,
                     source,
+                    mark: None,
                 })
             })
     }
@@ -610,6 +615,31 @@ impl Pictures {
         self.stale
             .get(face)
             .map(|found| (found.image.clone(), None))
+    }
+
+    /// `address`'s logo as a source found it, verified to be `mark`'s.
+    #[cfg(test)]
+    pub(super) fn found_verified(&mut self, address: &str, mark: VerifiedMark) {
+        let face = Face::new(address, Authenticity::Pass).expect("an address");
+        let logo = Found {
+            image: AvatarImage::Encoded(Arc::new(gpui::Image::from_bytes(
+                gpui::ImageFormat::Png,
+                include_bytes!("../assets/app-icon-96.png").to_vec(),
+            ))),
+            source: Source::Business,
+            mark: Some(Arc::new(mark)),
+        };
+        self.known.insert(face, Known::Found(logo, None));
+    }
+
+    /// Whose the brand logo drawn for `face` was verified to be. Only what is known: its
+    /// picture, drawn beside it, is what asks.
+    fn mark(&self, face: &Face) -> Option<Arc<VerifiedMark>> {
+        match self.known.get(face) {
+            Some(Known::Found(found, _)) => found.mark.clone(),
+            Some(Known::Nothing(_)) => None,
+            None => self.stale.get(face)?.mark.clone(),
+        }
     }
 
     fn underway(&self, face: &Face) -> bool {
@@ -932,6 +962,15 @@ impl HiTechCloudMail {
         Face::new(address, authenticity).and_then(|face| self.pictures.image(&face))
     }
 
+    /// Whose brand mail from `address` held as `held` was verified to be, when it wears that
+    /// brand's logo: received mail that passed DMARC, and never the user's own.
+    pub(super) fn verified_mark(&self, address: &str, held: Held) -> Option<Arc<VerifiedMark>> {
+        if held != Held::Received(Authenticity::Pass) || self.own_picture(address, held).is_some() {
+            return None;
+        }
+        self.pictures.mark(&Face::new(address, Authenticity::Pass)?)
+    }
+
     /// The picture of the user's own account for mail from `address` held as `held`
     /// (`accounts::own_account`): only on their own copies, or on received mail that passed
     /// DMARC, so a forged "From: me" never wears it. From what is in memory alone: no network.
@@ -980,12 +1019,15 @@ impl HiTechCloudMail {
     /// looks the same everywhere. None while a picture shows for them instead.
     pub(super) fn avatar_address_at(&self, at: usize) -> Option<String> {
         let header = self.message_header_at(at)?;
-        let address = header.from.address.trim();
-        if !mail::is_address(address) {
-            return None;
-        }
         let held = held(header.own_copy || self.in_drafts(), header.authenticity);
-        if self.picture_held(address, held).is_some() {
+        self.avatar_key(&header.from.address, held)
+    }
+
+    /// Whose initials a colour picked for `address`'s avatar colours: theirs, or the
+    /// account's own for one of the user's addresses. None while a picture shows instead.
+    pub(super) fn avatar_key(&self, address: &str, held: Held) -> Option<String> {
+        let address = address.trim();
+        if !mail::is_address(address) || self.picture_held(address, held).is_some() {
             return None;
         }
         Some(
@@ -993,6 +1035,20 @@ impl HiTechCloudMail {
                 .map_or(address, |account| account.email.as_str())
                 .to_lowercase(),
         )
+    }
+
+    /// Colours the initials of `key` (`avatar_key`) `color` wherever they show; None gives
+    /// back the automatic colour.
+    pub(super) fn set_avatar_color_of(
+        &mut self,
+        key: &str,
+        color: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.settings.set_avatar_color(key, color) {
+            self.save_settings(cx);
+            cx.notify();
+        }
     }
 
     /// The colour picked for the initials of message `at`'s sender, if any.
@@ -1009,12 +1065,8 @@ impl HiTechCloudMail {
         color: Option<&str>,
         cx: &mut Context<Self>,
     ) {
-        let Some(address) = self.avatar_address_at(at) else {
-            return;
-        };
-        if self.settings.set_avatar_color(&address, color) {
-            self.save_settings(cx);
-            cx.notify();
+        if let Some(key) = self.avatar_address_at(at) {
+            self.set_avatar_color_of(&key, color, cx)
         }
     }
 
@@ -1050,20 +1102,6 @@ impl HiTechCloudMail {
                 initials,
                 size,
             ),
-        }
-    }
-
-    /// An account's avatar, as its row in the sidebar draws it: its photo, else its
-    /// initials on its tone (`menus::account_face`).
-    pub(super) fn account_avatar(&self, account: &str, size: f32) -> AnyElement {
-        match self.settings.accounts.iter().find(|a| a.id == account) {
-            Some(account) => super::menus::account_face(
-                &crate::data::account_initials(account),
-                &account.email,
-                self.photos.get(&account.id),
-                size,
-            ),
-            None => avatar(Tone::Graphite, &self.me_initials, size).into_any_element(),
         }
     }
 
@@ -1255,6 +1293,7 @@ mod tests {
                 vec![1],
             ))),
             source,
+            mark: None,
         }
     }
 
@@ -1282,6 +1321,34 @@ mod tests {
             Face::new("ana@example.com", Authenticity::Pass),
             Some(face("ana@example.com"))
         );
+    }
+
+    #[test]
+    fn a_verified_logo_says_whose_it_is_while_it_is_the_one_drawn() {
+        let mut p = pictures();
+        let brand = Face::new("news@brand.com", Authenticity::Pass).unwrap();
+        let mark = VerifiedMark {
+            organisation: "Brand Inc.".into(),
+            domain: "brand.com".into(),
+            issuer: "Authority".into(),
+            expires_ms: 0,
+        };
+        assert_eq!(p.mark(&brand), None, "nothing is known yet");
+        let checked = draw(&mut p, &[&brand]);
+        let logo = Found {
+            mark: Some(Arc::new(mark.clone())),
+            ..found(Source::Business)
+        };
+        p.stored(p.generation, vec![(checked[0].clone(), Some(Some(logo)))]);
+        assert_eq!(p.mark(&brand).as_deref(), Some(&mark));
+        // Mail that nothing vouches for is another face: it has no mark.
+        let unknown = Face::new("news@brand.com", Authenticity::Unknown).unwrap();
+        assert_eq!(p.mark(&unknown), None);
+        // Asked again, it stays beside the logo it came with, and goes with its source.
+        p.reset(&[Source::Business]);
+        assert_eq!(p.mark(&brand).as_deref(), Some(&mark));
+        p.reset(&[Source::Gravatar]);
+        assert_eq!(p.mark(&brand), None);
     }
 
     #[test]
@@ -1576,6 +1643,7 @@ mod tests {
             bytes: huge,
             kind: ImageKind::Png,
             source: Source::Gravatar,
+            mark: None,
         };
         assert!(Found::of(refused).is_none());
     }
