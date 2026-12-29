@@ -189,6 +189,40 @@ fn back_to_an_account_its_view_and_counts_are_as_they_were_left() {
 }
 
 #[test]
+fn an_account_left_under_all_inboxes_opens_on_its_inbox_from_its_row() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, hitechcloudmail, cx) = two_connected(&mut app);
+    let row =
+        |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext, id: &str| {
+            let row = SidebarRow::Account(id.to_string());
+            hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.go_to_row(row, cx));
+        };
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::ALL_INBOXES, cx)
+    });
+    cx.run_until_parked();
+    row(&hitechcloudmail, cx, &ids[1]);
+    cx.run_until_parked();
+    // One click, and its own Inbox is there: not every account's.
+    row(&hitechcloudmail, cx, &ids[0]);
+    assert_eq!(shown(&hitechcloudmail, cx), ids[0]);
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.mailbox), View::Inbox);
+    cx.run_until_parked();
+    let listed = rows(&hitechcloudmail, cx);
+    assert!(!listed.is_empty());
+    assert!(listed.iter().all(|id| id.starts_with('w')), "{listed:?}");
+    // Left on a mailbox of its own, it still comes back there.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::Sent, cx)
+    });
+    cx.run_until_parked();
+    row(&hitechcloudmail, cx, &ids[1]);
+    cx.run_until_parked();
+    row(&hitechcloudmail, cx, &ids[0]);
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.mailbox), View::Sent);
+}
+
+#[test]
 fn a_conversation_done_before_a_switch_never_comes_back_in_the_other_accounts_inbox() {
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, hitechcloudmail, cx) = two_connected(&mut app);

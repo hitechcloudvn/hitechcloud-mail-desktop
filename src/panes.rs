@@ -136,6 +136,7 @@ fn sidebar(
     cx: &mut Context<HiTechCloudMail>,
 ) -> AnyElement {
     hitechcloudmail.scroll_sidebar_at_edge(window, cx);
+    hitechcloudmail.glide_sidebar(window);
     let began = std::time::Instant::now();
     // Tinted with the colour of the Space shown (blended while Spaces are switched).
     let t = hitechcloudmail.space_theme(hitechcloudmail.theme());
@@ -185,6 +186,7 @@ impl HiTechCloudMail {
     /// Before the first frame there are no panes, and the window is.
     pub(super) fn notify_reader(&self, cx: &mut Context<Self>) {
         match &self.panes {
+            _ if self.subscriptions_open() => cx.notify(),
             Some(panes) => panes.reader.update(cx, |_, cx| cx.notify()),
             None => cx.notify(),
         }

@@ -3128,6 +3128,7 @@ dependencies = [
  "gpui_platform_macos",
  "gpui_platform_web",
  "gpui_platform_windows",
+ "gpui_renderer_wgpu",
 ]
 
 [[package]]
@@ -3345,6 +3346,7 @@ dependencies = [
  "find-msvc-tools",
  "gpui",
  "gpui_util",
+ "image",
  "itertools 0.14.0",
  "log",
  "parking_lot",
@@ -3361,6 +3363,7 @@ dependencies = [
  "etagere",
  "gpui",
  "gpui_util",
+ "image",
  "itertools 0.14.0",
  "js-sys",
  "log",
@@ -3625,7 +3628,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hitechcloud-mail"
-version = "0.1.88"
+version = "0.1.90"
 dependencies = [
  "accesskit_unix",
  "anyhow",
@@ -3645,6 +3648,7 @@ dependencies = [
  "glib",
  "gpui",
  "gpui_platform",
+ "gpui_platform_apple",
  "gpui_platform_linux",
  "gpui_platform_windows",
  "hitechcloud-mail-core",
@@ -3684,13 +3688,14 @@ dependencies = [
  "winresource",
  "wry",
  "x11rb",
+ "xxhash-rust",
  "zbus 6.8.0",
 ]
 
 [[package]]
 name = "hitechcloud-mail-core"
-version = "0.1.132-hitechcloud.2"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?tag=v0.1.132-hitechcloud.2#339db8a5aea7d13c699e1b418cb9c9341c8e8219"
+version = "0.1.140-hitechcloud.1"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=1a8bb8c986d923ee80bf56f6aabfa15d29410f82#1a8bb8c986d923ee80bf56f6aabfa15d29410f82"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",
@@ -3827,7 +3832,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.61.2",
+ "windows-core 0.57.0",
 ]
 
 [[package]]
@@ -4072,7 +4077,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=339db8a5aea7d13c699e1b418cb9c9341c8e8219#339db8a5aea7d13c699e1b418cb9c9341c8e8219"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=1a8bb8c986d923ee80bf56f6aabfa15d29410f82#1a8bb8c986d923ee80bf56f6aabfa15d29410f82"
 dependencies = [
  "nom 7.1.3",
 ]
@@ -9771,6 +9776,12 @@ name = "xmlwriter"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "y4m"

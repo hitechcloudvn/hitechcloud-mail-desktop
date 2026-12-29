@@ -1,7 +1,7 @@
 //! Files over a real kept store (`MailStore::files`), in GPUI's test app with a server in
 //! memory, as `app_tests`.
 
-use super::app_tests::{launched_after, wait};
+use super::app_tests::{downloaded, launched_after, wait};
 use super::*;
 use hitechcloud_mail_core::mail::FileKind;
 use hitechcloud_mail_core::testing::Fake;
@@ -512,6 +512,7 @@ fn new_mail_brings_its_files_while_files_is_open() {
         };
         hitechcloudmail.update(cx, |n, cx| n.select_mailbox(view, cx));
         listed(&hitechcloudmail, cx, had);
+        downloaded(&hitechcloudmail, cx);
         with_file(&fake, id, &["INBOX"], 0, file(name, "", &format!("{id}-1")));
         *fake.changes.lock().unwrap() = mail::Changes {
             latest: id.into(),

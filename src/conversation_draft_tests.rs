@@ -2,7 +2,7 @@
 //! draft is saved until it is discarded or sent. In GPUI's test app with a server in memory,
 //! as `app_tests`.
 
-use super::app_tests::{launched_with, sent, signed_in, undo_time, wait};
+use super::app_tests::{downloaded, launched_with, sent, signed_in, undo_time, wait};
 use super::*;
 use hitechcloud_mail_core::testing::Fake;
 
@@ -61,6 +61,7 @@ fn reply_saved(
         let composer = n.compose.as_ref().expect("the reply");
         composer.saved_messages.last().cloned().expect("saved")
     });
+    downloaded(hitechcloudmail, cx);
     fake.add_message("t1", &draft, &["DRAFT"], ago(1));
     t1_changed(fake, "2");
 }

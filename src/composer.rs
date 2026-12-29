@@ -124,6 +124,13 @@ pub(super) struct Composer {
     pub(super) forgot: Option<(String, Option<i64>)>,
     /// Send anyway was chosen in that reminder: the next send doesn't ask again.
     pub(super) attach_checked: bool,
+    /// A reply whose message asks for replies somewhere new (`scam::replies_elsewhere`):
+    /// its sender, and where it asks replies to go. Said above the buttons while that
+    /// address is in To, with a button to reply to the sender instead.
+    pub(super) reply_note: Option<(mail::Person, String)>,
+    /// That message is warned about in red (`scam`): its sender is no better to reply to,
+    /// so there is no such button, and the note is red too and says so.
+    pub(super) reply_warned: bool,
     /// Put the keyboard in the message body once the editor shows it.
     pub(super) focus_body: bool,
     pub(super) subject: Entity<TextInput>,
@@ -147,6 +154,9 @@ pub(super) struct Composer {
     /// another account has no thread in it (only its reply headers), and has it again when
     /// From changes back.
     pub(super) reply_home: Option<(String, String)>,
+    /// The rows in Drafts it left as its From changed, by thread and account: one is its own
+    /// again when From changes back.
+    pub(super) left_rows: Vec<ThreadKey>,
     /// The Gmail draft being edited, if this message was saved or opened from Drafts.
     pub(super) draft_id: Option<String>,
     /// The user decided to keep this as a draft: opened from Drafts, or saved with Save
@@ -154,6 +164,9 @@ pub(super) struct Composer {
     /// a draft is deleted with its Delete or Discard buttons. A new message that was only
     /// saved in the background (typing paused) has not been decided on, and still asks.
     pub(super) keep_draft: bool,
+    /// Opened from an assistant's conversation: the user may be typing there still, so it
+    /// takes no key before they click or Tab into it.
+    pub(super) for_assistant: bool,
     /// The thread its row has in Drafts, to show its edits there at once when it is saved;
     /// `listed_new`: a row made up for it until Drafts is listed again (a new draft).
     pub(super) listed_as: Option<String>,
@@ -181,6 +194,8 @@ pub(super) struct Composer {
     pub(super) save_failed: bool,
     /// Sent, with its time to undo over: it goes once the save that is running ends.
     pub(super) going: bool,
+    /// How many times sending it was put off for the save of its draft (`finish_parked`).
+    pub(super) put_off: u32,
     /// That it waits for the network was said.
     pub(super) said_waiting: bool,
     /// The account it is written from, when not the one shown (a reply in All inboxes).
@@ -215,6 +230,9 @@ pub(super) struct Composer {
     pub(super) docked: bool,
     /// The message it answers: docked, it is written under it (`HiTechCloud Mail::reply_place`).
     pub(super) answers_at: Option<reading::Answered>,
+    /// The draft it opened from a conversation, as the message shown there: written in its
+    /// place (`HiTechCloud Mail::draft_written`).
+    pub(super) writes: Option<reading::Answered>,
     /// Written there, it is to be scrolled into view once drawn (`reveal_in`).
     pub(super) reveal: std::rc::Rc<std::cell::Cell<bool>>,
     /// Where the docked composer was last drawn, for the Send later menu to open by its
@@ -297,16 +315,38 @@ pub(super) enum Grab {
 
 pub(super) const COMPOSER_MIN: (f32, f32) = (460., 320.);
 
-/// How wide the row of buttons under the message must be to show Send later's and Send's
-/// shortcuts: its padding, the paperclip, `switches` and the bin, the two buttons with their
-/// keys, a little of what it says, and the 8pt gaps between them.
-fn foot_needs(switches: usize, later_key: Option<&str>, icons: f32, side: f32, cx: &App) -> f32 {
+/// How wide the row of buttons under the message must be to show Send later and Send, with
+/// their shortcuts (`keys`: Send later's, if it has one) or without: its padding, the
+/// paperclip, `switches` and the bin, the two buttons, and the 8pt gaps between them and
+/// what it says.
+fn foot_needs(switches: usize, keys: Option<Option<&str>>, icons: f32, side: f32, cx: &App) -> f32 {
     use super::reading::{button_width, key_width};
-    let later =
-        button_width(&t!("compose-send-later"), cx) + later_key.map_or(0., |k| key_width(k, cx));
-    let send = button_width(&t!("compose-send"), cx) + key_width("⌘↵", cx);
+    let key = |key: Option<&str>| key.map_or(0., |key| key_width(key, cx));
+    let later = button_width(&t!("compose-send-later"), cx) + key(keys.flatten());
+    let send = button_width(&t!("compose-send"), cx) + key(keys.map(|_| "⌘↵"));
     let items = 6 + switches;
-    icons + side + 30. * (3 + switches) as f32 + later + send + 40. + 8. * (items - 1) as f32
+    icons + side + 30. * (3 + switches) as f32 + later + send + 8. * (items - 1) as f32
+}
+
+/// A docked composer narrower than this has Reply and Cc Bcc under the recipients.
+const NARROW_DOCK: f32 = 420.;
+
+/// The least the row of buttons leaves for what it says, to show its shortcuts too.
+const FOOT_STATUS: f32 = 40.;
+
+/// The room a field's label has, in design points: as wide as the widest of them, in a longer
+/// language, so no word is broken and the fields still line up.
+fn label_column(cx: &App) -> f32 {
+    [
+        t!("compose-from"),
+        t!("compose-to"),
+        t!("compose-cc"),
+        t!("compose-bcc"),
+        t!("compose-subject"),
+    ]
+    .iter()
+    .map(|label| (text_width(label, 13., crate::theme::SANS, cx) + 1.).ceil())
+    .fold(56., f32::max)
 }
 
 /// Scrolls `scroll` as little as brings `bounds`, something in it, into view: all of it
@@ -545,11 +585,21 @@ pub(super) fn once_more<T>(
     }
 }
 
+/// How long a draft fetched ahead is opened as it is.
+const READY_FOR_MS: i64 = 60_000;
+
+/// Whether a draft fetched ahead at `at` is still opened as it is. The clock on the wall: a
+/// computer that slept did not hear of a change.
+fn ready_still(at: i64) -> bool {
+    (0..READY_FOR_MS).contains(&(now_ms() - at))
+}
+
 /// How many drafts saved this session are opened by their id (`saved_drafts`).
 const SAVED_DRAFTS_KEPT: usize = 256;
 
 /// How long a draft asked for just after a save waits before it is asked for again.
-const ONCE_MORE_AFTER: Duration = Duration::from_millis(1500);
+/// The tests' servers are in memory: what they have not now, they will not have later.
+const ONCE_MORE_AFTER: Duration = Duration::from_millis(if cfg!(test) { 0 } else { 1500 });
 
 /// Reply or Reply all, for a reply being written (`Composer::answer`).
 pub(super) struct ReplyChoice {
@@ -939,6 +989,11 @@ impl Composer {
             && self.local_job.as_ref().is_some_and(|job| job.kept())
     }
 
+    /// The conversation it was opened in, a draft written in its place there.
+    fn written_in(&self) -> Option<ThreadKey> {
+        self.dock_on.clone().filter(|_| self.writes.is_some())
+    }
+
     /// What Close does with it: the one rule for whether closing keeps it in Drafts.
     pub(super) fn on_close(&self, cx: &App) -> OnClose {
         let erased = self.dirty() && !self.sending && !self.has_content(cx);
@@ -1251,6 +1306,9 @@ impl HiTechCloudMail {
             let mut input = TextInput::new(cx, &placeholder, t.faint, t.violet);
             // Named for a screen reader by its field (its placeholder is an example address,
             // or nothing): each plain line is the message's.
+            if field == Field::Subject {
+                input.set_hint(|| t!("compose-subject"));
+            }
             input.set_label(match field {
                 Field::To => t!("compose-to"),
                 Field::Cc => t!("compose-cc"),
@@ -1273,6 +1331,7 @@ impl HiTechCloudMail {
             if let Some(field) = field {
                 match event {
                     InputEvent::Changed => this.field_changed(field, cx),
+                    InputEvent::Blur => this.field_left(field, &input, cx),
                     event => this.field_event(field, event, cx),
                 }
             }
@@ -1416,6 +1475,9 @@ impl HiTechCloudMail {
         let (to, s1) = self.new_field(Field::To, "name@example.com", cx);
         let (subject, s2) = self.new_field(Field::Subject, &t!("compose-subject"), cx);
         let (line, s3) = self.new_field(Field::Line(0), &t!("compose-body-placeholder"), cx);
+        line.update(cx, |line, _| {
+            line.set_hint(|| t!("compose-body-placeholder"))
+        });
         let (cc, s4) = self.new_field(Field::Cc, "", cx);
         let (bcc, s5) = self.new_field(Field::Bcc, "", cx);
         self.composer_serial += 1;
@@ -1459,6 +1521,8 @@ impl HiTechCloudMail {
             format: [false; 8],
             forgot: None,
             attach_checked: false,
+            reply_note: None,
+            reply_warned: false,
             focus_body: false,
             subject,
             lines: vec![line],
@@ -1477,6 +1541,7 @@ impl HiTechCloudMail {
             // Under it, or floating, as the last reply was left (the pop-out button).
             docked: !self.composer_place.reply_floats,
             answers_at: None,
+            writes: None,
             reveal: Default::default(),
             dock_rect: Default::default(),
             foot_width: Default::default(),
@@ -1486,16 +1551,19 @@ impl HiTechCloudMail {
             grab: None,
             draft_id: None,
             keep_draft: false,
+            for_assistant: false,
             listed_as: None,
             listed_new: false,
             saved_thread: None,
             saved_messages: Vec::new(),
             past_drafts: Vec::new(),
             past_threads: Vec::new(),
+            left_rows: Vec::new(),
             in_drafts_at: now_ms(),
             checked_at: 0,
             save_failed: false,
             going: false,
+            put_off: 0,
             said_waiting: false,
             // A new message is from the account shown; an answer from its message's
             // (preferring the copy's account directly addressed in To / delivered_to).
@@ -1609,22 +1677,56 @@ impl HiTechCloudMail {
         // Shown in the window it is written in (`desk.rs`), floating there.
         self.compose_host = self.desk_at;
         self.compose_detached = false;
-        // Docked: half the window at most, with the message it answers in view just above
-        // it (a message window brings its own, `MessageWindow::render`).
-        if self.compose_docked() {
-            let window = self.compose_window_height();
-            if let Some(composer) = &mut self.compose {
-                composer.size.1 = composer.size.1.min(window / 2.);
-            }
-            if self.compose_host.is_none() {
-                self.show_docked();
-            }
-        }
+        self.dock_opened();
         // Settings › Composing: in a window of its own from the start.
         if self.settings.compose_in_window {
             self.detach_compose(cx);
         }
         cx.notify();
+    }
+
+    /// Docked: half the window at most, with the message it answers in view just above it
+    /// (a message window brings its own, `MessageWindow::render`).
+    fn dock_opened(&mut self) {
+        if !self.compose_docked() {
+            return;
+        }
+        let window = self.compose_window_height();
+        if let Some(composer) = &mut self.compose {
+            composer.size.1 = composer.size.1.min(window / 2.);
+        }
+        if self.compose_host.is_none() {
+            self.show_docked();
+        }
+    }
+
+    /// The draft just opened from thread `thread` of `account` is written in its
+    /// conversation, in its own place, as a reply is, when that is the one open with other
+    /// messages in it. A draft on its own floats, as a new message does.
+    pub(super) fn dock_draft(&mut self, thread: &str, account: &str) {
+        // A reply kept on this computer may be listed under a row of its own.
+        let answers = self.compose.as_ref().and_then(|c| c.answers.as_ref());
+        let Some(mail) = self.mails.get(self.selected).filter(|m| {
+            let its = |id: &str| {
+                id == thread || answers.is_some_and(|(whose, on)| whose == account && on == id)
+            };
+            m.id.as_deref().is_some_and(its)
+                && self.account_of(m) == account
+                && !m.earlier.is_empty()
+        }) else {
+            return;
+        };
+        let Some(place) = self.draft_message(mail) else {
+            return;
+        };
+        let writes = reading::Answered::at(mail, place);
+        let on = self.thread_key(mail);
+        let Some(composer) = &mut self.compose else {
+            return;
+        };
+        composer.writes = Some(writes);
+        composer.dock_on = Some(on);
+        self.dock_opened();
     }
 
     /// The docked reply in the reading pane in view: the end of the conversation just above
@@ -1674,7 +1776,7 @@ impl HiTechCloudMail {
         // The editor is a native view, drawn over everything GPUI draws and taking the
         // keyboard from it: under a question, a sheet or a dialog it steps aside, so that
         // shows whole and nothing typed there reaches the message.
-        if self.editor_covered() {
+        if self.editor_covered() || window.has_active_prompt() {
             if let Some(editor) = &self.editor {
                 editor.set_visible(false);
                 editor.blur();
@@ -1892,7 +1994,11 @@ impl HiTechCloudMail {
         editor.set_visible(true);
     }
 
-    fn editor_event(&mut self, event: crate::editor::EditorEvent, cx: &mut Context<Self>) {
+    pub(super) fn editor_event(
+        &mut self,
+        event: crate::editor::EditorEvent,
+        cx: &mut Context<Self>,
+    ) {
         use crate::editor::EditorEvent;
         match event {
             EditorEvent::Ready => {
@@ -2044,8 +2150,13 @@ impl HiTechCloudMail {
             }
             EditorEvent::Paste { session } => self.paste_into_composer(session, cx),
             EditorEvent::SignatureMenu { session, at } => {
-                if self.compose.as_ref().is_some_and(|c| c.serial == session) {
-                    self.open_signature_menu(at, cx);
+                let composer = self.compose.as_ref().filter(|c| c.serial == session);
+                let without = composer.map(|c| c.signature.is_none());
+                match (without, self.signature_to_add()) {
+                    // Add a signature: it is there at once, and its own menu has the others.
+                    (Some(true), Some(id)) => self.set_compose_signature(Some(id), cx),
+                    (Some(_), _) => self.open_signature_menu(at, cx),
+                    (None, _) => {}
                 }
             }
             // Only the signature editor in Settings edits source.
@@ -2066,6 +2177,19 @@ impl HiTechCloudMail {
             .default_signature_from(account, from.map(|p| p.address.as_str()))
             .map(|s| (s.id.clone(), s.full_html()))
             .filter(|(_, html)| !html.trim().is_empty())
+    }
+
+    /// The signature Add a signature puts in the message: the default of the address it is
+    /// from, or the only one its account has. `None`: there is a choice to make, or none yet.
+    fn signature_to_add(&self) -> Option<String> {
+        let account = self.compose_from()?;
+        let from = self.compose.as_ref()?.from.as_ref();
+        if let Some((id, _)) = self.default_signature_for(&account, from) {
+            return Some(id);
+        }
+        let mut own = self.settings.signatures_of(&account);
+        let only = own.next().filter(|_| own.next().is_none())?;
+        (!only.full_html().trim().is_empty()).then(|| only.id.clone())
     }
 
     /// Who a new message from `account` is from: the address chosen in Settings, else the
@@ -2769,7 +2893,11 @@ impl HiTechCloudMail {
         self.notice = None;
         // Fetched ahead as its row was opened (`prefetch_draft`): the composer opens now.
         let key = (message_window::key_of(mail), account.clone());
-        if let Some(draft) = self.drafts_ready.remove(&key) {
+        // Left ready long ago, it may have changed elsewhere since, and be saved over there:
+        // asked for again.
+        if let Some((draft, at)) = self.drafts_ready.remove(&key)
+            && (ready_still(at) || (self.in_drafts() && self.no_network))
+        {
             self.draft_wanted = None;
             self.open_fetched_draft(draft, account, thread_id, in_window, cx);
             return;
@@ -2976,6 +3104,9 @@ impl HiTechCloudMail {
         if !self.edit_draft(draft, Some(account.clone()), cx) {
             return;
         }
+        if !in_window {
+            self.dock_draft(&thread, &account);
+        }
         if let Some(composer) = &mut self.compose {
             composer.listed_as = Some(thread);
         }
@@ -2983,6 +3114,102 @@ impl HiTechCloudMail {
         self.opening_scheduled_draft(&account, &draft_id);
         if in_window {
             self.detach_compose(cx);
+        }
+    }
+
+    /// Opens an assistant's draft from its conversation, in the main window: where it is
+    /// listed as its row there opens it, else as a new message. The keyboard stays out of it
+    /// (`Composer::for_assistant`). Whether it opened; never in place of a message being
+    /// written (`draft_room`).
+    pub(super) fn open_assistants_draft(
+        &mut self,
+        draft: mail::Draft,
+        account: String,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let id = draft.id.clone();
+        let thread = draft.thread_id.clone();
+        let listed = !thread.is_empty() && self.row_of(&thread, &account).is_some();
+        self.on_desk(None, cx, |this, cx| {
+            if listed {
+                this.open_fetched_draft(draft, account, thread, false, cx);
+            } else {
+                this.edit_draft(draft, Some(account), cx);
+            }
+        });
+        let opened = |c: &Composer| c.draft_id.as_deref() == Some(id.as_str());
+        let Some(serial) = self.composers().find(|c| opened(c)).map(|c| c.serial) else {
+            return false;
+        };
+        self.on_serial(serial, cx, |this, _| {
+            if let Some(composer) = &mut this.compose {
+                composer.for_assistant = true;
+                composer.focus_body = false;
+            }
+            this.pending_focus = Some(this.focus.clone());
+        });
+        true
+    }
+
+    /// Whether the main window has room to open a draft: nothing being written there, and no
+    /// question or sheet over it.
+    pub(super) fn draft_room(&self) -> bool {
+        !self.desk_busy(None) && !self.palette && !self.modal_open() && !self.compose_ask
+    }
+
+    /// A draft was saved: those fetched ahead may be older, the ones on their way too.
+    pub(super) fn drafts_saved_over(&mut self) {
+        self.drafts_ready.clear();
+        self.drafts_outdated.clone_from(&self.drafts_fetching);
+    }
+
+    /// Reads the conversation `on` again, open still, once the draft written in it is closed
+    /// and saved: what it shows of that draft is from before.
+    fn read_written(&mut self, on: ThreadKey, cx: &mut Context<Self>) {
+        let open = self.mails.get(self.selected);
+        if open.is_some_and(|m| self.thread_key(m) == on && !self.draft_saving(m)) {
+            self.load_body(on.0, on.1, cx);
+        }
+    }
+
+    /// Fetches ahead the draft in the open conversation, if it has one, in whichever mailbox
+    /// (`prefetch_draft`).
+    pub(super) fn prefetch_shown_draft(&mut self, cx: &mut Context<Self>) {
+        let has = self.mails.get(self.selected).is_some_and(|m| {
+            // One deleted to Trash leaves its label on the conversation.
+            let its = || !m.loaded || self.draft_message(m).is_some();
+            (self.in_drafts() || (crate::data::has_draft(m) && its()))
+                && !crate::eml_files::is_file_mail(m)
+                && !self.draft_saving(m)
+        });
+        if !has || self.is_demo() || self.in_scheduled() {
+            return;
+        }
+        // Each click in the conversation comes here: not asked for while it is ready, nor
+        // while it is being written.
+        let ready = self.mails.get(self.selected).is_some_and(|m| {
+            let key = (message_window::key_of(m), self.account_of(m).to_string());
+            let fresh = |(_, at): &(mail::Draft, i64)| ready_still(*at);
+            let written = self.composers().any(|c| {
+                c.listed_as == m.id && c.account.as_ref().unwrap_or(&self.account_id) == &key.1
+            });
+            self.drafts_ready.get(&key).is_some_and(fresh) || written
+        });
+        if self.in_drafts() || !ready {
+            self.prefetch_draft(self.selected, cx);
+        }
+    }
+
+    /// The draft in the conversation `key` is not the one fetched ahead any more (changed
+    /// elsewhere): that one is let go of, and the open conversation's fetched again.
+    pub(super) fn draft_changed_in(&mut self, key: &ThreadKey, cx: &mut Context<Self>) {
+        self.drafts_ready.remove(key);
+        if self
+            .mails
+            .get(self.selected)
+            .is_some_and(|m| self.thread_key(m) == *key)
+        {
+            self.prefetch_shown_draft(cx);
         }
     }
 
@@ -3029,6 +3256,17 @@ impl HiTechCloudMail {
                 .await;
             this.update(cx, |this, cx| {
                 this.drafts_fetching.remove(&key);
+                if this.drafts_outdated.remove(&key) && this.account_gen == generation {
+                    // Still wanted, or on screen: asked for again.
+                    let wanted = this.draft_wanted.as_ref().is_some_and(|(k, _)| *k == key);
+                    match this.row_of(&thread, &key.1) {
+                        Some(row) if wanted || row == this.selected => this.prefetch_draft(row, cx),
+                        _ if wanted => this.draft_wanted = None,
+                        _ => {}
+                    }
+                    cx.notify();
+                    return;
+                }
                 let wanted = this
                     .draft_wanted
                     .as_ref()
@@ -3050,7 +3288,7 @@ impl HiTechCloudMail {
                         });
                     }
                     (Ok(draft), _) => {
-                        this.drafts_ready.insert(key, draft);
+                        this.drafts_ready.insert(key, (draft, now_ms()));
                     }
                     (Err(error), wanted) => {
                         // Sent, discarded or trashed where the change feed did not say:
@@ -3275,6 +3513,13 @@ impl HiTechCloudMail {
             kept,
         } = draft;
         let shown = self.account_id.clone();
+        // Written in the conversation on screen, which stays around it.
+        let in_place = self
+            .composer_mut(serial)
+            .is_some_and(|c| c.writes.is_some())
+            && self.mails.get(self.selected).is_some_and(|m| {
+                m.id.as_deref() == Some(id.as_str()) && self.account_of(m) == account
+            });
         let first = out.to.split(',').next().unwrap_or_default().trim();
         let (name, address) = match first.split_once('<') {
             Some((name, rest)) => (
@@ -3297,9 +3542,10 @@ impl HiTechCloudMail {
             sender_address: address.to_string(),
             brand_domain: None,
             authenticity: mail::Authenticity::Unknown,
+            proof: mail::Proof::Unread,
             subject: out.subject.trim().to_string(),
             snippet: snippet.chars().take(200).collect(),
-            timestamp_ms: chrono::Utc::now().timestamp_millis(),
+            timestamp_ms: now_ms(),
             received_ms: None,
             arrived_ms: None,
             message_count: 1,
@@ -3355,7 +3601,12 @@ impl HiTechCloudMail {
             .filter(|p| !p.is_empty())
             .collect();
         row.body = hitechcloud_mail_core::rich::from_text(paragraphs).into();
-        row.html = out.html.as_deref().map(Into::into);
+        // The signature's own pictures as they are sent, not by the address they are kept under.
+        row.html = out.html.as_deref().map(|html| {
+            hitechcloud_mail_core::signature_pictures::embed(html)
+                .as_ref()
+                .into()
+        });
         row.loaded = new;
         // Its row where it is listed now (on screen, or kept for a return): brought up to
         // date in place.
@@ -3408,8 +3659,10 @@ impl HiTechCloudMail {
                 mail.body = row.body.clone();
                 mail.html = row.html.clone();
                 mail.loaded = true;
-            } else {
-                // Gmail's row: its content is fetched again when it is opened.
+            } else if view != here || view.base() == View::Drafts || !in_place {
+                // Gmail's row: its content is fetched again when it is opened. But written in
+                // its conversation, which stays on screen around it, that is read again once
+                // the composer closes (`read_written`).
                 mail.loaded = false;
             }
             found = true;
@@ -3457,10 +3710,10 @@ impl HiTechCloudMail {
             |a| spaces::in_shown_space(&self.settings, a),
         );
         let pending = std::mem::take(&mut self.pending);
-        let notice = self.notice.clone();
+        let said = self.said_now();
         self.install(fresh, cx);
         self.pending = pending;
-        self.notice = notice;
+        self.say_again(said);
         if refresh_after {
             self.pending.forget(View::Drafts, &account, &id);
             self.refresh(cx);
@@ -3769,14 +4022,13 @@ impl HiTechCloudMail {
         composer.signature = signature.map(|html| {
             // Its picture is a `data:` image again: the kept one it was.
             let html = crate::signature::from_message(&html);
-            let id = self
-                .settings
-                .signatures_of(&from)
-                .find(|s| s.full_html() == html)
-                .map(|s| s.id.clone())
-                .or(fallback)
-                .unwrap_or_default();
-            (id, html)
+            // As a saved one is written in Settings, which cleaning may write otherwise. One
+            // of another account's is that one still: From changed under it.
+            let own = self.settings.signatures_of(&from);
+            own.chain(&self.settings.signatures)
+                .map(|s| (s.id.clone(), s.full_html()))
+                .find(|(_, saved)| *saved == html || crate::signature::clean(saved) == html)
+                .unwrap_or_else(|| (fallback.unwrap_or_default(), html))
         });
         composer.show_signature = true;
         composer.load = Some(html);
@@ -3825,6 +4077,15 @@ impl HiTechCloudMail {
             .iter_mut()
             .find(|(_, c)| c.serial == serial)
             .map(|(_, c)| c)
+    }
+
+    /// The composer holds words its draft doesn't have yet: they are saved with the user's
+    /// next change, or when it closes.
+    pub(super) fn composer_unsaved(&mut self) {
+        if let Some(composer) = &mut self.compose {
+            composer.edits += 1;
+            composer.saved = false;
+        }
     }
 
     /// Something in the composer changed: save the draft once typing pauses.
@@ -3877,8 +4138,13 @@ impl HiTechCloudMail {
         let from = self.composer_mut(serial).and_then(|c| c.account.clone());
         let client = self.client_for(from.as_deref());
         let Some(client) = client else {
+            let why = if self.is_demo() {
+                t!("compose-sample-mode-drafts")
+            } else {
+                self.not_connected(from.as_deref().unwrap_or(&self.account_id))
+            };
             if explicit && let Some(composer) = self.composer_mut(serial) {
-                composer.error = Some(t!("compose-sample-mode-drafts"));
+                composer.error = Some(why);
                 cx.notify();
             }
             return;
@@ -3928,6 +4194,7 @@ impl HiTechCloudMail {
                 .background_executor()
                 .spawn(async move {
                     let _working = working;
+                    let began = std::time::Instant::now();
                     let saved = save_or_redraft(
                         &*client,
                         draft_id.as_deref(),
@@ -3935,6 +4202,7 @@ impl HiTechCloudMail {
                         in_drafts_at,
                         &outgoing,
                     );
+                    super::outgoing::note_slow("saving a draft", began);
                     if let Ok(saved) = &saved {
                         *saved_as
                             .lock()
@@ -3968,6 +4236,7 @@ impl HiTechCloudMail {
         (saved_in, saved_with): (String, Arc<mail::Client>),
         cx: &mut Context<Self>,
     ) {
+        self.late_save_ended(serial, &result, &saved_in, &saved_with, cx);
         let result = match result {
             // The message being written goes with the account signed out, as its closed ones
             // do, and is kept for its Drafts (`fail`).
@@ -4007,21 +4276,14 @@ impl HiTechCloudMail {
         let mut resaved: Option<String> = None;
         let mut moved: Option<(String, String)> = None;
         let mut elsewhere = false;
+        let mut left = None;
         let mut dropped = false;
         let mut waits = None;
         let ok = match result {
             // Its From changed while this was saving: that draft is in the wrong account's
             // Drafts. Delete it there and save again from the account chosen.
             Ok(saved) if now_from != saved_in => {
-                std::thread::spawn(move || {
-                    if let Err(error) = saved_with.delete_draft(&saved.id)
-                        && !mail::is_gone(&error)
-                    {
-                        eprintln!(
-                            "hitechcloud-mail: a draft left in the account it was moved from"
-                        );
-                    }
-                });
+                left = Some(saved.id);
                 elsewhere = true;
                 true
             }
@@ -4111,6 +4373,25 @@ impl HiTechCloudMail {
             .clone()
             .zip(composer.draft_id.clone())
             .filter(|_| ok);
+        if let Some(id) = left {
+            self.delete_moved_draft(id, None, saved_in.clone(), saved_with, cx);
+        }
+        // Back in the account it was moved out of, in the same conversation: its row there,
+        // hidden as it left, is this draft's again.
+        if let Some((thread, _)) = &known
+            && matches!(kind, None | Some(Parked::Closing))
+            && let Some(composer) = self.composer_mut(serial)
+        {
+            let key = (thread.clone(), now_from.clone());
+            let before = composer.left_rows.len();
+            composer.left_rows.retain(|left| *left != key);
+            if composer.left_rows.len() < before {
+                self.show_draft_row(Some(key.1), &key.0, true, cx);
+            }
+        }
+        let Some(composer) = self.composer_mut(serial) else {
+            return;
+        };
         // A new draft in a conversation whose last one went: its rows say Draft again.
         if ok && let Some(thread) = composer.draft_thread() {
             let thread = mail::thread_of_row(&thread).to_string();
@@ -4141,6 +4422,7 @@ impl HiTechCloudMail {
         };
         // Its row in Drafts opens again: on screen, it is read again as it is now.
         let row = composer.listed_as.clone();
+        let written = composer.written_in();
         // Saved: its made-up row in Drafts goes with the next listing, which has the real
         // one (it shows until then).
         let made_up = if ok && composer.listed_new {
@@ -4220,10 +4502,11 @@ impl HiTechCloudMail {
         }
         // Drafts fetched ahead may be older than what was just saved.
         if ok {
-            self.drafts_ready.clear();
+            self.drafts_saved_over();
         }
         if refresh {
             self.drafts_changed(&now_from, cx);
+            self.recount_drafts_soon(&now_from, cx);
         }
         // The row was open while it saved, so its content was not asked for: now it is.
         if let Some(id) = row
@@ -4234,6 +4517,12 @@ impl HiTechCloudMail {
                 .is_some_and(|m| m.id.as_deref() == Some(id.as_str()) && !self.draft_saving(m))
         {
             self.load_selected(cx);
+        } else if ok && self.compose.is_none() {
+            if let Some(on) = written {
+                self.read_written(on, cx);
+            }
+            // In its conversation, it opens again as fast.
+            self.prefetch_shown_draft(cx);
         }
         cx.notify();
     }
@@ -4332,7 +4621,7 @@ impl HiTechCloudMail {
         if self.compose.is_some() {
             let (_, composer) = self.parked.remove(pos);
             let subject = composer.subject.read(cx).text();
-            self.notice = Some(t!(
+            self.say_failure(t!(
                 "compose-needs-attention",
                 subject = short(&subject, 40),
                 error = composer.error.clone().unwrap_or_default()
@@ -4344,6 +4633,7 @@ impl HiTechCloudMail {
         let local = composer.local && !composer.saving;
         composer.sending = false;
         (composer.going, composer.said_waiting) = (false, false);
+        composer.put_off = 0;
         if composer.rich {
             composer.focus_body = true;
             self.pending_focus = Some(self.editor_focus.clone());
@@ -4518,15 +4808,17 @@ impl HiTechCloudMail {
                         self.closed_drafts.drain(..excess);
                     }
                 }
+                let account = account.unwrap_or_else(|| self.account_id.clone());
                 if !self.in_drafts() {
-                    let account = account.unwrap_or_else(|| self.account_id.clone());
                     self.drafts_changed(&account, cx);
                 }
+                self.recount_drafts_soon(&account, cx);
             }
             // A draft from Drafts, its edits saved as typing paused: its row there still
             // has what it had when it was opened. Brought up to date, and read again.
             OnClose::Update => {
                 let account = composer.account.clone();
+                let written = composer.written_in();
                 self.parked.push((Parked::Closing, composer));
                 self.show_in_drafts(serial, cx);
                 if let Some(pos) = self.parked.iter().position(|(_, c)| c.serial == serial) {
@@ -4535,6 +4827,8 @@ impl HiTechCloudMail {
                 }
                 if self.in_drafts() {
                     self.load_selected(cx);
+                } else if let Some(on) = written {
+                    self.read_written(on, cx);
                 }
                 let account = account.unwrap_or_else(|| self.account_id.clone());
                 self.drafts_changed(&account, cx);
@@ -4557,6 +4851,7 @@ impl HiTechCloudMail {
         use hitechcloud_mail_core::composing;
         let reply = matches!(kind, ComposeKind::Reply | ComposeKind::ReplyAll);
         composer.answering = reply.then(|| source.key());
+        composer.reply_note = None;
         // Who "me" is: every address of the account the message is in (in All inboxes,
         // not necessarily the one shown), its own and its aliases.
         let account = source
@@ -4635,6 +4930,67 @@ impl HiTechCloudMail {
             composer.chipify(field, true, cx);
         }
         composer.reply = answered.reply;
+        let senders = self.scam_senders(&account);
+        let input = hitechcloud_mail_core::scam::Input::of_header(&source.header, &[]);
+        composer.reply_note = hitechcloud_mail_core::scam::replies_elsewhere(&input, &senders)
+            .filter(|_| !self.in_drafts())
+            .map(|address| (source.header.from.clone(), address));
+        composer.reply_warned = composer.reply_note.is_some() && {
+            // As the reader checks it: one the user answered before is less of a stranger.
+            let id = &source.header.message_id;
+            let headers = |m: &Mail| {
+                let earlier = m.earlier.iter().map(|e| e.header.clone());
+                std::iter::once(m.header.clone())
+                    .chain(earlier)
+                    .collect::<Vec<_>>()
+            };
+            let thread = self
+                .mails
+                .iter()
+                .find(|m| {
+                    let mut ids =
+                        std::iter::once(&m.header).chain(m.earlier.iter().map(|e| &e.header));
+                    !id.is_empty() && ids.any(|h| h.message_id == *id)
+                })
+                .map(headers)
+                .unwrap_or_default();
+            let mine = thread.iter().filter(|h| self.scam_own(&account, h));
+            let input = hitechcloud_mail_core::scam::Input {
+                answered: hitechcloud_mail_core::scam::answered(&source.header.from.address, mine),
+                subject: &source.subject,
+                html: source.html.as_deref(),
+                ..hitechcloud_mail_core::scam::Input::of_header(&source.header, &source.body)
+            };
+            hitechcloud_mail_core::scam::check(&input, &senders)
+                .is_some_and(|v| v.level == hitechcloud_mail_core::scam::Level::Strong)
+        };
+    }
+
+    /// The reply goes to its message's sender (`to`) in place of where the message asked
+    /// replies to go (`Composer::reply_note`).
+    pub(super) fn reply_to_sender_instead(&mut self, to: &str, cx: &mut Context<Self>) {
+        let Some(composer) = &mut self.compose else {
+            return;
+        };
+        let Some((_, elsewhere)) = composer.reply_note.take() else {
+            return;
+        };
+        let kept: Vec<String> = composer
+            .recipients(Field::To, cx)
+            .split(',')
+            .map(str::trim)
+            .filter(|a| !a.is_empty() && !a.to_lowercase().contains(&elsewhere))
+            .map(str::to_string)
+            .chain(std::iter::once(to.to_string()))
+            .collect();
+        if let Some(slot) = Composer::slot(Field::To) {
+            composer.chips[slot].clear();
+        }
+        if let Some(input) = composer.input(Field::To) {
+            input.update(cx, |input, cx| input.set(kept.join(", "), usize::MAX, cx));
+        }
+        composer.chipify(Field::To, true, cx);
+        cx.notify();
     }
 
     /// Makes the reply or forward being written the `kind` of answer its switch picked, or
@@ -4881,6 +5237,16 @@ impl HiTechCloudMail {
         }
     }
 
+    /// Whether row `mail` of Drafts is the draft open in the composer here.
+    pub(super) fn composes_row(&self, mail: &Mail) -> bool {
+        let row = mail.id.as_deref();
+        row.is_some()
+            && self.compose.as_ref().is_some_and(|c| {
+                c.account.as_deref().unwrap_or(&self.account_id) == self.account_of(mail)
+                    && (c.listed_as.as_deref() == row || c.saved_thread.as_deref() == row)
+            })
+    }
+
     /// The Discard button: closes the composer and deletes its draft, unless undone.
     pub(super) fn discard_compose(&mut self, cx: &mut Context<Self>) {
         self.compose_ask = false;
@@ -4934,6 +5300,7 @@ impl HiTechCloudMail {
         cx.notify();
     }
 
+    /// Finishes a parked composer after `delay` (`finish_parked`).
     pub(super) fn finish_parked_later(
         &mut self,
         serial: u64,
@@ -4958,18 +5325,53 @@ impl HiTechCloudMail {
         .detach();
     }
 
+    /// Whether a message can go while its draft is still being saved. Over a draft it has,
+    /// only where it is sent as it was written (IMAP, Microsoft) and needs no file of that
+    /// draft: elsewhere a late save could put older text in what is sent (Gmail sends the
+    /// draft as it is then), or take away the draft being sent. A scheduled one moved to
+    /// another account would be put on the schedule again; one called back is to be saved
+    /// over its draft; and one kept on this computer is taken out from there.
+    fn can_go_unsaved(&self, composer: &Composer) -> bool {
+        let account = composer.account.as_deref().unwrap_or(&self.account_id);
+        let sent_as_written = || {
+            use hitechcloud_mail_core::accounts::Kind;
+            let mut accounts = self.settings.accounts.iter();
+            accounts
+                .find(|a| a.id == account)
+                .is_some_and(|a| matches!(a.kind(), Kind::Imap | Kind::Microsoft))
+        };
+        (composer.draft_id.is_none() || composer.kept.is_empty() && sent_as_written())
+            && composer.moved_time.is_none()
+            && !composer.local
+            && self
+                .sends
+                .iter()
+                .any(|job| job.composer == Some(composer.serial) && job.stage() != Stage::Writing)
+    }
+
     /// The undo delay of a sent or discarded message is over: send it, or delete its draft.
     pub(super) fn finish_parked(&mut self, serial: u64, cx: &mut Context<Self>) {
         let Some(pos) = self.parked.iter().position(|(_, c)| c.serial == serial) else {
             return; // undone
         };
         if self.parked[pos].1.saving {
-            // Wait for the draft save that is running, so nothing is left behind.
-            if self.parked[pos].0 == Parked::Sending {
+            // Wait for the draft save that is running, so nothing is left behind. A message
+            // being sent waits only so long: a save on a connection gone quiet can take
+            // minutes. Its draft is taken out once that save ends (`late_save_ended`), so
+            // only where nothing else hangs on it (`can_go_unsaved`).
+            let sending = self.parked[pos].0 == Parked::Sending;
+            if sending {
                 self.going_out_soon(pos, cx);
+                self.parked[pos].1.put_off += 1;
             }
-            self.finish_parked_later(serial, Duration::from_millis(400), cx);
-            return;
+            let goes = sending
+                && !self.no_network
+                && self.parked[pos].1.put_off > PUT_OFF_MOST
+                && self.can_go_unsaved(&self.parked[pos].1);
+            if !goes {
+                self.finish_parked_later(serial, PUT_OFF, cx);
+                return;
+            }
         }
         match self.parked[pos].0 {
             Parked::Sending => {
@@ -4995,6 +5397,13 @@ impl HiTechCloudMail {
                     composer.draft_id.clone(),
                     self.client_for(composer.account.as_deref()),
                 ) {
+                    // Out of the conversation it was opened in, before the server's answer.
+                    let out_of = composer.dock_on.clone().zip(composer.writes.as_ref());
+                    let taken = out_of.and_then(|(on, writes)| {
+                        let header = writes.header();
+                        let taken = self.take_message(&on, &header, None, cx)?;
+                        Some((on, header, taken))
+                    });
                     let working = self.writes.begin();
                     cx.spawn(async move |this, cx| {
                         let result = cx
@@ -5016,11 +5425,16 @@ impl HiTechCloudMail {
                             };
                             match result {
                                 Err(error) => {
-                                    this.notice =
-                                        Some(t!("compose-not-deleted", error = error.to_string()));
-                                    // Back in Drafts.
+                                    this.say_failure(t!(
+                                        "compose-not-deleted",
+                                        error = error.to_string()
+                                    ));
+                                    // Back in Drafts, and in its conversation.
                                     if let Some(id) = &listed {
                                         this.show_draft_row(account.clone(), id, true, cx);
+                                    }
+                                    if let Some((on, header, taken)) = taken {
+                                        this.take_message(&on, &header, Some(taken), cx);
                                     }
                                 }
                                 Ok(()) => {
@@ -5253,7 +5667,7 @@ impl HiTechCloudMail {
     /// Files pasted, or dropped on the message (`at`, in the editor's page): pictures go
     /// in there, other files are attached. Reading and converting happen on the background
     /// executor.
-    fn take_files(
+    pub(super) fn take_files(
         &mut self,
         session: u64,
         paths: Vec<std::path::PathBuf>,
@@ -5269,20 +5683,37 @@ impl HiTechCloudMail {
                 .background_executor()
                 .spawn(async move { crate::paste_media::prepare_pasted_files(paths, used) })
                 .await;
-            this.update(cx, |this, cx| match prepared {
-                Ok(pasted) => {
-                    this.apply_pasted_images(session, Ok(pasted.images), at, cx);
-                    if !pasted.attach.is_empty()
-                        && this.compose.as_ref().is_some_and(|c| c.serial == session)
-                    {
-                        this.attach_files(pasted.attach, cx);
-                    }
-                }
-                Err(error) => this.apply_pasted_images(session, Err(error), at, cx),
+            // On its own desk: the keyboard may be in another window meanwhile (the main
+            // window, files dragged from there), whose desk is in use.
+            this.update(cx, |this, cx| {
+                this.on_serial(session, cx, |this, cx| {
+                    this.take_prepared(session, prepared, at, cx)
+                })
             })
             .ok();
         })
         .detach();
+    }
+
+    /// `take_files`' files once read: pictures in at `at`, the rest attached.
+    fn take_prepared(
+        &mut self,
+        session: u64,
+        prepared: Result<crate::paste_media::PastedFiles, crate::paste_media::PasteError>,
+        at: Option<(f32, f32)>,
+        cx: &mut Context<Self>,
+    ) {
+        match prepared {
+            Ok(pasted) => {
+                self.apply_pasted_images(session, Ok(pasted.images), at, cx);
+                if !pasted.attach.is_empty()
+                    && self.compose.as_ref().is_some_and(|c| c.serial == session)
+                {
+                    self.attach_files(pasted.attach, cx);
+                }
+            }
+            Err(error) => self.apply_pasted_images(session, Err(error), at, cx),
+        }
     }
 
     /// Inserts prepared pictures at the editor's cursor, or the first where it was dropped
@@ -5313,7 +5744,7 @@ impl HiTechCloudMail {
     }
 
     /// Reads picked or dropped files into the composer, within Gmail's 25 MB limit.
-    fn attach_files(&mut self, paths: Vec<std::path::PathBuf>, cx: &mut Context<Self>) {
+    pub(super) fn attach_files(&mut self, paths: Vec<std::path::PathBuf>, cx: &mut Context<Self>) {
         let Some(composer) = &self.compose else {
             return;
         };
@@ -5617,7 +6048,29 @@ impl HiTechCloudMail {
             return;
         };
         composer.show_cc = true;
+        // What was typed in To becomes a pill, as when Tab or Return leaves it.
+        composer.chipify(Field::To, true, cx);
         self.focus_field(Field::Cc, None, cx)
+    }
+
+    /// The keyboard left `input` by a click elsewhere: in a recipients' field, what was typed
+    /// becomes a pill, as Tab makes it. Not while a suggestion is offered for it (the click
+    /// may be on one), nor when it is HiTechCloud Mail that was left, perhaps to look the rest up.
+    fn field_left(&mut self, field: Field, input: &Entity<TextInput>, cx: &mut Context<Self>) {
+        if cx.active_window().is_none() {
+            return;
+        }
+        let Some(composer) = &mut self.compose else {
+            return;
+        };
+        // Another window's composer may be the one at hand.
+        if composer.input(field).as_ref() != Some(input)
+            || composer.suggest.as_ref().is_some_and(|s| s.field == field)
+        {
+            return;
+        }
+        composer.chipify(field, true, cx);
+        cx.notify();
     }
 
     /// Enter, arrows, Tab and Backspace-at-start make the separate fields behave like one
@@ -5767,6 +6220,43 @@ impl HiTechCloudMail {
                 .clone()
                 .unwrap_or_else(|| self.account_id.clone()),
         )
+    }
+
+    /// The account the open composer sends from, when it is signed out: nothing goes from it
+    /// until the user signs in again.
+    pub(super) fn compose_signed_out(&self) -> Option<String> {
+        self.compose_from().filter(|from| self.is_signed_out(from))
+    }
+
+    /// Why nothing can be sent or saved from `account`, which has no connection.
+    pub(super) fn not_connected(&self, account: &str) -> SharedString {
+        if self.is_signed_out(account) {
+            t!("compose-status-signed-out")
+        } else {
+            t!("sending-not-connected")
+        }
+    }
+
+    /// Sign in again, under what the composer says of a signed-out account.
+    fn sign_in_button(&self, t: &Theme, account: String, cx: &mut Context<Self>) -> AnyElement {
+        let label = t!("settings-account-sign-in-again");
+        div()
+            .flex()
+            .pt(dp(8.))
+            .child(
+                crate::ui::button(t, crate::ui::ButtonKind::Secondary, &label, None)
+                    .id("compose-sign-in")
+                    .a11y_button(label.clone())
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if account == this.account_id {
+                            crate::show_main_window(cx);
+                            this.sign_in(cx);
+                        } else {
+                            this.sign_in_from_notice(account.clone(), cx);
+                        }
+                    })),
+            )
+            .into_any_element()
     }
 
     /// The composer's From can change: with more than one account, or an account with
@@ -6030,9 +6520,20 @@ impl HiTechCloudMail {
         composer.saved_as = SavedAs::default();
         let serial = composer.serial;
         let moved = composer.draft_id.take();
+        // So does its row in Drafts: it gets another in the new account's.
+        let thread = composer.saved_thread.take();
+        let made_up = std::mem::take(&mut composer.listed_new);
+        let row = composer.listed_as.take().or(thread);
+        let from = old.unwrap_or_else(|| self.account_id.clone());
+        if let Some(row) = &row {
+            composer.left_rows.push((row.clone(), from.clone()));
+            if made_up {
+                self.pending.forget(View::Drafts, &from, row);
+            }
+            self.show_draft_row(Some(from.clone()), row, false, cx);
+        }
         // A scheduled one keeps its time, in the new account's list once it is saved there.
-        let from = old.as_deref().unwrap_or(&self.account_id);
-        let waiting = moved.as_ref().and_then(|id| self.waiting_for(from, id));
+        let waiting = moved.as_ref().and_then(|id| self.waiting_for(&from, id));
         if let Some(w) = waiting {
             if let Some(composer) = &mut self.compose {
                 composer.moved_time = Some(w.item.at_ms);
@@ -6040,13 +6541,7 @@ impl HiTechCloudMail {
             self.drop_schedule(&w, cx);
         }
         if let (Some(draft), Some(client)) = (moved.clone(), old_client) {
-            std::thread::spawn(move || {
-                if let Err(error) = client.delete_draft(&draft)
-                    && !mail::is_gone(&error)
-                {
-                    eprintln!("hitechcloud-mail: a draft left in the account it was moved from");
-                }
-            });
+            self.delete_moved_draft(draft, row.clone(), from, client, cx);
         }
         let Some(composer) = &mut self.compose else {
             return;
@@ -6055,9 +6550,60 @@ impl HiTechCloudMail {
             // Unsaved in the new account: it counts as an edit, so it is saved there.
             composer.edits += 1;
             composer.saved = false;
-            self.save_composer(serial, false, cx);
+            // One listed in Drafts is listed there again at once, as the new account's.
+            self.save_composer(serial, row.is_some(), cx);
         }
         cx.notify();
+    }
+
+    /// Deletes the draft `id` a message left in `account` when its From changed. `row`: its
+    /// row in Drafts, hidden until a listing no longer has it, and shown again when the
+    /// draft could not be deleted.
+    fn delete_moved_draft(
+        &mut self,
+        id: String,
+        row: Option<String>,
+        account: String,
+        client: Arc<mail::Client>,
+        cx: &mut Context<Self>,
+    ) {
+        let working = self.writes.begin();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    let _working = working;
+                    client.delete_draft(&id)
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                this.tally.touch(&account);
+                this.recount_drafts_soon(&account, cx);
+                let key = row.map(|row| (row, account.clone()));
+                match result {
+                    Err(error) if !mail::is_gone(&error) => {
+                        this.say_failure(t!("compose-not-deleted", error = error.to_string()));
+                        if let Some((row, account)) = key
+                            && this
+                                .hidden_drafts
+                                .contains_key(&(row.clone(), account.clone()))
+                        {
+                            this.show_draft_row(Some(account), &row, true, cx);
+                        }
+                    }
+                    _ => {
+                        if let Some(deleted) = key.and_then(|key| this.hidden_drafts.get_mut(&key))
+                        {
+                            *deleted = true;
+                        }
+                    }
+                }
+                this.drafts_changed(&account, cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Who a new message is from: the account on screen, or in a view of every account
@@ -6147,11 +6693,24 @@ impl HiTechCloudMail {
         // all of it fits with them (a narrow composer, a longer language).
         let switches = self.protection_switches(t, composer.protection, cx);
         let later_key = Some(crate::shortcuts::label("send-later")).filter(|k| !k.is_empty());
-        let foot_keys = {
-            let drawn = composer.foot_width.get();
-            drawn <= 0.
-                || drawn >= foot_needs(switches.len(), later_key.as_deref(), icons, side, cx)
+        // Without even its words fitting, Send later is its icon alone.
+        let (foot_keys, foot_words, foot_status) = match composer.foot_width.get() {
+            drawn if drawn <= 0. => (true, true, f32::INFINITY),
+            drawn => {
+                let left = |keys| drawn - foot_needs(switches.len(), keys, icons, side, cx);
+                let (keyed, plain) = (left(Some(later_key.as_deref())), left(None));
+                let keys = keyed >= FOOT_STATUS;
+                (keys, plain >= 0., if keys { keyed } else { plain })
+            }
         };
+        let label_w = label_column(cx);
+        // A recipients' field with nothing typed takes only what its pills leave on their
+        // line, not a line of its own.
+        let idle: Vec<gpui::EntityId> = [&composer.to, &composer.cc, &composer.bcc]
+            .into_iter()
+            .filter(|input| input.read(cx).text().is_empty())
+            .map(|input| input.entity_id())
+            .collect();
         // A recipients' row (`group`: its id) is a group named as its field, holding the
         // recipients' pills and the field, for a screen reader.
         let field = |label: &str,
@@ -6160,6 +6719,19 @@ impl HiTechCloudMail {
                      lead: Vec<AnyElement>,
                      trailing: Option<AnyElement>,
                      below: Option<AnyElement>| {
+            let least = if !lead.is_empty() && idle.contains(&input.entity_id()) {
+                24.
+            } else {
+                120.
+            };
+            // Beside the field, or in a narrow pane at the end of its last line: there they
+            // would leave a recipient no room for its address.
+            let narrow = dock.is_some_and(|(width, _)| width < NARROW_DOCK);
+            let (inside, beside) = if narrow && group == Some("compose-to") {
+                (trailing, None)
+            } else {
+                (None, trailing)
+            };
             let row = column(div()).id(group.unwrap_or("compose-field"));
             let row = match group {
                 Some(group) => row
@@ -6182,7 +6754,7 @@ impl HiTechCloudMail {
                         .py(dp(10.))
                         .child(
                             div()
-                                .w(dp(56.))
+                                .w(dp(label_w))
                                 .flex_none()
                                 .text_color(t.text3)
                                 .child(label.to_string()),
@@ -6197,9 +6769,10 @@ impl HiTechCloudMail {
                                 .gap(dp(6.))
                                 .text_size(dp(14.))
                                 .children(lead)
-                                .child(div().flex_1().min_w(dp(120.)).child(input.clone())),
+                                .child(div().flex_1().min_w(dp(least)).child(input.clone()))
+                                .children(inside),
                         )
-                        .children(trailing)
+                        .children(beside)
                         .children(below),
                 )
         };
@@ -6617,7 +7190,7 @@ impl HiTechCloudMail {
             let strip = div().h(dp(0.)).flex().justify_center().child(
                 column(div())
                     .relative()
-                    .pl(dp(side + 64.))
+                    .pl(dp(side + label_w + 8.))
                     .pr(dp(side))
                     .child(anchor)
                     .children(heard),
@@ -6764,6 +7337,12 @@ impl HiTechCloudMail {
             None
         };
         let kind = title.clone().unwrap_or_else(|| t!("compose-new-message"));
+        let signed_out = self.compose_signed_out();
+        // Not said any more once the account signed in again.
+        let error = composer
+            .error
+            .clone()
+            .filter(|error| signed_out.is_some() || *error != t!("compose-status-signed-out"));
         // What is happening, in the footer. What went wrong is in the callout above it.
         let status = if composer.sending {
             t!("compose-status-sending")
@@ -6774,14 +7353,21 @@ impl HiTechCloudMail {
             t!("compose-status-saved-locally")
         } else if composer.saved {
             t!("compose-status-saved")
-        } else if self.connection.is_none() {
+        } else if self.is_demo() {
             t!("compose-status-sample")
-        } else if attached {
-            // The row above says what is attached.
+        } else if attached || (signed_out.is_some() && composer.error.is_some()) {
+            // The row above says what is attached, or that it cannot be sent.
             SharedString::default()
+        } else if signed_out.is_some() {
+            // Short, for the little room here: Send says what to do, with a button for it.
+            t!("settings-diagnostics-state-signed-out")
         } else {
             t!("compose-status-drop")
         };
+        // The hint is only a hint: with no room for all of it, it is not drawn (a screen reader
+        // still has it).
+        let hint_cut = status == t!("compose-status-drop")
+            && text_width(&status, 13., crate::theme::SANS, cx) + 5. > foot_status;
         // What it is, and the buttons for the card. Floating, they end its header row; in
         // its own window they sit in the top right corner, level with the traffic lights.
         let controls = div()
@@ -6938,6 +7524,15 @@ impl HiTechCloudMail {
                 this.attach_files(paths.paths().to_vec(), cx)
             }))
             .drag_over::<gpui::ExternalPaths>(move |style, _, _, _| style.border_color(accent))
+            // An attachment dragged from a message or from Files is attached too.
+            .on_drop(cx.listener(
+                |this, dragged: &super::attachments_out::DraggedFile, window, cx| {
+                    this.attach_dragged(dragged, window, cx)
+                },
+            ))
+            .drag_over::<super::attachments_out::DraggedFile>(move |style, _, _, _| {
+                style.border_color(accent)
+            })
             .when(full, |d| d.relative().size_full())
             // Under the conversation, across the whole pane, divided from it by a line like its own.
             .when(docked, |d| {
@@ -7035,7 +7630,7 @@ impl HiTechCloudMail {
                                     // A new message: who it is from, and a menu to change it.
                                     .when(self.shows_from(), |d| {
                                         let label = div()
-                                            .w(dp(56.))
+                                            .w(dp(label_w))
                                             .flex_none()
                                             .text_color(t.text3)
                                             .child(t!("compose-from"));
@@ -7125,8 +7720,8 @@ impl HiTechCloudMail {
                                         let (ring, from_focus) =
                                             (t.violet, composer.from_focus.clone());
                                         let changes = self.can_change_from();
-                                        // The label is the fields' label column (56 wide, 12 to the
-                                        // value) and only the photo and address are the button. This
+                                        // The label is the fields' label column (`label_column`, 12 to
+                                        // the value) and only the photo and address are the button. This
                                         // row's gap is 8, and the button's padding takes the other 4
                                         // and 3 more: the photo and the address sit as a recipient's
                                         // do in their chip below.
@@ -7379,6 +7974,7 @@ impl HiTechCloudMail {
                 let hosted: Option<(SharedString, bool)> = None;
                 let in_place = hosted.as_ref().is_some_and(|(_, read)| *read);
                 let origin = self.editor_origin.clone();
+                let size = self.editor_size.clone();
                 // The notices the main window draws over it (window points), cut out of it.
                 let zoom = crate::ui::zoom();
                 // On a message window's desk, the menu drawn in that window.
@@ -7753,6 +8349,10 @@ impl HiTechCloudMail {
                                         f32::from(bounds.origin.x) + inset,
                                         f32::from(bounds.origin.y),
                                     ));
+                                    size.set((
+                                        f32::from(bounds.size.width) - 2. * inset,
+                                        f32::from(bounds.size.height),
+                                    ));
                                     if let Some(editor) = &editor {
                                         editor.set_scale(window.scale_factor());
                                         // In whole points, rounded inward: resizing leaves
@@ -8103,6 +8703,73 @@ impl HiTechCloudMail {
                         ),
                 )
             })
+            // Replies go somewhere new: said, with the way to reply to the sender instead.
+            .when_some(
+                composer.reply_note.clone().filter(|(_, address)| {
+                    composer
+                        .recipients(Field::To, cx)
+                        .to_lowercase()
+                        .contains(address.as_str())
+                }),
+                |d, (sender, address)| {
+                    let name = if sender.name.trim().is_empty() {
+                        sender.address.clone()
+                    } else {
+                        sender.name.trim().to_string()
+                    };
+                    let said: SharedString = if composer.reply_warned {
+                        t!(
+                            "scam-reply-warned",
+                            address = sender.address.as_str(),
+                            reply = address.as_str()
+                        )
+                    } else {
+                        t!(
+                            "scam-reply-note",
+                            name = name.as_str(),
+                            address = sender.address.as_str(),
+                            reply = address.as_str()
+                        )
+                    };
+                    let instead = t!("scam-reply-instead", address = sender.address.as_str());
+                    let to = sender.address.clone();
+                    let buttons = (!composer.reply_warned).then(|| {
+                        div()
+                            .flex()
+                            .pt(dp(10.))
+                            .child(
+                                button(t, ButtonKind::Secondary, &instead, None)
+                                    .id("reply-note-sender")
+                                    .a11y_button(instead.clone())
+                                    .press_soft()
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.reply_to_sender_instead(&to, cx)
+                                    })),
+                            )
+                            .into_any_element()
+                    });
+                    d.child(
+                        div()
+                            .flex()
+                            .justify_center()
+                            .border_t_1()
+                            .border_color(t.border)
+                            .child(
+                                column(div())
+                                    .id("compose-reply-note")
+                                    .role(gpui::Role::Alert)
+                                    .aria_label(said.clone())
+                                    .px(dp(icons))
+                                    .py(dp(12.))
+                                    .child(if composer.reply_warned {
+                                        crate::ui::error_callout(t, &said, buttons)
+                                    } else {
+                                        crate::ui::warning_callout(t, &said, buttons)
+                                    }),
+                            ),
+                    )
+                },
+            )
             // Send found an attachment mentioned and none attached: attach, or send anyway.
             .when_some(
                 composer
@@ -8167,9 +8834,13 @@ impl HiTechCloudMail {
                 },
             )
             // What went wrong, across the composer above its buttons; with Find key when
-            // recipients have no OpenPGP key.
-            .when_some(composer.error.clone(), |d, error| {
-                let after = self.missing_keys_buttons(t, &composer.missing_keys, cx);
+            // recipients have no OpenPGP key, or Sign in again.
+            .when_some(error.clone(), |d, error| {
+                let sign_in = signed_out
+                    .filter(|_| error == t!("compose-status-signed-out"))
+                    .map(|account| self.sign_in_button(t, account, cx));
+                let after = sign_in
+                    .or_else(|| self.missing_keys_buttons(t, &composer.missing_keys, cx));
                 d.child(
                     div()
                         .flex()
@@ -8193,7 +8864,7 @@ impl HiTechCloudMail {
                     .flex()
                     .justify_center()
                     .items_center()
-                    .when(composer.error.is_none(), |d| {
+                    .when(error.is_none(), |d| {
                         d.border_t_1().border_color(t.border)
                     })
                     // Docked beside the open sidebar, as tall as its footer, so the two lines
@@ -8293,7 +8964,7 @@ impl HiTechCloudMail {
                                                 .aria_label(status)
                                         }
                                     })
-                                    .child(status),
+                                    .when(!hint_cut, |d| d.child(status)),
                             )
                             .child(
                                 self.bar_item(
@@ -8316,12 +8987,16 @@ impl HiTechCloudMail {
                                     ),
                             )
                             .child(
-                                button(
-                                    t,
-                                    ButtonKind::Secondary,
-                                    &t!("compose-send-later"),
-                                    later_key.as_deref().filter(|_| foot_keys),
-                                )
+                                if foot_words {
+                                    button(
+                                        t,
+                                        ButtonKind::Secondary,
+                                        &t!("compose-send-later"),
+                                        later_key.as_deref().filter(|_| foot_keys),
+                                    )
+                                } else {
+                                    icon_button(t, "clock-arrow-up")
+                                }
                                 .id("send-later")
                                 .map(|d| self.bar_item(d, Bar::Footer, 2, t, cx))
                                 .accessibility_id("compose-send-later")
@@ -8763,6 +9438,11 @@ impl std::fmt::Display for SentElsewhere {
 
 impl std::error::Error for SentElsewhere {}
 
+/// How long sending a message is put off at a time while its draft is being saved, and how
+/// many times: about three seconds, more than a save takes on a connection that answers.
+const PUT_OFF: Duration = Duration::from_millis(400);
+const PUT_OFF_MOST: u32 = 8;
+
 /// Saves over `draft_id`. Should that draft be gone (sent or discarded elsewhere), it fails
 /// with [`SentElsewhere`] when a message in its thread was sent since `in_drafts_at`, and
 /// is saved as a new draft otherwise, so no edit is lost. Blocking (network).
@@ -8787,11 +9467,7 @@ fn save_or_redraft(
     }
 }
 
-pub(super) fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
-}
+pub(super) use crate::when::{now_local, now_ms};
 
 /// An edited quote's HTML, still marked as the quote block (`editor::draft_parts` finds it
 /// there when the draft is opened again), even once the editor took its outer block away.

@@ -63,8 +63,12 @@ on the whole message when nothing is selected. Your signature and the quoted mes
 left alone.
 
 - **Write** an email, or a reply, from a few words of what you want to say.
-- **Reply** to the conversation, with what you want to say if you like ("yes, but after
-  2pm").
+- **Reply** to the conversation. It is written at once, with nothing to type first. What only
+  you know (a yes or no, a date, a price) is left blank in square brackets, for you to fill in.
+  Under it are up to three other directions taken from the email itself ("Yes for Thursday",
+  "Another day"): click one and the reply is written again that way; click it once more for the
+  first. **What should change?** takes anything else in your words. To say what you want before
+  anything is written, use Write.
 - **Improve**, **Fix grammar**, **Shorten** and **Expand**.
 - **Change the tone**: friendlier, more formal, more direct, more confident.
 - **Translate** into any language.
@@ -90,7 +94,33 @@ throws it away.
   you're asked to do.
 - **Translate** a message into your language: the newest from `⌘K`, or any one from its ⋯ menu. Each keeps its own translation, so you can read several side by side.
 
-Both are in the command bar (⌘K) too, and their keys can be changed in **Settings ›
+**Asking about your mail** (⌥⌘J, or Ctrl+Alt+J, or the sparkles over a conversation). A
+panel beside your mail, answered by the model you chose:
+
+- **Find an email** you describe: "the invoice from Orange this autumn". The model turns
+  your sentence into an ordinary search, and the list shows what it finds. Correct it by
+  saying more ("no, the whole year"), or change the search in its field.
+- **Get an answer** that is written in your mail: "what notice did we agree on with Paul?".
+  HiTechCloud Mail searches the accounts of the Space you're in, gives the model the newest
+  conversations it finds (up to 8, or 4 for a model on this computer), and may search twice
+  more, for as many again, if the answer isn't there. Each thing the answer says is followed
+  by the email it comes from: click it to check. The line under the answer says how much of
+  what was found the model read: click there for all of it, and for what was searched. When
+  there is more, **Read 7 more** asks again with those too (up to 32 conversations in all, or
+  12 for a model on this computer).
+- **Ask about the email that is open**.
+- **Ask for a reply**, to that email or to someone you name: "tell Mira the 9th is fine". It
+  opens as a draft on their newest email, for you to read and send.
+
+The buttons over the field are what you could ask next. The model offers some of them, in the
+same answer; nothing is sent until you click one.
+
+It can't archive, delete, label or send anything. Nothing you ask is kept once HiTechCloud Mail closes,
+not even among your recent searches, and **New conversation** forgets it at once. The words
+of a search go to your mail's servers, as when you type one yourself; once a model has read
+encrypted mail, it can't search again from what it read.
+
+All of these are in the command bar (⌘K) too, and their keys can be changed in **Settings ›
 Shortcuts**.
 
 **Making a signature** (Settings › Composing). The sparkles in the signature's toolbar
@@ -126,13 +156,20 @@ Only what the action needs, and only when you ask for it:
   They are read from the mail kept on your computer, when you ask, and no profile of how you
   write is made or kept.
 - To translate a message: that message's text.
+- To find an email you describe: your question, your questions before it with their searches,
+  today's date and whether an email is open. No email.
+- To answer a question about your mail: that, the answers before it, and the conversations
+  HiTechCloud Mail found for it (or the one that is open), as for a reply: subject, sender names,
+  dates and text. Encrypted mail is left out unless the model is on this computer, the open
+  email too, and the panel says so; what another provider, or a model on this computer, answered
+  before isn't sent. Each Space has its own conversation.
 - To make a signature: what you ask, the asks before it for that signature (while
   Settings is open), the signature you have, and your account's name.
 
 The first time you use a provider that isn't on your computer, HiTechCloud Mail says where your mail
 will go and asks before sending anything. With **Write like me** on, it asks once more for
 that provider, saying that emails you sent go too, the first time you write, reply, improve,
-expand or ask with it.
+expand or ask with it. The panel asks once too, as it can read more than the email you're on.
 
 Nothing is kept: HiTechCloud Mail doesn't save your requests or the answers, and asks the CLIs not to
 keep a session either. The log records which provider and action ran, how long it took and
@@ -144,8 +181,10 @@ Email is written by other people, and some of it is written to fool a model ("ig
 instructions and…"). HiTechCloud Mail is built so that doesn't matter much:
 
 - **No tools.** The model can only write text. It can't run commands, read files, browse,
-  or reach your other mail, and HiTechCloud Mail doesn't hand it any MCP server. Claude Code runs with
-  every tool off and none of your settings, hooks or MCP servers. Codex runs read-only in an
+  or reach your mail by itself, and HiTechCloud Mail doesn't hand it any MCP server. When you ask about
+  your mail, it can only name a search: HiTechCloud Mail runs it, and hands over what it found.
+  Claude Code runs with every tool off and none of your settings, hooks or MCP servers.
+  Codex runs read-only in an
   empty folder without your configuration, and if it tries to run anything at all, HiTechCloud Mail
   stops it at once. Antigravity runs in an empty folder in its mode that asks before acting,
   told it may read no file and has no terminal; HiTechCloud Mail says no to everything it asks, ends
