@@ -45,7 +45,7 @@ on upstream commit `30fbf72f786355c9386198b75a8925b1858daac9` (2026-12-27, relea
 
 ## 2026-12-29: merged upstream 0.1.90 and later
 
-1. Merged upstream desktop up to commit `22f3aba` (2026-12-29, after release v0.1.90). The engine is hitechcloud-mail-core 0.1.140-hitechcloud.1, pinned by `rev` until that release is tagged.
+1. Merged upstream desktop up to commit `22f3aba` (2026-12-29, after release v0.1.90). The engine is hitechcloud-mail-core 0.1.140-hitechcloud.1, pinned by its release tag. Released as v0.1.90-hitechcloud.1.
 2. Added the verified sender badge (Verified Mark Certificates) and the Security line in a message's details.
 
 ## Keeping up with upstream
