@@ -106,3 +106,22 @@ quick-no-copy = Không sao chép
 quick-sum-copy = Sao chép vào { $folder }
 # A reason a conversation is left alone, as those above.
 quick-one-folder = ở { $accounts }, mỗi thư chỉ nằm trong một thư mục nên sao chép sẽ làm thư bị chuyển đi
+
+# A step: the attachments saved to a folder of the computer or its network.
+quick-step-save = Lưu tệp đính kèm vào
+quick-save-detail = Làm trước tiên; khi hoàn tác, các tệp vẫn ở đó.
+quick-save-off = Không lưu
+quick-save-gone = Hiện không có trên máy tính này: { $folder }
+quick-sum-save = Lưu tệp đính kèm vào { $folder }
+# While the files are saved, and after.
+quick-saving = { $name }: đang lưu tệp đính kèm…
+quick-saved = Số tệp đã lưu vào { $folder }: { $n }. Hoàn tác vẫn giữ các tệp ở đó.
+quick-saved-before = Các tệp đính kèm đã có sẵn trong { $folder }.
+quick-no-files = Không có tệp đính kèm để lưu.
+# After what was saved.
+quick-saved-only = Danh sách đã thay đổi trong lúc đó nên các bước còn lại không được thực hiện.
+# Reasons a conversation is left alone, as those above.
+quick-no-save-folder = không truy cập được thư mục “{ $folder }”
+quick-not-saved = không lưu được “{ $file }” ({ $error })
+quick-not-read = không đọc được tệp đính kèm ({ $error })
+quick-locked = thư đã mã hoá và không mở được ở đây

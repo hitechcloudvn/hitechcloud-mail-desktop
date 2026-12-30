@@ -279,6 +279,7 @@ impl HiTechCloudMail {
     pub(super) fn check_passed(&mut self) {
         self.reached.asked = false;
         self.reached.failed = 0;
+        self.forget_found_mail();
     }
 
     #[cfg(test)]

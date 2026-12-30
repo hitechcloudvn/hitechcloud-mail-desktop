@@ -229,6 +229,18 @@ pub use spaces::GoSpace;
 // The sample mail with Spaces: each account's own inbox, and mail arriving over time.
 #[path = "sample_spaces.rs"]
 mod sample_spaces;
+// The inbox with senders grouped: one row for all of a sender's conversations.
+#[path = "group_actions.rs"]
+mod group_actions;
+use group_actions::GroupAsk;
+#[path = "group_older.rs"]
+mod group_older;
+#[path = "group_row.rs"]
+mod group_row;
+#[path = "grouped_list.rs"]
+mod grouped_list;
+#[path = "open_group.rs"]
+mod open_group;
 
 // Two-finger swipes on the list's rows (`swipe.rs` decides, this draws and runs them).
 #[cfg(test)]
@@ -268,6 +280,9 @@ mod first_sync_tests;
 #[path = "flow_tests.rs"]
 pub(crate) mod flow_tests;
 #[cfg(test)]
+#[path = "group_actions_tests.rs"]
+mod group_actions_tests;
+#[cfg(test)]
 #[path = "kept_rows_tests.rs"]
 mod kept_rows_tests;
 #[cfg(test)]
@@ -279,6 +294,9 @@ mod mail_safety_tests;
 #[cfg(test)]
 #[path = "no_network_tests.rs"]
 mod no_network_tests;
+#[cfg(test)]
+#[path = "open_group_tests.rs"]
+mod open_group_tests;
 #[cfg(test)]
 #[path = "openpgp_keys_tests.rs"]
 mod openpgp_keys_tests;
@@ -294,6 +312,9 @@ mod pull_tests;
 #[cfg(test)]
 #[path = "question_tests.rs"]
 mod question_tests;
+#[cfg(test)]
+#[path = "quick_save_tests.rs"]
+mod quick_save_tests;
 #[cfg(test)]
 #[path = "quick_tests.rs"]
 mod quick_tests;
@@ -315,6 +336,9 @@ mod screener_tests;
 #[cfg(test)]
 #[path = "send_later_tests.rs"]
 mod send_later_tests;
+#[cfg(test)]
+#[path = "sender_groups_tests.rs"]
+mod sender_groups_tests;
 #[cfg(test)]
 #[path = "spaces_tests.rs"]
 mod spaces_tests;
@@ -361,6 +385,8 @@ mod panes;
 mod pictures;
 #[path = "quick_run.rs"]
 mod quick_run;
+#[path = "quick_save.rs"]
+mod quick_save;
 #[path = "row_people.rs"]
 mod row_people;
 
@@ -589,6 +615,11 @@ enum Status {
 enum Ask {
     /// Delete these threads for good, by (thread id, account).
     DeleteForever(Vec<(String, String)>),
+    /// Mark a group's conversations done, move them to Trash, or delete them for good
+    /// (`group_actions.rs`).
+    DoneGroup(GroupAsk),
+    TrashGroup(GroupAsk),
+    DeleteGroupForever(GroupAsk),
     /// Ask Google for permanent deletion, then do what was asked (the account shown's).
     GrantFullAccess(Granted),
     /// Empty Trash or Spam for good, in these accounts (every account's under All inboxes).
@@ -942,6 +973,8 @@ pub(super) struct RemovedDuplicate {
 struct MeantFor {
     mailbox: View,
     threads: Vec<ThreadKey>,
+    /// They are a group's, opened from its row (`group_actions.rs`).
+    group: bool,
 }
 
 /// The message a reply or forward is about.
@@ -1944,6 +1977,8 @@ pub struct HiTechCloudMail {
     /// Those still being sent that Undo no longer reaches (another mailbox is open by now):
     /// what the server refuses, or a cancel, is taken back from here.
     quick_going: Vec<quick_run::UndoQuick>,
+    /// Conversations a quick action is saving the attachments of (`quick_save`).
+    quick_saving: HashSet<ThreadKey>,
     /// Conversations a quick action could not put in their folder, and why: they do not
     /// leave the inbox (`start_steps`).
     unfiled: HashMap<ThreadKey, anyhow::Error>,
@@ -2230,6 +2265,9 @@ pub struct HiTechCloudMail {
     shortcuts_on_start: bool,
     /// HITECHCLOUD_MAIL_SCREEN=more: the reading pane's ⋯ menu opens once the window is up.
     more_on_start: bool,
+    /// HITECHCLOUD_MAIL_SCREEN=grouped-open: the first group opens once the window
+    /// is drawn.
+    grouped_on_start: Option<open_group::OnStart>,
     /// HITECHCLOUD_MAIL_SCREEN=quick-actions or quick-actions-bulk: their menu, the same.
     quick_on_start: bool,
     /// HITECHCLOUD_MAIL_SCREEN=person: the card of the open message's sender is open at launch.
@@ -2324,9 +2362,14 @@ pub struct HiTechCloudMail {
     pending_focus: Option<FocusHandle>,
     /// The list's Unread filter.
     unread_only: bool,
-    /// Switched to Unread with a thread open that was read already: that thread, which is
-    /// then not listed there (the open thread otherwise stays listed once read).
-    unread_left_out: Option<ThreadKey>,
+    /// The open thread, unread when Unread listed it: read since, it stays listed until it
+    /// is left. No other read thread is, wherever the selection falls.
+    unread_held: Option<ThreadKey>,
+    /// The mailbox Unread stays on in once nothing is unread: it was picked there with
+    /// nothing unread, or has listed some. In another it goes back to All (`settle_unread`).
+    unread_in: Option<(String, View)>,
+    /// What `reader_idle` and `list_cursor` were before an empty Unread left nothing open.
+    unread_idled: Option<(bool, bool)>,
     /// The thread open before switching to Unread, and the one Unread opened in its place
     /// (`None`: none, nothing unread): back in All, the first is open again unless another
     /// was opened meanwhile.
@@ -2449,9 +2492,36 @@ pub struct HiTechCloudMail {
     /// The message list: shown or hidden, its width, and an in-progress resize
     /// (mouse x at the start, width at the start).
     list_open: bool,
+    /// No split: the mouse's back button left the open conversation for the list, so its
+    /// forward button opens it again (`mouse_forward`).
+    list_by_back: bool,
     list_width: f32,
     /// No split and row density (`list_look.rs`).
     look: crate::list_look::ListLook,
+    /// The group whose row the keys are on, by its entry (`SenderGroup::entry`): nothing of it is
+    /// open, and no conversation is aimed at.
+    group_cursor: Option<String>,
+    /// The group whose conversations are the list now (`open_group.rs`).
+    open_group: Option<open_group::OpenGroup>,
+    /// A click just put another list under the pointer: a double-click's second half does
+    /// nothing to it.
+    list_swapped: bool,
+    /// The groups' conversations in the mail kept on this Mac, by mailbox, and what they
+    /// were read for (`grouped_list.rs`).
+    group_mail: HashMap<View, Vec<Mail>>,
+    group_mail_for: Option<grouped_list::ReadFor>,
+    /// The kept mail may have more or fewer of them by now; and one reading at a time.
+    groups_due: bool,
+    /// Older mail was downloaded since, and when it was last read for that (`look_at_fills`).
+    groups_behind: bool,
+    groups_filled: Option<std::time::Instant>,
+    reading_groups: bool,
+    /// What the server found of the groups' older mail (`group_older.rs`), and the groups it
+    /// has no more of, until the mailbox is checked again.
+    found_mail: Vec<Mail>,
+    whole_groups: std::collections::HashSet<String>,
+    groups_opened: u64,
+    kept_groups: std::cell::RefCell<grouped_list::KeptGroups>,
     /// Where the composer opens, as last left (`composer_place.rs`).
     composer_place: crate::composer_place::ComposerPlace,
     /// The swipes' actions (Settings › General), and the row being swiped (`swiping.rs`).
@@ -2650,6 +2720,7 @@ impl HiTechCloudMail {
         // With its Spaces, each sample account has an inbox of its own.
         let mails = match (demo, sample_spaces) {
             (true, true) => crate::data::sample_accounts::inboxes(),
+            (true, false) if screen.contains("grouped") => crate::data::sample_groups::inbox(),
             (true, false) => inbox(),
             (false, _) => Vec::new(),
         };
@@ -2956,6 +3027,7 @@ impl HiTechCloudMail {
             undo_quick: None,
             quick_behind: Vec::new(),
             quick_going: Vec::new(),
+            quick_saving: HashSet::new(),
             unfiled: HashMap::new(),
             undo_message: None,
             undo_discard: None,
@@ -3179,6 +3251,7 @@ impl HiTechCloudMail {
             snooze_keys: None,
             shortcuts_on_start: screen == "shortcuts",
             more_on_start: screen == "more",
+            grouped_on_start: open_group::OnStart::of(&screen),
             quick_on_start: screen.starts_with("quick-actions"),
             person_on_start: screen == "person",
             queue_on_start: screen.starts_with("queue") && screen != "queue-toast",
@@ -3233,7 +3306,9 @@ impl HiTechCloudMail {
             compose: None,
             pending_focus: None,
             unread_only: false,
-            unread_left_out: None,
+            unread_held: None,
+            unread_in: None,
+            unread_idled: None,
             unread_return: None,
             removed_by: HashMap::new(),
             drafted: HashMap::new(),
@@ -3294,8 +3369,27 @@ impl HiTechCloudMail {
             recent_moves: Vec::new(),
             dark: std::env::var("HITECHCLOUD_MAIL_THEME").as_deref() != Ok("light"),
             list_open: std::env::var("HITECHCLOUD_MAIL_LIST").as_deref() != Ok("closed"),
+            list_by_back: false,
             list_width,
-            look: crate::list_look::load(),
+            look: {
+                let mut look = crate::list_look::load();
+                // HITECHCLOUD_MAIL_SCREEN=grouped and its like show the sample grouped.
+                look.group_by_sender |= screen.contains("grouped");
+                look
+            },
+            group_cursor: None,
+            open_group: None,
+            list_swapped: false,
+            group_mail: HashMap::new(),
+            group_mail_for: None,
+            groups_due: false,
+            groups_behind: false,
+            groups_filled: None,
+            reading_groups: false,
+            found_mail: Vec::new(),
+            whole_groups: Default::default(),
+            groups_opened: 0,
+            kept_groups: Default::default(),
             composer_place: crate::composer_place::load(),
             swipes: crate::swipe::load(),
             sidebar_prefs: crate::sidebar_prefs::load(),
@@ -3363,7 +3457,7 @@ impl HiTechCloudMail {
             this.seed_sample_scheduled();
             // Opened in Scheduled (HITECHCLOUD_MAIL_MAILBOX): on its first message.
             if this.in_scheduled() {
-                this.selected = this.visible().first().copied().unwrap_or(0);
+                this.select_first();
             }
         }
         // HITECHCLOUD_MAIL_SCREEN=scheduled-toast: the notice Send later shows, with its View.
@@ -3790,6 +3884,8 @@ impl HiTechCloudMail {
             // settings-accounts-picture: the first account shows as having a picture of the
             // user's own, in memory only, for its ×.
             let chosen = screen == "settings-accounts-picture";
+            // settings-grouped: Appearance scrolled to "Group mail by sender".
+            let row = (screen == "settings-grouped").then_some("group-by-sender");
             // After the main window is up.
             cx.spawn(async move |this, cx| {
                 this.update(cx, |this, cx| {
@@ -3799,7 +3895,7 @@ impl HiTechCloudMail {
                     if chosen && let Some(first) = this.settings.accounts.first() {
                         this.chosen_photos.insert(first.id.clone());
                     }
-                    this.open_settings_on(Some(tab), None, cx)
+                    this.open_settings_with(Some(tab), None, false, row, cx);
                 })
                 .ok();
             })
@@ -4155,6 +4251,21 @@ impl HiTechCloudMail {
                 t!("app-delete-forever-body"),
                 t!("app-delete-forever"),
             ),
+            Some(Ask::DoneGroup(ask)) => (
+                t!("list-group-done-title", n = ask.threads.len()),
+                ask.said(),
+                t!("actions-menu-mark-done"),
+            ),
+            Some(Ask::TrashGroup(ask)) => (
+                t!("list-group-trash-title", n = ask.threads.len()),
+                ask.said(),
+                t!("actions-menu-move-to-trash"),
+            ),
+            Some(Ask::DeleteGroupForever(ask)) => (
+                t!("app-delete-forever-title", n = ask.threads.len()),
+                ask.said_forever(),
+                t!("app-delete-forever"),
+            ),
             Some(Ask::GrantFullAccess(_)) => (
                 t!("app-full-access-title"),
                 t!("app-full-access-body"),
@@ -4418,6 +4529,9 @@ impl HiTechCloudMail {
     fn confirm_yes(&mut self, cx: &mut Context<Self>) {
         match self.confirm.take() {
             Some(Ask::DeleteForever(ids)) => self.delete_forever(ids, cx),
+            Some(Ask::DoneGroup(ask)) => self.remove_group(ask, mail::Change::Archive, cx),
+            Some(Ask::TrashGroup(ask)) => self.remove_group(ask, mail::Change::Trash, cx),
+            Some(Ask::DeleteGroupForever(ask)) => self.delete_group_forever(ask, cx),
             Some(Ask::GrantFullAccess(granted)) => self.grant_full_access(granted, cx),
             Some(Ask::DeleteSpace(id)) => self.delete_space(&id, cx),
             Some(Ask::EmptyBin(bin, accounts)) => self.empty_bin(bin, accounts, cx),
@@ -4554,7 +4668,14 @@ impl HiTechCloudMail {
             }
         }
         let owner = cx.entity();
-        let original = self.settings.original_view;
+        let original = if self
+            .open_mail()
+            .is_some_and(|open| self.thread_key(&open) == self.thread_key(&mail))
+        {
+            self.original
+        } else {
+            self.settings.original_view
+        };
         let offset = self.message_windows.len() as f32 * 24.;
         // Opened after this update: the new window reads the app as it draws.
         cx.defer(move |cx| {
@@ -4818,6 +4939,7 @@ impl HiTechCloudMail {
         MeantFor {
             mailbox: self.mailbox,
             threads,
+            group: rows.len() > 1 && self.group_at(rows[0]).is_some(),
         }
     }
 
@@ -5204,6 +5326,7 @@ impl HiTechCloudMail {
         let mut rows: Vec<usize> = (0..self.mails.len())
             .filter(|&i| self.shows(i, &query))
             .collect();
+        self.drop_unshown_beyond(&mut rows, true);
         // The sample's arrivals (kept after its other rows) on top, the newest first.
         if self.sample_spaces {
             rows.sort_by_key(|&i| std::cmp::Reverse(self.mails[i].timestamp_ms));
@@ -5221,6 +5344,7 @@ impl HiTechCloudMail {
     fn is_visible(&self, i: usize) -> bool {
         i < self.mails.len()
             && self.shows(i, &self.demo_query())
+            && !self.is_beyond_the_list(i)
             && (i == self.selected || !self.folded_away(self.section_at(i)) || !self.in_sections())
     }
 
@@ -5228,7 +5352,8 @@ impl HiTechCloudMail {
     fn unread_listed(&self) -> usize {
         let query = self.demo_query();
         (0..self.mails.len())
-            .filter(|&i| self.mails[i].unread && self.shows(i, &query))
+            .filter(|&i| self.mails[i].unread && !self.mails[i].beyond)
+            .filter(|&i| self.shows(i, &query))
             .count()
     }
 
@@ -5268,7 +5393,8 @@ impl HiTechCloudMail {
     /// Whether any thread is listed, without collecting them.
     pub(super) fn any_visible(&self) -> bool {
         let query = self.demo_query();
-        (0..self.mails.len()).any(|i| self.shows(i, &query))
+        (0..self.mails.len()).any(|i| !self.mails[i].beyond && self.shows(i, &query))
+            || (self.open_group.is_some() && (self.more_older() || !self.shown_rows().is_empty()))
     }
 
     /// The sample data is searched locally, for this.
@@ -5313,14 +5439,13 @@ impl HiTechCloudMail {
             (true, View::Promotions) => !self.done[i] && self.mails[i].header.unsubscribe.is_some(),
             (true, View::Inbox | View::ALL_INBOXES) if self.mails[i].is_sample_draft() => false,
             (true, View::Inbox | View::ALL_INBOXES) | (false, _) => {
-                // The open thread stays listed under Unread even once it is read, unless it
-                // was read already when Unread was picked.
+                // The open thread stays listed under Unread even once it is read
+                // (`unread_held`).
                 !self.done[i]
                     && (!self.unread_only
                         || self.mails[i].unread
                         || (i == self.selected
-                            && self.unread_left_out.as_ref()
-                                != Some(&self.thread_key(&self.mails[i]))))
+                            && self.unread_held.as_ref() == Some(&self.thread_key(&self.mails[i]))))
             }
             (true, _) => false,
         }
@@ -5347,7 +5472,7 @@ impl HiTechCloudMail {
             // The page has the keys.
         } else if self.in_files() {
             self.files_step(delta, cx);
-        } else if delta.abs() == 1 && self.aimless() {
+        } else if delta.abs() == 1 && self.group_cursor.is_none() && self.aimless() {
             // No row lit (no split) or none open (beside the reader): the first J or K
             // lights, or opens, the one it moves from.
             self.aim(cx);
@@ -5357,15 +5482,31 @@ impl HiTechCloudMail {
             self.list_cursor = true;
             // Moved on: a thread asked for earlier does not take over when it is listed.
             self.open_when_listed = None;
-            let visible = self.visible();
-            if let Some(pos) = visible.iter().position(|i| *i == self.selected) {
-                let next = keyboard::step(pos, delta, visible.len());
-                self.open(visible[next]);
-                // No split: J and K move along the list, opening nothing until Return.
-                if self.list_fills() {
-                    self.load_selected(cx);
-                } else {
-                    self.open_selected(cx);
+            let stops = self.stops();
+            let next = match self.cursor_in(&stops) {
+                Some(pos) => Some(keyboard::step(pos, delta, stops.slots.len())),
+                None if stops.slots.is_empty() || !self.off_the_list() => None,
+                None if delta.abs() == 1 => Some(0),
+                None => Some(keyboard::step(0, delta, stops.slots.len())),
+            };
+            if let Some(next) = next {
+                if delta > 0 && next + 1 == stops.slots.len() {
+                    self.wake_older(cx);
+                }
+                match stops.slots[next] {
+                    list::Slot::Row(row) => {
+                        self.open(row);
+                        // No split: J and K move along the list, opening nothing until Return.
+                        if self.list_fills() {
+                            self.load_selected(cx);
+                        } else {
+                            self.open_selected(cx);
+                        }
+                    }
+                    // Nor does a group open as the keys pass it.
+                    group => {
+                        self.light_group(group, &stops);
+                    }
                 }
                 if next == 0 {
                     // The top, with the heading above the first thread.
@@ -5378,25 +5519,22 @@ impl HiTechCloudMail {
         cx.notify();
     }
 
-    /// The next unread conversation below the open one, in the list's visible order, from
-    /// any account under All inboxes. None at the end of the list: it does not wrap.
-    pub(super) fn next_unread_row(&self) -> Option<usize> {
-        let visible = self.visible();
-        let at = visible.iter().position(|i| *i == self.selected)?;
-        visible[at + 1..]
-            .iter()
-            .copied()
-            .find(|&i| self.mails[i].unread)
-    }
-
-    /// Opens `next_unread_row`, as J would open a row. Nothing when none is left, or when
-    /// several conversations are picked, since then "next" is not clear.
+    /// Opens the next unread conversation below the open one (`next_unread_in`), as J would
+    /// open a row, from any account under All inboxes; a group with unread mail is lit.
+    /// Nothing when none is left, or when several conversations are picked, since then
+    /// "next" is not clear.
     pub(super) fn open_next_unread(&mut self, cx: &mut Context<Self>) {
         if self.picked.len() > 1 {
             return;
         }
-        if let Some(row) = self.next_unread_row() {
-            self.open_unread(row, cx);
+        let stops = self.stops();
+        match self.next_unread_in(&stops) {
+            Some(list::Slot::Row(row)) => self.open_unread(row, cx),
+            Some(group) => {
+                self.light_group(group, &stops);
+                cx.notify();
+            }
+            None => {}
         }
     }
 
@@ -5457,11 +5595,16 @@ impl HiTechCloudMail {
 
     /// Opens a thread and records the previous one so Back can return to it.
     fn open(&mut self, i: usize) {
+        self.group_cursor = None;
         if i != self.selected {
             // A note being written in the reader stays with its conversation, to go on with
             // when it is open again (`note_card.rs`).
             self.leave_note_edits();
-            self.back.push(self.selected);
+            // Only a conversation that was showing: the lit row of an idle pane is no
+            // place to go back to, and going there would read it.
+            if !self.reader_idle {
+                self.back.push(self.selected);
+            }
             self.forward.clear();
             self.selected = i;
         }
@@ -5480,16 +5623,45 @@ impl HiTechCloudMail {
         if self.close_subscriptions(cx) {
             return;
         }
-        // Skip threads that were marked done in the meantime.
+        // Skip threads that were marked done in the meantime. With none left, nothing
+        // opens: the row lit in an idle pane would be read.
         while let Some(i) = self.back.pop() {
             if !self.done[i] {
-                self.forward.push(self.selected);
+                if !self.reader_idle {
+                    self.forward.push(self.selected);
+                }
                 self.selected = i;
+                self.open_selected(cx);
                 break;
             }
         }
-        self.open_selected(cx);
         cx.notify();
+    }
+
+    /// The mouse's back button (and a Mac's swipe between pages): with no split, from the
+    /// open conversation to the list, as the reader's back arrow, and on the list nothing
+    /// (a conversation opened there would be read unseen); otherwise as the toolbar's
+    /// back arrow, and nothing when it is dimmed (never opening the top conversation).
+    fn mouse_back(&mut self, cx: &mut Context<Self>) {
+        if self.no_split() && !self.list_open && self.compose.is_none() && !self.palette {
+            self.show_list(true, cx);
+            self.list_by_back = true;
+        } else if !self.list_fills() && self.can_go_back() {
+            self.go_back(cx);
+        }
+    }
+
+    /// The mouse's forward button: with no split, back into the conversation the back
+    /// button left; otherwise as the toolbar's forward arrow, when it is not dimmed.
+    fn mouse_forward(&mut self, cx: &mut Context<Self>) {
+        if self.list_fills() {
+            if self.list_by_back && self.visible().contains(&self.selected) {
+                self.show_list(false, cx);
+                self.open_selected(cx);
+            }
+        } else if self.can_go_forward() {
+            self.go_forward(cx);
+        }
     }
 
     fn go_forward(&mut self, cx: &mut Context<Self>) {
@@ -5498,12 +5670,14 @@ impl HiTechCloudMail {
         }
         while let Some(i) = self.forward.pop() {
             if !self.done[i] {
-                self.back.push(self.selected);
+                if !self.reader_idle {
+                    self.back.push(self.selected);
+                }
                 self.selected = i;
+                self.open_selected(cx);
                 break;
             }
         }
-        self.open_selected(cx);
         cx.notify();
     }
 }
@@ -6536,6 +6710,15 @@ impl HiTechCloudMail {
                 this.toggle_menu(Menu::More, window, cx)
             });
         }
+        if let Some(opens) = self.grouped_on_start.take() {
+            // Once the list and the message are drawn: a menu opens at what it is for.
+            cx.spawn_in(window, async move |this, cx| {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                this.update_in(cx, |this, _, cx| this.open_on_start(opens, cx))
+                    .ok();
+            })
+            .detach();
+        }
         if std::mem::take(&mut self.quick_on_start) {
             cx.defer_in(window, |this, window, cx| {
                 this.toggle_menu(Menu::Quick, window, cx)
@@ -6746,14 +6929,19 @@ impl HiTechCloudMail {
         }
         // Empty, with more out there that did not come: asked again in a while.
         self.tend_unlisted(cx);
+        self.tend_groups(cx);
+        // After what tends the mail: from here on it is only drawn.
+        self.keep_groups_for_frame(cx);
         // Infinite list: the next page starts loading a few screens before the end of the
         // list (or straight away when the list does not fill the pane yet), and one page is
         // kept ahead: a page that lands within that reach asks for the next one. A check
         // running meanwhile does not hold it up (`load_more` drops a page it outdated).
-        // Not under a folded Everything else: its rows are not shown.
+        // Not under a folded Everything else (`in_sections`): its rows are not shown. Nor under
+        // Unread with nothing unread: its list never fills, and every page would load.
         let seeking = self.seeking_unread();
-        if self.more().is_some()
-            && !self.loading_more
+        if self.more_to_list()
+            && !self.unread_empty()
+            && !self.loading_page()
             && (seeking || !(self.in_sections() && self.folded_away(list::Section::Rest)))
             && (seeking
                 || !self.list_laid_out()
@@ -6868,7 +7056,7 @@ impl HiTechCloudMail {
             self.pull_gen += 1;
         }
         self.watch_edge(window, cx);
-        self.open_new_unread(cx);
+        self.settle_unread(cx);
         let place = self.sidebar_place(0.);
         if place.is_none() {
             // Nothing see-through to blur behind (`erase::sidebar` says where it is).
@@ -6882,9 +7070,13 @@ impl HiTechCloudMail {
         if self.peek.moving() || self.sidebar_sliding() {
             window.request_animation_frame();
         }
-        // Files says itself what it has none of, under its filters. Looking for the unread
-        // further down, the list shows, with its filters and the rows still to come.
-        let empty = !self.any_visible() && !self.in_files() && !self.seeking_unread();
+        // Files says itself what it has none of, under its filters, and so does Unread.
+        // Looking for the unread further down, the list shows, with its filters and the rows
+        // still to come.
+        let empty = !self.any_visible()
+            && !self.in_files()
+            && !self.seeking_unread()
+            && !self.unread_empty();
         // An inbox known to be empty, checked again: the sky, waiting.
         // Also while it opens to what was empty last time.
         let zero_waiting = empty && self.zero_while_loading();
@@ -7323,7 +7515,11 @@ impl HiTechCloudMail {
                     // Back to the mailbox under the page, in the end.
                 } else if !this.picked.is_empty() && !this.palette {
                     this.clear_picked(cx);
-                } else if this.list_fills() && this.list_cursor && !this.palette {
+                } else if this.list_fills()
+                    && this.list_cursor
+                    && this.open_group.is_none()
+                    && !this.palette
+                {
                     // No split: the keyboard's lit row goes dark, as when the list first shows.
                     this.list_cursor = false;
                     cx.notify();
@@ -7339,6 +7535,8 @@ impl HiTechCloudMail {
                     this.request_close_compose(cx);
                 } else if this.no_split() && !this.list_open && !this.palette {
                     this.show_list(true, cx);
+                } else if this.open_group.is_some() && !this.palette {
+                    this.close_group(cx);
                 } else if !this.no_split() && !this.reader_idle && !this.palette {
                     // Beside the list: the open thread closes, back to the idle pane.
                     this.reader_idle = true;
@@ -7358,6 +7556,8 @@ impl HiTechCloudMail {
                     this.run_palette(cx);
                 } else if this.pane == Pane::Sidebar {
                     this.open_sidebar_row(cx);
+                } else if let Some(entry) = this.group_cursor.clone() {
+                    this.open_group(&entry, true, cx);
                 } else if this.list_fills() {
                     // No split: the thread under the cursor, in the list's place.
                     if this.visible().contains(&this.selected) && this.aim(cx) {
@@ -7389,6 +7589,14 @@ impl HiTechCloudMail {
             .when(!self.modal_open(), |d| {
                 d.on_action(cx.listener(|this, _: &Back, _, cx| this.go_back(cx)))
                     .on_action(cx.listener(|this, _: &Forward, _, cx| this.go_forward(cx)))
+                    .on_mouse_down(
+                        MouseButton::Navigate(gpui::NavigationDirection::Back),
+                        cx.listener(|this, _, _, cx| this.mouse_back(cx)),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Navigate(gpui::NavigationDirection::Forward),
+                        cx.listener(|this, _, _, cx| this.mouse_forward(cx)),
+                    )
             })
             .on_action(cx.listener(|this, _: &Reload, _, cx| this.reload(cx)))
             .on_action(cx.listener(|this, _: &MenuReload, _, cx| this.reload(cx)))

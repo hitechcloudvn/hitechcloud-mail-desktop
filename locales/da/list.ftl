@@ -61,6 +61,8 @@ list-new-message = Ny besked
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Intet ulæst i { $mailbox }
+list-empty-unread-line = Det, du har læst, er her stadig.
 list-empty-search-title = Ingen resultater
 # { $query } is what was searched for.
 list-empty-search-line = Intet matcher “{ $query }”.
@@ -154,6 +156,26 @@ list-row-messages-a11y =
         [one] { $n } besked
        *[other] { $n } beskeder
     }
+list-row-group-a11y = Gruppe
+list-group-count-more-a11y = { $n } eller flere
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Tilbage til Indbakke
+list-group-done-title =
+    { $n ->
+        [one] Markér { $n } samtale som færdig?
+       *[other] Markér { $n } samtaler som færdige?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Flyt { $n } samtale til papirkurven?
+       *[other] Flyt { $n } samtaler til papirkurven?
+    }
+list-group-ask-starred =
+    { $n ->
+        [one] { $n } af dem er stjernemarkeret.
+       *[other] { $n } af dem er stjernemarkerede.
+    }
+list-group-ask-older = Ældre samtaler med denne afsender bliver.
 list-row-invite-a11y = Invitation
 list-row-attachments-a11y = Vedhæftede filer
 list-row-note-a11y = Note: { $note }

@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [0.1.91-hitechcloud.3] - 2026-12-30
+
+<!-- hitechcloud:keep -->
+HiTechCloud Mail on Nimbra after 0.1.91 (commit e824600), with the engine hitechcloud-mail-core 0.1.143-hitechcloud.1. The builds are self-signed (bản tự ký), as in 0.1.91-hitechcloud.2.
+<!-- /hitechcloud:keep -->
+
+### New
+
+- **Group mail by sender.** Turn it on in Settings › Appearance and the conversations with one person or service share one row, so a busy sender no longer fills your inbox. Open the row to see them all, with older ones loading as you scroll. Right-click it to mark the whole group as read, mark it done, move it or move it to Trash, with one Undo for all of it. It's off until you turn it on. Thanks, [dvasyliev](https://github.com/dvasyliev).
+- **Go back and forward with your mouse's side buttons**, through the conversations you had open. With **No split**, back goes to the list and forward opens the conversation again. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Save attachments with a quick action.** **Save attachments to**, a new step in Settings › Shortcuts › Quick actions, saves a conversation's files to a folder on your computer or network before the action archives or moves it. If a file can't be saved, that conversation stays where it is and HiTechCloud Mail names the file. Files already in the folder are never overwritten. Thanks, [kurrat](https://github.com/kurrat).
+
+### Changed
+
+- **Unread stays open when nothing is unread.** Clearing your last unread email no longer jumps back to All, where the next key could act on an email you had already read. The list says nothing is unread, with nothing selected, and new mail shows there as it comes. You can pick Unread at any time. Thanks, [kzssc](https://github.com/kzssc) and [tomav](https://github.com/tomav), for the idea.
+
+### Fixed
+
+- **A deleted label no longer stops new mail.** If a label you had opened in HiTechCloud Mail was deleted somewhere else, the account could stop checking for new mail when HiTechCloud Mail had to list its mail again. It now leaves that label out and goes on.
+- **Back and forward open only conversations you had open.** With nothing open, they could go to the row lit in the list and mark it as read. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Black text pasted on a dark theme is readable.** Text copied from a web page, a document or an email kept its black or dark grey, which barely showed while you wrote, sometimes in a white box. It now shows in your theme's text color. The email is still sent with the text's own color.
+- **`⇧V` works in a conversation's own window.** It switches that window between the reader view and the original formatting, and leaves the main window as it is. A new window opens in the view you were reading in. Thanks, [LiukerSun](https://github.com/LiukerSun).
+- **Long color names stay inside their buttons** in Settings › Appearance › Colors, in Czech and other languages. A name that doesn't fit now ends in "…". Thanks, [jvaclavovic](https://github.com/jvaclavovic), for the report.
+- **On Windows, a formatted email scrolls together with its header.** The email ran ahead of the lines around it while you scrolled, long newsletters too. Thanks, [LiukerSun](https://github.com/LiukerSun).
+
 ## [0.1.91-hitechcloud.2] - 2026-12-30
 
 <!-- hitechcloud:keep -->

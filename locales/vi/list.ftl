@@ -59,6 +59,8 @@ list-new-message = Thư mới
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Không có thư chưa đọc trong { $mailbox }
+list-empty-unread-line = Thư bạn đã đọc vẫn còn ở đây.
 list-empty-search-title = Không có kết quả
 # { $query } is what was searched for.
 list-empty-search-line = Không có thư nào khớp với “{ $query }”.
@@ -163,6 +165,29 @@ list-row-messages-a11y =
     { $n ->
        *[other] { $n } thư
     }
+# A row that stands for a grouped sender's conversations.
+list-row-group-a11y = Nhóm
+# How many conversations it holds, while there may be older ones: "12 or more".
+list-group-count-more-a11y = Từ { $n } trở lên
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Về hộp thư đến
+# The question before all of a group's conversations are marked done.
+list-group-done-title =
+    { $n ->
+       *[other] Đánh dấu { $n } cuộc trò chuyện là đã xong?
+    }
+# The question before all of a group's conversations go to Trash.
+list-group-trash-title =
+    { $n ->
+       *[other] Chuyển { $n } cuộc trò chuyện vào Thùng rác?
+    }
+# Under those questions: how many of the conversations are starred.
+list-group-ask-starred =
+    { $n ->
+       *[other] Trong đó { $n } cuộc trò chuyện có gắn sao.
+    }
+# Under those questions, when the sender may have older mail that is not loaded yet.
+list-group-ask-older = Các cuộc trò chuyện cũ hơn với người gửi này vẫn giữ nguyên.
 # It has a calendar invitation.
 list-row-invite-a11y = Lời mời
 # It has files attached.
