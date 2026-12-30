@@ -2,12 +2,20 @@
 
 ## [Unreleased]
 
+## [0.1.91-hitechcloud.2] - 2026-12-30
+
+<!-- hitechcloud:keep -->
+HiTechCloud Mail on Nimbra 0.1.91, with the engine hitechcloud-mail-core 0.1.142-hitechcloud.1. The builds are self-signed (bản tự ký), as in 0.1.91-hitechcloud.1.
+<!-- /hitechcloud:keep -->
+
 ### New
 
 - **Tiếng Việt.** HiTechCloud Mail speaks Vietnamese, everywhere in the app: the menus, the settings, the dates and the line of the day. It follows your system's language, or pick it in Settings › General › Language. "TL:", "Trả lời:" and "Chuyển tiếp:" in a subject are known as reply marks when HiTechCloud Mail looks for conversations about the same thing.
 
 ### Fixed
 
+- **Signing in to Gmail or Outlook through HiTechCloud ID says what went wrong.** When that sign-in is turned off on the server, a permission was not ticked or the provider was out of reach, the app says so instead of "cancelled".
+- **On a computer, the mailbox connected is the one you signed in to**, not the one connected last.
 - The README no longer promises what isn't published yet (updates by itself, package repositories, a package for Arch), and shows the app as it is.
 
 ## [0.1.91-hitechcloud.1] - 2026-12-30
