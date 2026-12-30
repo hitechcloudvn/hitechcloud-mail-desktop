@@ -1364,7 +1364,7 @@ mod tests {
     /// Reads the page's source only: no web view runs in these tests.
     #[test]
     fn writing_help_reads_the_selection_line_by_line() {
-        let page = page("abc123");
+        let page = page(&nonce().expect("random bytes"));
         let (_, report) = page
             .split_once("function reportSelection() {")
             .expect("the page reports its selection");
@@ -1379,7 +1379,7 @@ mod tests {
     /// Reads the page's source only, as above: a quote made again took the list in it along.
     #[test]
     fn a_changed_line_takes_nothing_else_with_it() {
-        let page = page("abc123");
+        let page = page(&nonce().expect("random bytes"));
         let (_, slots) = page
             .split_once("function lineSlots(")
             .expect("the page makes lines");
