@@ -42,6 +42,9 @@ const MOST_THREAD_CHARS: usize = 100_000;
 pub struct Tools {
     /// The assistant, as HiTechCloud Mail could tell it.
     pub(super) client: Arc<str>,
+    /// Message text is marked as its sender's (`text::untrusted`), for a language model to
+    /// read. A program over the REST API gets it as it is (`rest`).
+    marked: bool,
     tool_router: ToolRouter<Self>,
 }
 
@@ -49,6 +52,7 @@ impl Tools {
     pub fn new(client: &str) -> Self {
         Self {
             client: client.into(),
+            marked: true,
             tool_router: Self::tool_router()
                 + Self::write_router()
                 + Self::notes_router()
@@ -56,6 +60,14 @@ impl Tools {
                 + Self::files_router()
                 + Self::show_router()
                 + Self::choices_router(),
+        }
+    }
+
+    /// The same, for a program that asks over the REST API (`rest`).
+    pub(super) fn plain(client: &str) -> Self {
+        Self {
+            marked: false,
+            ..Self::new(client)
         }
     }
 
@@ -615,7 +627,7 @@ impl Tools {
         description = "The email accounts the user allowed assistants to use, with what each allows.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn list_accounts(&self) -> Result<Json<AccountsOut>, String> {
+    pub(super) async fn list_accounts(&self) -> Result<Json<AccountsOut>, String> {
         let access = access::loaded().unwrap_or_default();
         let accounts = accounts().await?;
         let out = accounts
@@ -643,7 +655,7 @@ impl Tools {
         description = "An account's mailboxes: the standard ones, its inbox categories when it has them, and its own labels, folders or tags, with the ids list_threads takes and each one's kind (folder, category or tag).",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn list_mailboxes(
+    pub(super) async fn list_mailboxes(
         &self,
         Parameters(input): Parameters<AccountIn>,
     ) -> Result<Json<MailboxesOut>, String> {
@@ -679,7 +691,7 @@ impl Tools {
         description = "A page of a mailbox's threads, newest first: summaries only (read_thread has the messages).",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn list_threads(
+    pub(super) async fn list_threads(
         &self,
         Parameters(input): Parameters<ListIn>,
     ) -> Result<Json<ThreadsOut>, String> {
@@ -735,7 +747,7 @@ impl Tools {
         description = "Searches mail with Gmail-style operators, in one account or in every allowed account. Returns thread summaries, newest first.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn search_threads(
+    pub(super) async fn search_threads(
         &self,
         Parameters(input): Parameters<SearchIn>,
     ) -> Result<Json<ThreadsOut>, String> {
@@ -796,7 +808,7 @@ impl Tools {
         description = "A thread's messages, oldest first, as plain text with their senders, recipients, dates and attachments. Quoted history is left out unless include_quoted is true; text is cut at max_chars (truncated says so).",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn read_thread(
+    pub(super) async fn read_thread(
         &self,
         Parameters(input): Parameters<ThreadIn>,
     ) -> Result<Json<ThreadOut>, String> {
@@ -812,7 +824,14 @@ impl Tools {
                 .max_chars
                 .map(|n| n.clamp(1000, MOST_THREAD_CHARS as i32) as usize)
                 .unwrap_or(THREAD_CHARS);
-            let mut out = thread_out(&linked.email, &thread_id, &messages, with_quoted, most);
+            let mut out = thread_out(
+                &linked.email,
+                &thread_id,
+                &messages,
+                with_quoted,
+                most,
+                self.marked,
+            );
             out.user_note = crate::notes::get(&linked.id, &thread_id).map(|n| n.text);
             Ok(Json(out))
         }
@@ -863,6 +882,7 @@ impl Tools {
                         &messages,
                         input.include_quoted.unwrap_or(false),
                         most,
+                        self.marked,
                     )));
                 }
             }
@@ -892,7 +912,7 @@ impl Tools {
         description = "The files attached to a thread's messages: names, types and sizes (no content).",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn list_attachments(
+    pub(super) async fn list_attachments(
         &self,
         Parameters(input): Parameters<ThreadIn>,
     ) -> Result<Json<AttachmentsOut>, String> {
@@ -917,7 +937,7 @@ impl Tools {
     }
 }
 
-/// A thread for an assistant: each message's text wrapped and marked as the sender's, the
+/// A thread for an assistant: each message's text marked as the sender's (`marked`), the
 /// whole within `most` characters.
 fn thread_out(
     account: &str,
@@ -925,6 +945,7 @@ fn thread_out(
     messages: &[mail::Message],
     with_quoted: bool,
     most: usize,
+    marked: bool,
 ) -> ThreadOut {
     let mut left = most;
     let mut truncated = false;
@@ -938,8 +959,10 @@ fn thread_out(
             if cut {
                 written.push_str("\n[… cut here: max_chars reached]");
             }
-            let wrapped =
-                text::untrusted("untrusted_email_body", "from", &m.from.address, &written);
+            if marked {
+                written =
+                    text::untrusted("untrusted_email_body", "from", &m.from.address, &written);
+            }
             MessageOut {
                 message_id: m.key.clone(),
                 from: person(&m.from),
@@ -948,7 +971,7 @@ fn thread_out(
                 date: date(m.timestamp_ms),
                 unread: m.unread,
                 draft: m.draft,
-                body: wrapped,
+                body: written,
                 quoted_left_out: body.quoted_left_out,
                 attachments: m.attachments.iter().map(attachment_out).collect(),
                 link: hitechcloud_mail_core::links::message_link(&m.message_id),
@@ -1063,7 +1086,7 @@ mod tests {
         fake.add(summary);
         let mut message = fake.thread("t").unwrap().remove(0);
         message.message_id = "<one@x.test>".into();
-        let out = thread_out("me@x.test", "t", &[message], false, 1000);
+        let out = thread_out("me@x.test", "t", &[message], false, 1000, true);
         assert_eq!(
             out.messages[0].link.as_deref(),
             Some("hitechcloud-mail://message/%3Cone@x.test%3E")

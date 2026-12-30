@@ -45,6 +45,7 @@ Assistants are off until you turn them on, and are covered in full in [Assistant
 - **Mail an assistant reads leaves your Mac.** With assistants on, the mail of the accounts you allow goes to that assistant's provider (Anthropic for Claude, for example), under its terms. HiTechCloud Mail never trains on your mail and sends nothing to a server of its own.
 - **Only what you allow.** Each account allows nothing until you choose its level in **Settings › Assistants MCP**: Read, Triage, Drafts or Send. Each new assistant is asked about once, and **Recent activity** lists everything assistants did, without the text of any message.
 - **Nothing sent without you.** A message an assistant wants to send opens in HiTechCloud Mail, whole, and goes only when you press Send there; you can still undo it for a few seconds after.
+- **The REST API stays on your computer.** It is off until you turn it on, answers only programs on this computer that have your key, and reaches only the accounts and levels you chose. What those programs do with your mail is up to them. See [REST API](rest-api.md).
 
 ## Telemetry
 

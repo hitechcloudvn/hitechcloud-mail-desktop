@@ -47,6 +47,19 @@ pub struct Access {
     /// Files on this computer assistants may attach to their drafts (`local`).
     #[serde(default)]
     pub files: super::local::Files,
+    /// The REST API (`rest`), off unless the user turns it on.
+    #[serde(default)]
+    pub api: Api,
+}
+
+/// Whether programs on this computer may use the REST API, and the key they need.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Api {
+    #[serde(default)]
+    pub on: bool,
+    /// The key's SHA-256, never the key: it is shown once, when it is made. Empty before.
+    #[serde(default)]
+    pub key: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

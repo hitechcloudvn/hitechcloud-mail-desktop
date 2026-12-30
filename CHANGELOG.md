@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### New
+
+- **A REST API for your scripts and programs.** With a key you make in Settings › Assistants MCP › REST API, they can list, search and read mail, fetch attachments, archive, label and snooze, and write drafts, in the accounts you allow and at the level you pick. It answers on your own computer only, sends nothing without your yes in HiTechCloud Mail, and is off until you turn it on. [REST API](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/blob/main/docs/rest-api.md) has the details.
+
 ## [0.1.90-hitechcloud.1] - 2026-12-29
 
 <!-- hitechcloud:keep -->

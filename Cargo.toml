@@ -52,6 +52,8 @@ raw-window-handle = "0.6"
 # stream, and the runtime it needs.
 rmcp = { version = "~3.15", default-features = false, features = ["server", "macros", "schemars", "transport-async-rw"] }
 schemars = "1.2"
+# Reads the requests of the REST API (`src/mcp/rest.rs`).
+httparse = "1.10"
 tokio = { version = "1.54", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
 scraper = "0.29.0"
 serde = { version = "1.0.229", features = ["derive"] }

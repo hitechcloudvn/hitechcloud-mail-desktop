@@ -823,6 +823,17 @@ settings-assistants-files-any-detail = Açabildiğiniz herhangi bir dosya; gizli
 settings-assistants-files-any-warning = Bir asistan, bir e-posta ona bunu söylediğinde bile dosyalarınızdan herhangi birini bir taslağa ekleyebilir. Göndermeden önce her dosyaya bakın.
 # The button of the system's folder picker.
 settings-assistants-files-choose = İzin ver
+settings-assistants-api = REST API
+settings-assistants-api-on = Programların REST API kullanmasına izin ver
+settings-assistants-api-on-detail = Bu { -device } üzerindeki betikler ve uygulamalar, bir anahtarla hesaplarınıza yukarıdaki düzeyde erişebilir.
+settings-assistants-api-problem = REST API başlatılamadı: { $why }
+settings-assistants-api-key = Anahtar
+settings-assistants-api-key-none = API’yi kullanmak için bir anahtar oluşturun.
+settings-assistants-api-key-made = Yeni anahtar, oluşturduğunuz anahtarın yerini alır; eskisi çalışmaz olur.
+settings-assistants-api-new-key = Yeni anahtar kopyala
+settings-assistants-api-key-copied = Anahtar kopyalandı. Güvenli bir yerde saklayın: bir daha gösterilmez.
+settings-assistants-api-try = Deneyin
+settings-assistants-api-try-detail = Bunu bir terminalde kendi anahtarınızla çalıştırın.
 settings-assistants-connect-title = Bir asistan bağlayın
 settings-assistants-claude-code = HiTechCloud Mail’yı Claude Code’a eklemek için bunu bir terminalde bir kez çalıştırın.
 settings-assistants-copy = Kopyala

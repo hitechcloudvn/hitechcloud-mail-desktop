@@ -875,6 +875,17 @@ settings-assistants-files-any-detail = Будь-який файл, який ви
 settings-assistants-files-any-warning = Асистент може додати до чернетки будь-який ваш файл, навіть якщо про це просить лист. Перевіряйте кожен файл перед надсиланням.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Дозволити
+settings-assistants-api = REST API
+settings-assistants-api-on = Дозволити програмам використовувати REST API
+settings-assistants-api-on-detail = Скрипти й програми на цьому { -device } можуть звертатися до ваших облікових записів за допомогою ключа, до кожного на вибраному вище рівні.
+settings-assistants-api-problem = Не вдалося запустити REST API: { $why }
+settings-assistants-api-key = Ключ
+settings-assistants-api-key-none = Створіть ключ, щоб використовувати API.
+settings-assistants-api-key-made = Новий ключ замінить створений раніше, і той перестане працювати.
+settings-assistants-api-new-key = Скопіювати новий ключ
+settings-assistants-api-key-copied = Ключ скопійовано. Зберігайте його в надійному місці: більше його не буде показано.
+settings-assistants-api-try = Спробувати
+settings-assistants-api-try-detail = Виконайте це в терміналі зі своїм ключем.
 settings-assistants-connect-title = Підключити асистента
 settings-assistants-claude-code = Виконайте це один раз у терміналі, щоб додати HiTechCloud Mail до Claude Code.
 settings-assistants-copy = Копіювати

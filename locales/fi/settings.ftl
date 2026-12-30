@@ -835,6 +835,17 @@ settings-assistants-files-any-detail = Mikä tahansa tiedosto, jonka voit avata,
 settings-assistants-files-any-warning = Avustaja voi liittää luonnokseen minkä tahansa tiedostosi, myös silloin kun sähköposti käskee sitä. Katso jokainen tiedosto ennen lähettämistä.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Salli
+settings-assistants-api = REST API
+settings-assistants-api-on = Salli ohjelmien käyttää REST-rajapintaa
+settings-assistants-api-on-detail = Skriptit ja apit tässä { -device } pääsevät tileihisi avaimella, kuhunkin yllä valitulla tasolla.
+settings-assistants-api-problem = REST-rajapinta ei käynnistynyt: { $why }
+settings-assistants-api-key = Avain
+settings-assistants-api-key-none = Luo avain, jotta voit käyttää rajapintaa.
+settings-assistants-api-key-made = Uusi avain korvaa aiemmin luomasi, joka lakkaa toimimasta.
+settings-assistants-api-new-key = Kopioi uusi avain
+settings-assistants-api-key-copied = Avain kopioitu. Säilytä se turvallisessa paikassa: sitä ei näytetä uudelleen.
+settings-assistants-api-try = Kokeile
+settings-assistants-api-try-detail = Suorita tämä päätteessä omalla avaimellasi.
 settings-assistants-connect-title = Yhdistä avustaja
 settings-assistants-claude-code = Suorita tämä kerran päätteessä, niin HiTechCloud Mail lisätään Claude Codeen.
 settings-assistants-copy = Kopioi

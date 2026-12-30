@@ -853,6 +853,17 @@ settings-assistants-files-any-detail = Orice fișier pe care îl puteți deschid
 settings-assistants-files-any-warning = Un asistent poate atașa la o ciornă orice fișier al dvs., chiar și atunci când un e-mail îi cere asta. Verificați fiecare fișier înainte de trimitere.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Permite
+settings-assistants-api = REST API
+settings-assistants-api-on = Permiteți programelor să folosească un API REST
+settings-assistants-api-on-detail = Scripturile și aplicațiile de pe acest { -device } pot accesa conturile dvs., fiecare la nivelul de mai sus, cu o cheie.
+settings-assistants-api-problem = API-ul REST nu a putut porni: { $why }
+settings-assistants-api-key = Cheie
+settings-assistants-api-key-none = Creați o cheie pentru a folosi API-ul.
+settings-assistants-api-key-made = O cheie nouă o înlocuiește pe cea creată, care nu mai funcționează.
+settings-assistants-api-new-key = Copiați o cheie nouă
+settings-assistants-api-key-copied = Cheie copiată. Păstrați-o într-un loc sigur: nu va mai fi afișată.
+settings-assistants-api-try = Încercați
+settings-assistants-api-try-detail = Rulați aceasta într-un terminal, cu cheia dvs.
 settings-assistants-connect-title = Conectați un asistent
 settings-assistants-claude-code = Rulați o dată această comandă într-un terminal pentru a adăuga HiTechCloud Mail în Claude Code.
 settings-assistants-copy = Copiază

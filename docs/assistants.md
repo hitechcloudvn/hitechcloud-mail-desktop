@@ -258,7 +258,8 @@ which passes MCP's bytes to the running app over a socket only you can use:
 `$XDG_RUNTIME_DIR/vn.hitechcloud.mail/mcp` on Linux, the named pipe
 `\\.\pipe\HiTechCloudMail.MCP.<user>` (your account alone) on Windows. So the engine keeps one
 owner: the app's sign-ins, connections and encrypted stores, never a second process's, and
-no other program can reach the server through the network.
+no other program can reach the server through the network. The one exception is the
+[REST API](rest-api.md), which you turn on yourself: it answers on `127.0.0.1`, to who has your key.
 
 On a Mac signed by HiTechCloud Mail's team, the app serves only a helper signed by that team as
 `vn.hitechcloud.mail.mcp`, checked by the connection's audit token. Levels, the assistants

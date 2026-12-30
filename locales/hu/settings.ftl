@@ -823,6 +823,17 @@ settings-assistants-files-any-detail = Bármely fájl, amelyet megnyithat, kivé
 settings-assistants-files-any-warning = Egy asszisztens bármelyik fájlját csatolhatja egy piszkozathoz, akkor is, ha egy e-mail erre utasítja. Küldés előtt nézzen meg minden fájlt.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Engedélyezés
+settings-assistants-api = REST API
+settings-assistants-api-on = REST API engedélyezése programoknak
+settings-assistants-api-on-detail = Az ezen a { -device } futó szkriptek és alkalmazások kulccsal elérhetik a fiókjait, mindegyiket a fenti szinten.
+settings-assistants-api-problem = A REST API nem tudott elindulni: { $why }
+settings-assistants-api-key = Kulcs
+settings-assistants-api-key-none = Az API használatához hozzon létre egy kulcsot.
+settings-assistants-api-key-made = Az új kulcs a korábban létrehozott helyébe lép, amely többé nem működik.
+settings-assistants-api-new-key = Új kulcs másolása
+settings-assistants-api-key-copied = Kulcs kimásolva. Tartsa biztonságos helyen: többé nem jelenik meg.
+settings-assistants-api-try = Próbálja ki
+settings-assistants-api-try-detail = Futtassa ezt egy terminálban, a saját kulcsával.
 settings-assistants-connect-title = Asszisztens csatlakoztatása
 settings-assistants-claude-code = Futtassa ezt egyszer egy terminálban, hogy hozzáadja a HiTechCloud Mail a Claude Code-hoz.
 settings-assistants-copy = Másolás

@@ -117,7 +117,7 @@ impl Tools {
         description = "Lists an account's filters: each a search that new mail must match and what HiTechCloud Mail then does to it (archive, mark read, star, add labels, move to a folder, or trash). Kept on this computer.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn list_filters(
+    pub(super) async fn list_filters(
         &self,
         Parameters(input): Parameters<FiltersIn>,
     ) -> Result<Json<FiltersOut>, String> {

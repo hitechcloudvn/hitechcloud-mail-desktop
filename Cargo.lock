@@ -3652,6 +3652,7 @@ dependencies = [
  "gpui_platform_linux",
  "gpui_platform_windows",
  "hitechcloud-mail-core",
+ "httparse",
  "image",
  "inventory",
  "jiff 0.2.46",
