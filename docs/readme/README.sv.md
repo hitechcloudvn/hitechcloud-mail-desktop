@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="HiTechCloudMails fönster: sidofältet med den delade inkorgen, brevlådor och etiketter, trådlistan och ett öppet mejl." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="HiTechCloudMails fönster: sidofältet med den delade inkorgen, brevlådor och etiketter, trådlistan och ett öppet mejl." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## Teman
 
-Tio färguppsättningar, var och en i ljust och mörkt, och listan upplagd som du vill: bredvid läsrutan eller över hela fönstret, i tre tätheter. Allt finns under Inställningar › Utseende. [Prova alla på hitechcloud.vn](https://hitechcloud.vn/).
-
-### Layouter
-
-<table>
-  <tr>
-    <th>Till höger om listan</th>
-    <th>Ingen delning</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Färger
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Vill du ha fler? [Bläddra bland teman från communityn](https://hitechcloud.vn/) eller dela ditt eget.
+Tio färguppsättningar, var och en i ljust och mörkt, och listan upplagd som du vill: bredvid läsrutan eller över hela fönstret, i tre tätheter. Allt finns under Inställningar › Utseende.
 
 ## Konton
 
@@ -193,11 +98,10 @@ Ny e-post kommer direkt där servern stöder det (IMAP IDLE, JMAP push), och bar
 - **Windows** (10 och 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows kan varna för en okänd utgivare: välj **Mer information** och sedan **Kör ändå**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 och arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (`zypper install` på openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** lägg till HiTechCloudMails paketförråd en gång, som [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest) visar, och kör sedan `sudo pacman -Syu hitechcloud-mail-bin`. Eller ladda ner versionens `PKGBUILD` och kör `makepkg -si`.
 - **Vilken distribution som helst, inget att installera:** versionens AppImage (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, med WPE WebKit inuti): gör den körbar med `chmod +x` och starta den. Kräver glibc 2.35 eller senare (Ubuntu 22.04, Debian 12, Fedora 36 och senare).
 - **Eller** versionens tarball, och sedan `./install.sh` (till `~/.local`, utan root).
 
-HiTechCloud Mail uppdaterar sig själv på Mac och Windows, och via systemets uppdateringar på Linux: .deb- och .rpm-paketen lägger till HiTechCloudMails paketförråd (apt, dnf, zypper), på Arch kommer nya versioner med `pacman -Syu`, och AppImage-versionen och HiTechCloud Mail från tarballen uppdaterar sig själva. Alla Linux-paket och paketförråd är signerade med nyckeln `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Den är i alfa: räkna med skavanker. [Anslut din e-post](../../docs/accounts.md) täcker Gmail, Microsoft, IMAP och JMAP, i [CHANGELOG.md](../../CHANGELOG.md) står det som är nytt, och [Utveckla HiTechCloud Mail](../../docs/development.md) visar hur du bygger den själv.
+Den är i alfa: räkna med skavanker. [Anslut din e-post](../../docs/accounts.md) täcker Gmail, Microsoft, IMAP och JMAP, i [CHANGELOG.md](../../CHANGELOG.md) står det som är nytt, och [Utveckla HiTechCloud Mail](../../docs/development.md) visar hur du bygger den själv.
 
 <a id="keys"></a>
 

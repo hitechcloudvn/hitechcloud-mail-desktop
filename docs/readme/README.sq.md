@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="Dritarja e HiTechCloudMail-s: shiriti anësor me kutinë hyrëse të ndarë, kutitë postare dhe etiketat, lista e bisedave dhe një email i hapur." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="Dritarja e HiTechCloudMail-s: shiriti anësor me kutinë hyrëse të ndarë, kutitë postare dhe etiketat, lista e bisedave dhe një email i hapur." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## Temat
 
-Dhjetë grupe ngjyrash, secili në version të çelët dhe të errët, dhe lista e vendosur si ju pëlqen: pranë panelit të leximit ose përgjatë gjithë dritares, në tri dendësi. Të gjitha te Preferencat › Pamja. [Provojini të gjitha te hitechcloud.vn](https://hitechcloud.vn/).
-
-### Paraqitjet
-
-<table>
-  <tr>
-    <th>Djathtas listës</th>
-    <th>Pa ndarje</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Ngjyrat
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Doni më shumë? [Shfletoni temat nga komuniteti](https://hitechcloud.vn/) ose ndani tuajën.
+Dhjetë grupe ngjyrash, secili në version të çelët dhe të errët, dhe lista e vendosur si ju pëlqen: pranë panelit të leximit ose përgjatë gjithë dritares, në tri dendësi. Të gjitha te Preferencat › Pamja.
 
 ## Llogaritë
 
@@ -193,11 +98,10 @@ Posta e re mbërrin menjëherë kur serveri e mbështet (IMAP IDLE, JMAP push), 
 - **Windows** (10 dhe 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows mund t’ju paralajmërojë për një botues të panjohur: zgjidhni **Më shumë informacion**, pastaj **Ekzekuto gjithsesi**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 dhe arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (`zypper install` në openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** shtoni një herë repozitorin e HiTechCloudMail-s, siç tregon [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), pastaj `sudo pacman -Syu hitechcloud-mail-bin`. Ose shkarkoni `PKGBUILD` e versionit, pastaj `makepkg -si`.
 - **Çdo shpërndarje, pa instaluar asgjë:** AppImage e versionit (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, me WPE WebKit brenda): jepini `chmod +x` dhe hapeni. Kërkon glibc 2.35 ose më të ri (Ubuntu 22.04, Debian 12, Fedora 36 e më vonë).
 - **Ose** arkivi tar i versionit, pastaj `./install.sh` (në `~/.local`, pa root).
 
-HiTechCloud Mail përditësohet vetë në Mac dhe Windows, dhe në Linux me përditësimet e sistemit: .deb dhe .rpm shtojnë repozitorin e HiTechCloudMail-s (apt, dnf, zypper), në Arch versionet e reja vijnë me `pacman -Syu`, ndërsa AppImage dhe HiTechCloud Mail nga arkivi tar përditësohen vetë. Çdo paketë dhe repozitor për Linux është nënshkruar me çelësin `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Është në fazën alfa: prisni disa mangësi. [Lidhja e postës suaj](../../docs/accounts.md) mbulon Gmail, Microsoft, IMAP dhe JMAP, [CHANGELOG.md](../../CHANGELOG.md) tregon çfarë ka të re, dhe [Zhvillimi i HiTechCloudMail-s](../../docs/development.md) shpjegon si ta ndërtoni vetë.
+Është në fazën alfa: prisni disa mangësi. [Lidhja e postës suaj](../../docs/accounts.md) mbulon Gmail, Microsoft, IMAP dhe JMAP, [CHANGELOG.md](../../CHANGELOG.md) tregon çfarë ka të re, dhe [Zhvillimi i HiTechCloudMail-s](../../docs/development.md) shpjegon si ta ndërtoni vetë.
 
 <a id="keys"></a>
 

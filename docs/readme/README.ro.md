@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="Fereastra HiTechCloud Mail: bara laterală cu inboxul împărțit, căsuțele poștale și etichetele, lista de conversații și un e-mail deschis." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="Fereastra HiTechCloud Mail: bara laterală cu inboxul împărțit, căsuțele poștale și etichetele, lista de conversații și un e-mail deschis." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## Teme
 
-Zece seturi de culori, fiecare în variantă luminoasă și întunecată, și lista așezată cum vă place: lângă panoul de citire sau pe toată lățimea ferestrei, în trei densități. Totul în Setări › Aspect. [Încercați-le pe toate pe hitechcloud.vn](https://hitechcloud.vn/).
-
-### Aranjamente
-
-<table>
-  <tr>
-    <th>În dreapta listei</th>
-    <th>Fără împărțire</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Culori
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Doriți mai multe? [Răsfoiți temele din comunitate](https://hitechcloud.vn/) sau distribuiți-o pe a dumneavoastră.
+Zece seturi de culori, fiecare în variantă luminoasă și întunecată, și lista așezată cum vă place: lângă panoul de citire sau pe toată lățimea ferestrei, în trei densități. Totul în Setări › Aspect.
 
 ## Conturi
 
@@ -193,11 +98,10 @@ E-mailurile noi sosesc imediat acolo unde serverul permite (IMAP IDLE, JMAP push
 - **Windows** (10 și 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows poate avertiza despre un editor necunoscut: alegeți **Mai multe informații**, apoi **Rulare oricum**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 și arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (`zypper install` pe openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** adăugați o singură dată depozitul HiTechCloud Mail, cum arată [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), apoi `sudo pacman -Syu hitechcloud-mail-bin`. Sau descărcați `PKGBUILD` din versiune, apoi rulați `makepkg -si`.
 - **Orice distribuție, fără instalare:** fișierul AppImage al versiunii (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, cu WPE WebKit inclus): faceți-l executabil cu `chmod +x` și rulați-l. Necesită glibc 2.35 sau mai nou (Ubuntu 22.04, Debian 12, Fedora 36 și ulterioare).
 - **Sau** arhiva tar a versiunii, apoi `./install.sh` (în `~/.local`, fără root).
 
-HiTechCloud Mail se actualizează singură pe Mac și Windows, iar pe Linux odată cu actualizările sistemului: pachetele .deb și .rpm adaugă depozitul HiTechCloud Mail (apt, dnf, zypper), pe Arch versiunile noi vin prin `pacman -Syu`, iar AppImage-ul și HiTechCloud Mail din arhiva tar se actualizează singure. Toate pachetele și depozitele pentru Linux sunt semnate cu cheia `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Este în versiune alfa: așteptați-vă la imperfecțiuni. [Conectarea e-mailului](../../docs/accounts.md) acoperă Gmail, Microsoft, IMAP și JMAP, [CHANGELOG.md](../../CHANGELOG.md) conține noutățile, iar [Dezvoltarea HiTechCloud Mail](../../docs/development.md) explică cum o puteți compila.
+Este în versiune alfa: așteptați-vă la imperfecțiuni. [Conectarea e-mailului](../../docs/accounts.md) acoperă Gmail, Microsoft, IMAP și JMAP, [CHANGELOG.md](../../CHANGELOG.md) conține noutățile, iar [Dezvoltarea HiTechCloud Mail](../../docs/development.md) explică cum o puteți compila.
 
 <a id="keys"></a>
 

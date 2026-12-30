@@ -38,6 +38,7 @@ Name[sq]=Mesazh i ri
 Name[sv]=Nytt meddelande
 Name[tr]=Yeni İleti
 Name[uk]=Новий лист
+Name[vi]=Thư mới
 Name[zh_CN]=新邮件
 Name[zh_TW]=新增郵件
 Exec=hitechcloud-mail mailto:

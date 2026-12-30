@@ -46,6 +46,7 @@ NAMES = {
     "hu": "Magyar",
     "ro": "Română",
     "el": "Ελληνικά",
+    "vi": "Tiếng Việt",
 }
 MESSAGE = re.compile(r"^([a-zA-Z][a-zA-Z0-9_-]*)\s*=", re.M)
 

@@ -162,6 +162,7 @@ fn chrono_locale() -> chrono::Locale {
         Language::Hungarian => chrono::Locale::hu_HU,
         Language::Romanian => chrono::Locale::ro_RO,
         Language::Greek => chrono::Locale::el_GR,
+        Language::Vietnamese => chrono::Locale::vi_VN,
     }
 }
 

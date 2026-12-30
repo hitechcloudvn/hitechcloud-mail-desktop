@@ -12,6 +12,7 @@
 
   <p>
     <strong>English</strong> ·
+    <a href="docs/readme/README.vi.md">Tiếng Việt</a> ·
     <a href="docs/readme/README.es.md">Español</a> ·
     <a href="docs/readme/README.de.md">Deutsch</a> ·
     <a href="docs/readme/README.fr.md">Français</a> ·
@@ -51,9 +52,6 @@
   </p>
 </div>
 
-<p align="center">
-</p>
-
 ## Features
 
 - **Fast by nature.** Native Rust on the GPU, no Electron.
@@ -62,114 +60,27 @@
 - **[Spaces](https://hitechcloud.vn/).** Work, Personal and more, each with its own inbox.
 - **Inbox categories.** People, Notifications and Newsletters, or Important and Other, each with a count, per account.
 - **Snooze, reminders,** undo send and send later.
+- **Verified brands.** The sender's BIMI logo with a check when its certificate says so, and S/MIME and OpenPGP signatures checked.
 - **Private.** Your mail stays on your computer, encrypted, offline too.
-- **[AI writing help](https://hitechcloud.vn/).** With the model you choose, off until you want it.
-- **[Assistants](https://hitechcloud.vn/).** Claude, Cursor or any MCP app, in the accounts you allow.
-- **Light and dark [themes](https://hitechcloud.vn/),** plus [community ones](https://hitechcloud.vn/).
-- **Speaks your language,** following your system's.
-- **[Accessible to everyone](https://hitechcloud.vn/).** Screen readers and the keyboard, everywhere.
+- **[AI writing help](docs/ai.md).** With the model you choose, off until you want it.
+- **[Assistants](docs/assistants.md) and a [REST API](docs/rest-api.md).** Claude, Cursor or any MCP app, in the accounts you allow.
+- **Light and dark themes,** in ten color sets.
+- **Speaks 26 languages,** Vietnamese among them, following your system's.
+- **Accessible to everyone.** Screen readers and the keyboard, everywhere.
 
 [Everything it does](docs/guide.md#features)
 
+<p align="center">
+  <img src=".github/assets/screens/en-inbox-dark.png" alt="HiTechCloud Mail in dark: the sidebar, the list and an open conversation" width="100%" />
+</p>
+
 ## Themes
 
-Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane or across the window, at three densities. All in Settings › Appearance. [Try them all on hitechcloud.vn](https://hitechcloud.vn/).
+Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane or across the window, at three densities. All in Settings › Appearance.
 
-### Layouts
-
-<table>
-  <tr>
-    <th>Right of list</th>
-    <th>No split</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Colors
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Looking for more? [Browse the community themes](https://hitechcloud.vn/), or share your own.
+| The inbox in light | Any action, by typing |
+| --- | --- |
+| ![The inbox in light](.github/assets/screens/en-inbox-light.png) | ![The command palette: any action, by typing](.github/assets/screens/en-palette-dark.png) |
 
 ## Accounts
 
@@ -188,11 +99,10 @@ New mail arrives at once where the server supports it (IMAP IDLE, JMAP push), an
 - **Windows** (10 and 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows may warn about an unknown publisher: choose **More info**, then **Run anyway**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 and arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (`zypper install` on openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** add HiTechCloud Mail's repository once, as [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest) shows, then `sudo pacman -Syu hitechcloud-mail-bin`. Or download the release's `PKGBUILD`, then `makepkg -si`.
 - **Any distribution, nothing to install:** the release's AppImage (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, WPE WebKit inside): `chmod +x` it and run it. Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and later).
 - **Or** the release's tarball, then `./install.sh` (into `~/.local`, no root).
 
-HiTechCloud Mail updates itself on the Mac and Windows, and with the system's updates on Linux: the .deb and the .rpm add HiTechCloud Mail's repository (apt, dnf, zypper), on Arch `pacman -Syu` brings new versions, and the AppImage and the tarball's HiTechCloud Mail update themselves. Every Linux package and repository is signed with the key `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. It is in alpha: expect rough edges. [Connecting your mail](docs/accounts.md) covers Gmail, Microsoft, IMAP and JMAP, [CHANGELOG.md](CHANGELOG.md) has what's new, and [Developing HiTechCloud Mail](docs/development.md) has how to build it yourself.
+New versions are on the [releases page](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases); on a Mac, `brew upgrade` brings them too. The app doesn't update itself yet, and its builds aren't signed by Apple or Microsoft: the system may ask before it opens the first time. It is in alpha: expect rough edges. [Connecting your mail](docs/accounts.md) covers Gmail, Microsoft, IMAP and JMAP, [CHANGELOG.md](CHANGELOG.md) has what's new, and [Developing HiTechCloud Mail](docs/development.md) has how to build it yourself.
 
 ## Keys
 

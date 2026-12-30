@@ -1514,6 +1514,7 @@ mod tests {
             Language::PortugueseBrazil,
             Language::Russian,
             Language::Greek,
+            Language::Vietnamese,
         ] {
             assert!(!month_first(language), "{language:?}");
         }

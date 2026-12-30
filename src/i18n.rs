@@ -67,10 +67,11 @@ pub enum Language {
     Hungarian,
     Romanian,
     Greek,
+    Vietnamese,
 }
 
 impl Language {
-    pub const ALL: [Language; 25] = [
+    pub const ALL: [Language; 26] = [
         Language::English,
         Language::German,
         Language::French,
@@ -96,6 +97,7 @@ impl Language {
         Language::Hungarian,
         Language::Romanian,
         Language::Greek,
+        Language::Vietnamese,
     ];
 
     /// Its folder under `locales/`, and what `Settings::language` keeps.
@@ -126,6 +128,7 @@ impl Language {
             Language::Hungarian => "hu",
             Language::Romanian => "ro",
             Language::Greek => "el",
+            Language::Vietnamese => "vi",
         }
     }
 
@@ -157,6 +160,7 @@ impl Language {
             Language::Hungarian => "Magyar",
             Language::Romanian => "Română",
             Language::Greek => "Ελληνικά",
+            Language::Vietnamese => "Tiếng Việt",
         }
     }
 
@@ -188,6 +192,7 @@ impl Language {
             Language::Hungarian => "Hungarian",
             Language::Romanian => "Romanian",
             Language::Greek => "Greek",
+            Language::Vietnamese => "Vietnamese",
         }
     }
 
@@ -219,6 +224,7 @@ impl Language {
             Language::Hungarian => langid!("hu"),
             Language::Romanian => langid!("ro"),
             Language::Greek => langid!("el"),
+            Language::Vietnamese => langid!("vi"),
         }
     }
 
@@ -268,6 +274,7 @@ fn closest(locale: &str) -> Option<Language> {
         "hu" => Some(Language::Hungarian),
         "ro" => Some(Language::Romanian),
         "el" => Some(Language::Greek),
+        "vi" => Some(Language::Vietnamese),
         // By its script when the locale names one ("zh-Hant-TW"), else by where: Taiwan,
         // Hong Kong and Macau write Traditional, everywhere else Simplified.
         "zh" => Some(
@@ -409,6 +416,7 @@ fn number_in(language: Language, n: u64) -> String {
         Language::Hungarian => ("\u{a0}", 4),
         Language::Romanian => (".", 4),
         Language::Greek => (".", 4),
+        Language::Vietnamese => (".", 4),
     };
     let digits = n.to_string();
     if digits.len() < from {

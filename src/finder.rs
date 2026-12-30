@@ -3212,8 +3212,27 @@ const MAX_SUBJECT_WORDS: usize = 8;
 /// commonly has them ("Re:", "Fwd:", "AW:", "SV:", "RE[2]:", repeated).
 pub(super) fn topic(subject: &str) -> &str {
     const MARKS: &[&str] = &[
-        "re", "fw", "fwd", "aw", "wg", "sv", "vs", "vb", "tr", "rv", "antw", "odp", "res", "enc",
-        "ynt", "ilt", "rif", "doorst",
+        "re",
+        "fw",
+        "fwd",
+        "aw",
+        "wg",
+        "sv",
+        "vs",
+        "vb",
+        "tr",
+        "rv",
+        "antw",
+        "odp",
+        "res",
+        "enc",
+        "ynt",
+        "ilt",
+        "rif",
+        "doorst",
+        "tl",
+        "trả lời",
+        "chuyển tiếp",
     ];
     let mut rest = subject.trim();
     loop {
@@ -3224,7 +3243,7 @@ pub(super) fn topic(subject: &str) -> &str {
         let mark = head
             .trim()
             .trim_end_matches(|c: char| c.is_ascii_digit() || "[]()".contains(c))
-            .to_ascii_lowercase();
+            .to_lowercase();
         if !MARKS.contains(&mark.as_str()) {
             return rest;
         }
@@ -3387,6 +3406,7 @@ mod tests {
         );
         assert_eq!(topic("Re[2]: Plan: Q3/Q4"), "Plan: Q3/Q4");
         assert_eq!(topic("Meeting: Tuesday"), "Meeting: Tuesday");
+        assert_eq!(topic("TRẢ LỜI: Chuyển tiếp: TL: Báo giá"), "Báo giá");
         assert_eq!(
             related_query(Related::Subject, &row_from("", &[], "Re: "), &[]),
             None

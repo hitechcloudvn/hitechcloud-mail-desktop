@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -49,8 +50,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="A janela do HiTechCloud Mail: a barra lateral com a Caixa de Entrada Dividida, as caixas de correio e os marcadores, a lista de conversas e um e-mail aberto." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="A janela do HiTechCloud Mail: a barra lateral com a Caixa de Entrada Dividida, as caixas de correio e os marcadores, a lista de conversas e um e-mail aberto." width="100%" />
   </picture>
 </p>
 
@@ -75,103 +76,7 @@
 
 ## Temas
 
-Dez conjuntos de cores, cada um em claro e escuro, e a lista organizada do seu jeito: ao lado do painel de leitura ou ocupando a janela toda, em três densidades. Tudo em Ajustes › Aparência. [Experimente todos em hitechcloud.vn](https://hitechcloud.vn/).
-
-### Layouts
-
-<table>
-  <tr>
-    <th>À direita da lista</th>
-    <th>Sem divisão</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Cores
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Quer mais? [Explore os temas da comunidade](https://hitechcloud.vn/) ou compartilhe o seu.
+Dez conjuntos de cores, cada um em claro e escuro, e a lista organizada do seu jeito: ao lado do painel de leitura ou ocupando a janela toda, em três densidades. Tudo em Ajustes › Aparência.
 
 ## Contas
 
@@ -192,11 +97,10 @@ Os e-mails novos chegam na hora quando o servidor permite (IMAP IDLE, JMAP push)
 - **Windows** (10 e 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). O Windows pode avisar sobre um editor desconhecido: escolha **Mais informações** e depois **Executar assim mesmo**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 e arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (`zypper install` no openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** adicione o repositório do HiTechCloud Mail uma vez, como mostra [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), e depois `sudo pacman -Syu hitechcloud-mail-bin`. Ou baixe o `PKGBUILD` da versão e depois rode `makepkg -si`.
 - **Qualquer distribuição, sem instalar nada:** o AppImage da versão (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, com o WPE WebKit dentro): torne-o executável com `chmod +x` e abra. Requer glibc 2.35 ou mais recente (Ubuntu 22.04, Debian 12, Fedora 36 e posteriores).
 - **Ou** o tarball da versão, e depois `./install.sh` (em `~/.local`, sem root).
 
-O HiTechCloud Mail se atualiza sozinho no Mac e no Windows, e no Linux junto com as atualizações do sistema: o .deb e o .rpm adicionam o repositório do HiTechCloud Mail (apt, dnf, zypper), no Arch o `pacman -Syu` traz as novas versões, e o AppImage e o HiTechCloud Mail do tarball se atualizam sozinhos. Todos os pacotes e repositórios para Linux são assinados com a chave `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Ele está em versão alfa: espere algumas arestas. [Conectar seu e-mail](../../docs/accounts.md) cobre Gmail, Microsoft, IMAP e JMAP, o [CHANGELOG.md](../../CHANGELOG.md) traz as novidades e [Desenvolver o HiTechCloud Mail](../../docs/development.md) explica como compilá-lo você mesmo.
+Ele está em versão alfa: espere algumas arestas. [Conectar seu e-mail](../../docs/accounts.md) cobre Gmail, Microsoft, IMAP e JMAP, o [CHANGELOG.md](../../CHANGELOG.md) traz as novidades e [Desenvolver o HiTechCloud Mail](../../docs/development.md) explica como compilá-lo você mesmo.
 
 <a id="keys"></a>
 

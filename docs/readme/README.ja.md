@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -49,8 +50,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="HiTechCloud Mailのウインドウ：分割受信ボックス、メールボックス、ラベルが並ぶサイドバー、スレッド一覧、開いたメール。" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="HiTechCloud Mailのウインドウ：分割受信ボックス、メールボックス、ラベルが並ぶサイドバー、スレッド一覧、開いたメール。" width="100%" />
   </picture>
 </p>
 
@@ -75,101 +76,7 @@
 
 ## テーマ
 
-10種類のカラーセット（それぞれライトとダーク）と、好きなように配置できるリスト：閲覧ウインドウの横にもウインドウ全体にも置けて、表示密度は3段階です。すべて設定 › 外観にあります。[hitechcloud.vn](https://hitechcloud.vn/)。
-
-### レイアウト
-
-<table>
-  <tr>
-    <th>リストの右</th>
-    <th>分割しない</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### カラー
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
+10種類のカラーセット（それぞれライトとダーク）と、好きなように配置できるリスト：閲覧ウインドウの横にもウインドウ全体にも置けて、表示密度は3段階です。すべて設定 › 外観にあります。
 
 もっと見たいときは、[コミュニティのテーマ](https://hitechcloud.vn/)をどうぞ。自分のテーマも共有できます。
 
@@ -192,11 +99,10 @@
 - **Windows**（10および11）：[`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest)。Windowsが不明な発行元について警告することがあります：**詳細情報**を選び、**実行**を選んでください。
 - **Linux**（Ubuntu 24.04以降、Debian、x86_64およびarm64）：`sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40以降、openSUSE Tumbleweed：**`sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm`（openSUSEでは`zypper install`）
-- **Arch、Manjaro、EndeavourOS、Arch Linux ARM：**[github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest)の手順でHiTechCloud Mailのリポジトリを一度追加し、`sudo pacman -Syu hitechcloud-mail-bin`を実行します。または、リリースの`PKGBUILD`をダウンロードして`makepkg -si`を実行します。
 - **どのディストリビューションでも、インストール不要：**リリースのAppImage（`hitechcloud-mail-<version>-linux-<arch>.AppImage`、WPE WebKit内蔵）を`chmod +x`で実行可能にして起動します。glibc 2.35以降が必要です（Ubuntu 22.04、Debian 12、Fedora 36以降）。
 - **または**リリースのtarballを使い、`./install.sh`を実行します（`~/.local`にインストール、root不要）。
 
-HiTechCloud MailはMacとWindowsでは自動でアップデートされ、Linuxではシステムのアップデートで更新されます：.debと.rpmはHiTechCloud Mailのリポジトリを追加し（apt、dnf、zypper）、Archでは`pacman -Syu`で新しいバージョンが届き、AppImageとtarball版のHiTechCloud Mailは自動でアップデートされます。Linuxのパッケージとリポジトリはすべて鍵`DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`で署名されています。現在はアルファ版なので、粗い部分もあります。Gmail、Microsoft、IMAP、JMAPについては[メールの接続](../../docs/accounts.md)、新機能は[CHANGELOG.md](../../CHANGELOG.md)、自分でビルドする方法は[HiTechCloud Mailの開発](../../docs/development.md)をご覧ください。
+現在はアルファ版なので、粗い部分もあります。Gmail、Microsoft、IMAP、JMAPについては[メールの接続](../../docs/accounts.md)、新機能は[CHANGELOG.md](../../CHANGELOG.md)、自分でビルドする方法は[HiTechCloud Mailの開発](../../docs/development.md)をご覧ください。
 
 <a id="keys"></a>
 
