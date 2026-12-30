@@ -677,6 +677,58 @@ fn the_wheel_scrolls_the_rows_over_a_docked_title_and_stops_its_glide(
     assert!(!gliding);
 }
 
+/// The sidebar's titles that are docked.
+fn docked_titles(cx: &mut VisualTestContext) -> Vec<&'static str> {
+    let keys = ["accounts", "mailbox", "labels", "tags"];
+    keys.into_iter()
+        .filter(|key| docked(cx, key).is_some())
+        .collect()
+}
+
+/// Turns the wheel far past the sidebar's top (`up`) or bottom, where it is: its very next
+/// frame docks the titles the last one did.
+fn wheel_past(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext, up: bool) {
+    let view = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.sidebar_scroll.bounds()
+    });
+    frames(cx, 2);
+    let titles = docked_titles(cx);
+    cx.simulate_event(ScrollEvent {
+        position: view.center(),
+        delta: ScrollDelta::Pixels(point(px(0.), px(if up { 900. } else { -900. }))),
+        ..Default::default()
+    });
+    assert_eq!(docked_titles(cx), titles, "up: {up}");
+}
+
+#[gpui::test]
+fn no_title_docks_when_the_wheel_turns_over_a_sidebar_that_fits(app: &mut gpui::TestAppContext) {
+    let (_one, hitechcloudmail, cx) = with_labels(app, a_tree_of(3));
+    cx.simulate_resize(gpui::size(px(1200.), px(900.)));
+    frames(cx, 3);
+    let end = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.sidebar_scroll.max_offset().y
+    });
+    assert_eq!(end, px(0.), "everything fits");
+    assert!(docked_titles(cx).is_empty());
+    for up in [false, true] {
+        wheel_past(&hitechcloudmail, cx, up);
+    }
+}
+
+#[gpui::test]
+fn the_wheel_past_an_end_docks_no_other_title(app: &mut gpui::TestAppContext) {
+    let (_one, hitechcloudmail, cx) = with_labels(app, labels_and_a_tag());
+    frames(cx, 3);
+    wheel_past(&hitechcloudmail, cx, true);
+    let end = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.sidebar_scroll.max_offset().y
+    });
+    scroll_to(&hitechcloudmail, cx, end);
+    assert!(!docked_titles(cx).contains(&"tags"), "in view at the end");
+    wheel_past(&hitechcloudmail, cx, false);
+}
+
 #[gpui::test]
 fn a_row_held_at_the_docked_titles_scrolls_the_rows_beside_them(app: &mut gpui::TestAppContext) {
     use gpui::MouseButton;

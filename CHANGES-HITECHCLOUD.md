@@ -62,6 +62,10 @@ on upstream commit `30fbf72f786355c9386198b75a8925b1858daac9` (2026-12-27, relea
 
 1. Merged upstream desktop up to commit `e824600` (2026-12-30, after release v0.1.91), with the engine hitechcloud-mail-core 0.1.143-hitechcloud.1, pinned by its release tag. Released as v0.1.91-hitechcloud.3.
 
+## 2026-12-31: merged upstream again after 0.1.91
+
+1. Merged upstream desktop up to commit `8aeb4e5` (2026-12-30, after release v0.1.91), without its new wordmark: ours stays. The engine is hitechcloud-mail-core 0.1.143-hitechcloud.1, as before. Released as v0.1.91-hitechcloud.4.
+
 ## Keeping up with upstream
 
 ```sh

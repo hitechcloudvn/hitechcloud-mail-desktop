@@ -84,6 +84,8 @@ mod local_drafts;
 #[path = "outgoing.rs"]
 mod outgoing;
 
+#[path = "attachment_picks.rs"]
+mod attachment_picks;
 #[path = "attachments_out.rs"]
 mod attachments_out;
 #[path = "files_view.rs"]
@@ -252,6 +254,9 @@ mod account_switch_tests;
 #[cfg(test)]
 #[path = "app_tests.rs"]
 mod app_tests;
+#[cfg(test)]
+#[path = "attachment_picks_tests.rs"]
+mod attachment_picks_tests;
 #[cfg(test)]
 #[path = "bulk_tests.rs"]
 mod bulk_tests;
@@ -1239,6 +1244,7 @@ fn assistant_send_details(t: &Theme, send: &AssistantSend) -> impl IntoElement {
 /// on a Wayland desktop that draws none (GNOME): there the app's frame moves it once the
 /// pointer has gone a little way (`csd`).
 pub(crate) fn drag_or_zoom(event: &gpui::MouseDownEvent, window: &mut Window, _: &mut App) {
+    crate::ui::TITLE_PRESS_TAKEN.set(true);
     if crate::csd::title_press(event, window) || cfg!(target_os = "linux") {
         return;
     }
@@ -1491,6 +1497,8 @@ pub struct HiTechCloudMail {
     /// Messages whose attachments over their text all show (`reading::message_files`), by
     /// thread and the message's row base.
     all_files: std::collections::HashSet<(ThreadKey, usize)>,
+    /// Attachments picked to drag or save together, by conversation.
+    picked_attachments: HashMap<ThreadKey, Vec<attachment_picks::PickedAttachments>>,
     /// The conversation open in the reader, put back as it first shows once another is
     /// (`first_look`).
     opened: Option<ThreadKey>,
@@ -1636,6 +1644,8 @@ pub struct HiTechCloudMail {
     screened_changes: HashMap<(String, String), screener::Done>,
     /// The Screener's answer Z takes back.
     undo_answered: Option<screener::Answered>,
+    /// The sender put in an inbox category last, that Z puts back (`put_sender_in`).
+    undo_category: Option<menus::CategoryPut>,
     /// The scheduled message Change time's menu is open for: (account, draft id).
     rescheduling: Option<(String, String)>,
     schedule_watch: bool,
@@ -2286,8 +2296,11 @@ pub struct HiTechCloudMail {
     /// was opened in.
     person_card: Option<person_card::PersonCard>,
     person_serial: u64,
-    /// Where someone's mail is to go, picked on their card and still to be made
-    /// (`sort_person`), and whether one is being made.
+    /// The sender a row's menu or the toolbar's ⋯ can put in a category
+    /// (`Menu::RowCategory`), as it opened.
+    row_category: Option<(menus::Sender, Arc<mail::Client>)>,
+    /// Where someone's mail is to go, picked on their card or in a menu and still to be made
+    /// (`sort_sender`), and whether one is being made.
     person_sorts: Vec<(
         String,
         Arc<mail::Client>,
@@ -3163,6 +3176,8 @@ impl HiTechCloudMail {
             screeners_asked: 0,
             screened_changes: HashMap::new(),
             undo_answered: None,
+            undo_category: None,
+            row_category: None,
             rescheduling: None,
             schedule_watch: false,
             details: None,
@@ -3189,6 +3204,7 @@ impl HiTechCloudMail {
             opened_elsewhere: HashMap::new(),
             revealed: Default::default(),
             all_files: Default::default(),
+            picked_attachments: Default::default(),
             opened: None,
             display: None,
             pending: Default::default(),
@@ -3514,7 +3530,16 @@ impl HiTechCloudMail {
             .detach();
         }
         // HITECHCLOUD_MAIL_SCREEN=reply-fix: a reply with mistakes in it, being proofread.
-        if screen == "reply-fix" {
+        // reply-ask: the same reply, its formatting being improved.
+        // reply-words: the same reply, with the field that asks what to change.
+        if ["reply-fix", "reply-ask", "reply-words"].contains(&screen.as_str()) {
+            let words = screen == "reply-words";
+            let action = if screen == "reply-fix" {
+                crate::ai::actions::Action::FixGrammar
+            } else {
+                let instruction = "improve the formatting".into();
+                crate::ai::actions::Action::Ask { instruction }
+            };
             cx.spawn(async move |this, cx| {
                 let clock = cx.background_executor().clone();
                 let wait = |ms| clock.timer(std::time::Duration::from_millis(ms));
@@ -3536,7 +3561,11 @@ impl HiTechCloudMail {
                 // Once the editor shows it.
                 wait(1500).await;
                 this.update(cx, |this, cx| {
-                    this.start_review(crate::ai::actions::Action::FixGrammar, cx);
+                    if words {
+                        this.ask_in_message(ai_compose::AskFor::Ask, cx);
+                    } else {
+                        this.start_review(action, cx);
+                    }
                 })
                 .ok();
             })
@@ -7167,6 +7196,7 @@ impl HiTechCloudMail {
                 }
                 this.notify_reader(cx);
             }))
+            .children(crate::ui::title_band())
             .child(crate::ui::clicks_end_keyboard_focus())
             .on_action(cx.listener(|this, _: &OpenSidebarRow, _, cx| {
                 if this.space_band_cursor().is_some() && !this.palette {
@@ -7505,6 +7535,7 @@ impl HiTechCloudMail {
                     this.dismiss_rule_sheet(cx);
                 } else if this.dismiss_notice(cx) {
                     // The notice at the bottom, before the panes (`menus::notices`).
+                } else if this.escape_picked_attachments(cx) {
                 } else if this.stops_here().has_focus(window) {
                     // On a stop in the open conversation: the keys go back to the list.
                     window.focus(&this.focus, cx);

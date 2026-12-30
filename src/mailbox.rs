@@ -266,7 +266,7 @@ impl HiTechCloudMail {
     /// mailbox is left: a group open in it closes.
     pub(super) fn remember_mailbox(&mut self) {
         self.leave_group();
-        self.forget_found_mail();
+        self.forget_found_mail(&HashSet::new());
         if self.is_demo() || self.status != Status::Ready {
             return;
         }

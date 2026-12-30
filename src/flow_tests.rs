@@ -1264,7 +1264,7 @@ impl Flow {
             .tree()
             .with_role(role)
             .into_iter()
-            .find(|node| node.label() == Some(name))
+            .find(|node| node.label().is_some_and(|label| label.contains(name)))
         else {
             self.fail(&format!("no {role} \"{name}\" to right-click"));
         };
@@ -1615,6 +1615,21 @@ impl Flow {
         self.step("Gatekeeper is on".into(), from);
     }
 
+    /// Its inbox is sorted into categories, as Settings does it.
+    fn sorted(&mut self) {
+        let from = Instant::now();
+        let hitechcloudmail = self.hitechcloudmail.upgrade().expect("the app");
+        app_tests::as_gmail_imap(&hitechcloudmail, &mut self.cx);
+        hitechcloudmail.update(&mut self.cx, |hitechcloudmail, cx| {
+            let id = hitechcloudmail.account_id.clone();
+            let style = hitechcloud_mail_core::settings::CategoryStyle::Categories;
+            hitechcloudmail.settings.inbox_categories.insert(id, style);
+            cx.notify();
+        });
+        wait(&mut self.cx, Duration::from_secs(1));
+        self.step("The inbox has categories".into(), from);
+    }
+
     /// Its server stops answering.
     fn offline(&mut self) {
         let from = Instant::now();
@@ -1898,6 +1913,7 @@ flows! {
     account_second on [Imap];
 
     gatekeeper on [Imap];
+    sender_category on [Imap];
     filter on [Imap];
     mute_label on [Gmail];
     spaces on [Spaces];

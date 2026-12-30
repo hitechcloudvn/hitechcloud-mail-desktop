@@ -128,6 +128,10 @@ actions-menu-avatar-color = Màu ảnh đại diện
 actions-menu-always-show-in = Luôn hiện trong…
 # The first of those choices: the category their mail says, as HiTechCloud Mail sorts it.
 actions-menu-category-automatic = Tự động
+# Said once a sender's mail was put in one of them, with Undo beside it: $name is the sender, $category an inbox category (People, Notifications, Newsletters, Important, Other).
+actions-menu-category-put = { $name } sẽ luôn hiện trong { $category }
+# The same, once they went back to the first choice, Automatic.
+actions-menu-category-put-automatic = { $name } lại được phân loại tự động
 actions-menu-filter-like-this = Lọc thư tương tự
 actions-menu-block-name = Chặn { $name }
 actions-menu-unblock-name = Bỏ chặn { $name }

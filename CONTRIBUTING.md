@@ -39,7 +39,7 @@ HITECHCLOUD_MAIL_DEMO=1 cargo run         # the same, even with an account set u
 ```
 
 Without an OAuth client in `~/.config/hitechcloud-mail/oauth.env`, HiTechCloud Mail runs on built-in sample data and never touches the
-network. That's all most changes need. To use a real account, follow [Connecting your mail](docs/accounts.md)
+network. That's all most changes need. To use a real account, follow [Connecting your mail](docs/accounts.md#gmail)
 with a Google Cloud project of your own. Never commit a client id, a secret or a token.
 
 Test copies of the app should never touch your real mail store. Run them with a throwaway home folder:
@@ -168,39 +168,39 @@ Found a security problem? Don't open an issue: see [SECURITY.md](SECURITY.md).
 
 ## Translations
 
-HiTechCloud Mail speaks English, German, French, Spanish, Italian, Portuguese (Brazil and Portugal), Albanian, Dutch, Danish, Swedish, Norwegian, Finnish, Polish, Czech, Hungarian, Romanian, Greek, Turkish, Russian, Ukrainian, Vietnamese, Japanese, Korean and Chinese (Simplified and Traditional). Each language is a
+HiTechCloud Mail speaks English, German, French, Spanish, Italian, Portuguese (Brazil and Portugal), Albanian, Dutch, Danish, Swedish, Norwegian, Finnish, Polish, Czech, Hungarian, Romanian, Greek, Turkish, Russian, Ukrainian, Japanese, Korean and Chinese (Simplified and Traditional). Each language is a
 folder in [`locales/`](locales/), with one [Fluent](https://projectfluent.org) file per part of the app; English
 (`en-US`) has every message, and a message a language lacks is shown in English.
 
 <!-- i18n:start -->
 | Language | Translated | Coverage |
 | --- | --- | --- |
-| English (`en-US`) | 3478 of 3478 | 100% |
-| Deutsch (`de`) | 3474 of 3478 | 99% |
-| Français (`fr`) | 3474 of 3478 | 99% |
-| Español (`es`) | 3474 of 3478 | 99% |
-| Italiano (`it`) | 3474 of 3478 | 99% |
-| Português (Brasil) (`pt-BR`) | 3474 of 3478 | 99% |
-| Português (Portugal) (`pt-PT`) | 3474 of 3478 | 99% |
-| Shqip (`sq`) | 3474 of 3478 | 99% |
-| Nederlands (`nl`) | 3474 of 3478 | 99% |
-| Dansk (`da`) | 3474 of 3478 | 99% |
-| Svenska (`sv`) | 3474 of 3478 | 99% |
-| Norsk bokmål (`nb`) | 3474 of 3478 | 99% |
-| Polski (`pl`) | 3474 of 3478 | 99% |
-| Čeština (`cs`) | 3474 of 3478 | 99% |
-| Türkçe (`tr`) | 3474 of 3478 | 99% |
-| Русский (`ru`) | 3474 of 3478 | 99% |
-| Українська (`uk`) | 3474 of 3478 | 99% |
-| 日本語 (`ja`) | 3474 of 3478 | 99% |
-| 한국어 (`ko`) | 3474 of 3478 | 99% |
-| 简体中文 (`zh-Hans`) | 3474 of 3478 | 99% |
-| 繁體中文 (`zh-Hant`) | 3474 of 3478 | 99% |
-| Suomi (`fi`) | 3474 of 3478 | 99% |
-| Magyar (`hu`) | 3474 of 3478 | 99% |
-| Română (`ro`) | 3474 of 3478 | 99% |
-| Ελληνικά (`el`) | 3474 of 3478 | 99% |
-| Tiếng Việt (`vi`) | 3478 of 3478 | 100% |
+| English (`en-US`) | 3488 of 3488 | 100% |
+| Deutsch (`de`) | 3484 of 3488 | 99% |
+| Français (`fr`) | 3484 of 3488 | 99% |
+| Español (`es`) | 3484 of 3488 | 99% |
+| Italiano (`it`) | 3484 of 3488 | 99% |
+| Português (Brasil) (`pt-BR`) | 3484 of 3488 | 99% |
+| Português (Portugal) (`pt-PT`) | 3484 of 3488 | 99% |
+| Shqip (`sq`) | 3484 of 3488 | 99% |
+| Nederlands (`nl`) | 3484 of 3488 | 99% |
+| Dansk (`da`) | 3484 of 3488 | 99% |
+| Svenska (`sv`) | 3484 of 3488 | 99% |
+| Norsk bokmål (`nb`) | 3484 of 3488 | 99% |
+| Polski (`pl`) | 3484 of 3488 | 99% |
+| Čeština (`cs`) | 3484 of 3488 | 99% |
+| Türkçe (`tr`) | 3484 of 3488 | 99% |
+| Русский (`ru`) | 3484 of 3488 | 99% |
+| Українська (`uk`) | 3484 of 3488 | 99% |
+| 日本語 (`ja`) | 3484 of 3488 | 99% |
+| 한국어 (`ko`) | 3484 of 3488 | 99% |
+| 简体中文 (`zh-Hans`) | 3484 of 3488 | 99% |
+| 繁體中文 (`zh-Hant`) | 3484 of 3488 | 99% |
+| Suomi (`fi`) | 3484 of 3488 | 99% |
+| Magyar (`hu`) | 3484 of 3488 | 99% |
+| Română (`ro`) | 3484 of 3488 | 99% |
+| Ελληνικά (`el`) | 3484 of 3488 | 99% |
+| Tiếng Việt (`vi`) | 3488 of 3488 | 100% |
 <!-- i18n:end -->
 
 - **Changing copy?** Change the English message in `locales/en-US/` in the same pull request. A new message gets a
