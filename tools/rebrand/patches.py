@@ -486,6 +486,51 @@ def workflows_desktop(root: Path):
          '[ "v$version" = "$TAG" ] || { echo "::error::Cargo.toml says $version, the tag $TAG"; exit 1; }',
          '[[ "$TAG" == "v$version" || "$TAG" == "v$version-"* ]] || { echo "::error::Cargo.toml says $version, the tag $TAG"; exit 1; }')
     edit(root, ".github/workflows/macos.yml", '          HITECHCLOUD_MAIL_RELEASE: "1"\n', "")
+    # One runner for each kind of Mac, at once: after each other they came close to the job's 90 minutes.
+    edit(root, ".github/workflows/macos.yml",
+         "    name: Build for Apple silicon and Intel\n"
+         "    runs-on: macos-26\n"
+         "    timeout-minutes: 90\n",
+         "    name: Build for ${{ matrix.mac }}\n"
+         "    runs-on: macos-26\n"
+         "    timeout-minutes: 90\n"
+         "    strategy:\n"
+         "      matrix:\n"
+         "        include:\n"
+         "          - mac: Apple silicon\n"
+         "            arch: arm64\n"
+         "            target: \"\"\n"
+         "            bundle: target/bundle\n"
+         "          - mac: Intel\n"
+         "            arch: x86_64\n"
+         "            target: x86_64-apple-darwin\n"
+         "            bundle: target/bundle-x86_64-apple-darwin\n")
+    edit(root, ".github/workflows/macos.yml",
+         "      - name: Build HiTechCloudMail.app (Apple silicon, then Intel)\n"
+         "        env:\n"
+         "          HITECHCLOUD_MAIL_SKIP_SIGN: \"1\"\n"
+         "        run: |\n"
+         "          ./scripts/bundle-macos.sh\n"
+         "          HITECHCLOUD_MAIL_MAC_TARGET=x86_64-apple-darwin ./scripts/bundle-macos.sh\n"
+         "          # A tarball keeps the bundles' permissions and links as they are.\n"
+         "          tar -czf apps.tar.gz target/bundle/HiTechCloudMail.app target/bundle-x86_64-apple-darwin/HiTechCloudMail.app\n",
+         "      - name: Build HiTechCloudMail.app\n"
+         "        env:\n"
+         "          HITECHCLOUD_MAIL_SKIP_SIGN: \"1\"\n"
+         "          HITECHCLOUD_MAIL_MAC_TARGET: ${{ matrix.target }}\n"
+         "          ARCH: ${{ matrix.arch }}\n"
+         "          BUNDLE: ${{ matrix.bundle }}\n"
+         "        run: |\n"
+         "          ./scripts/bundle-macos.sh\n"
+         "          # The app is for the Mac it is named after: the two are packed under their own names.\n"
+         "          lipo \"$BUNDLE/HiTechCloudMail.app/Contents/MacOS/hitechcloud-mail\" -verify_arch \"$ARCH\"\n"
+         "          # A tarball keeps the bundle's permissions and links as they are.\n"
+         "          tar -czf \"app-$ARCH.tar.gz\" \"$BUNDLE/HiTechCloudMail.app\"\n")
+    edit(root, ".github/workflows/macos.yml",
+         "          name: hitechcloud-mail-macos-apps\n"
+         "          path: apps.tar.gz\n",
+         "          name: hitechcloud-mail-macos-app-${{ matrix.arch }}\n"
+         "          path: app-${{ matrix.arch }}.tar.gz\n")
     edit(root, "scripts/bundle-macos.sh",
          '# Release builds update themselves from the website\'s manifest (src/update.rs); others never.\n'
          'if [ "${HITECHCLOUD_MAIL_RELEASE:-}" = "1" ]; then\n'
