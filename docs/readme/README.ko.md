@@ -73,7 +73,7 @@
 - **내 언어로,** 시스템 언어를 따릅니다.
 - **[모두를 위한 접근성](https://hitechcloud.vn/).** 스크린 리더와 키보드, 어디서나.
 
-[모든 기능 보기](../../docs/guide.md#features)
+[모든 기능 보기](../guide.md#features)
 
 ## 테마
 
@@ -83,12 +83,12 @@
 
 | 계정 | HiTechCloud Mail의 연결 방식 |
 | --- | --- |
-| Gmail, Google Workspace | Google이 HiTechCloud Mail를 검토하는 동안 [앱 암호](https://support.hitechcloud.vn)로 IMAP 및 SMTP 사용. 이전에 Google로 로그인한 계정은 계속 Gmail API 사용 |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP 및 SMTP, Microsoft로 로그인(OAuth, XOAUTH2) |
+| Gmail, Google Workspace | [앱 비밀번호](https://myaccount.google.com/apppasswords)로 IMAP 및 SMTP 사용. HiTechCloud가 기능을 열면 HiTechCloud ID를 통해 Google 로그인 |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP 및 SMTP. HiTechCloud가 기능을 열면 HiTechCloud ID를 통해 Microsoft 로그인 |
 | Fastmail, Stalwart, 모든 JMAP 서버 | JMAP, API 토큰 또는 암호 사용 |
 | iCloud, Yahoo, Zoho, 그 밖의 모든 서비스 | IMAP 및 SMTP, 암호 또는 앱 암호 사용 |
 
-서버가 지원하면 새 메일이 바로 도착하고(IMAP IDLE, JMAP push), 바뀐 부분만 가져옵니다(CONDSTORE). 암호와 로그인 정보는 시스템의 키체인에 보관됩니다. 아직 지원하지 않는 것: POP3, 그리고 EWS나 ActiveSync를 통한 Exchange 서버. 자세한 내용은 [메일 연결하기](../../docs/accounts.md)에 있습니다.
+서버가 지원하면 새 메일이 바로 도착하고(IMAP IDLE, JMAP push), 바뀐 부분만 가져옵니다(CONDSTORE). 암호와 로그인 정보는 시스템의 키체인에 보관됩니다. 아직 지원하지 않는 것: POP3, 그리고 EWS나 ActiveSync를 통한 Exchange 서버. 자세한 내용은 [메일 연결하기](../accounts.md)에 있습니다.
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@
 - **어떤 배포판이든, 설치 없이:** 릴리스의 AppImage(`hitechcloud-mail-<version>-linux-<arch>.AppImage`, WPE WebKit 내장): `chmod +x`로 실행 권한을 준 다음 실행하세요. glibc 2.35 이상이 필요합니다(Ubuntu 22.04, Debian 12, Fedora 36 이상).
 - **또는** 릴리스의 tarball을 받은 다음 `./install.sh`(`~/.local`에 설치, root 불필요).
 
-알파 단계이므로 다듬어지지 않은 부분이 있을 수 있습니다. Gmail, Microsoft, IMAP, JMAP 연결은 [메일 연결하기](../../docs/accounts.md)에서, 새로운 내용은 [CHANGELOG.md](../../CHANGELOG.md)에서, 직접 빌드하는 방법은 [HiTechCloud Mail 개발하기](../../docs/development.md)에서 확인하세요.
+알파 단계이므로 다듬어지지 않은 부분이 있을 수 있습니다. Gmail, Microsoft, IMAP, JMAP 연결은 [메일 연결하기](../accounts.md)에서, 새로운 내용은 [CHANGELOG.md](../../CHANGELOG.md)에서, 직접 빌드하는 방법은 [HiTechCloud Mail 개발하기](../development.md)에서 확인하세요.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@
 | `⌘K` | 입력해서 어떤 동작이든 |
 | `?` | 모든 단축키 |
 
-모든 키는 **설정 › 단축키**에서 바꿀 수 있습니다. 전체 목록은 [docs/keys.md](../../docs/keys.md)에 있습니다.
+모든 키는 **설정 › 단축키**에서 바꿀 수 있습니다. 전체 목록은 [docs/keys.md](../keys.md)에 있습니다.
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@
 - **저장된 데이터는 암호화되며,** 로그인 정보와 키는 키체인(Windows에서는 자격 증명 관리자, Linux에서는 로그인 키링)에 보관됩니다.
 - **철저히 제한된 이메일:** 스크립트는 실행하지 않고, 외부에서 불러오는 것은 이미지뿐이며, 읽기 도우미에서는 요청할 때만 이미지를 표시합니다.
 - **어시스턴트는 내가 원할 때만.** 기본으로 꺼져 있고 로컬에서만 작동하며, 어시스턴트가 읽은 메일은 해당 제공업체로 전달됩니다.
-- **익명 사용 횟수만:** 하루에 몇 대의 컴퓨터가 HiTechCloud Mail를 여는지를 앱과 시스템 버전과 함께 보냅니다. 사용자나 메일에 관한 정보는 전혀 없습니다. **설정 › 개인정보 보호 및 보안**에서 끌 수 있으며, 코드는 [`src/usage.rs`](../../src/usage.rs)가 전부입니다.
+- **사용 통계 없음.** HiTechCloud 릴리스는 앱 사용 방식에 대해 아무것도 보내지 않습니다.
 
-텔레메트리 이벤트를 포함한 모든 세부 사항은 [개인정보 보호 및 보안](../../docs/privacy.md)에 있습니다.
+텔레메트리 이벤트를 포함한 모든 세부 사항은 [개인정보 보호 및 보안](../privacy.md)에 있습니다.
 
 ## 문서
 
-- [HiTechCloud Mail 사용하기](../../docs/guide.md): 읽기, 정리하기, 다시 알림, 차단, 작성하기
-- [키보드 단축키](../../docs/keys.md)
-- [메일 연결하기](../../docs/accounts.md)
-- [개인정보 보호 및 보안](../../docs/privacy.md)
-- [어시스턴트(MCP)](../../docs/assistants.md)
-- [HiTechCloud Mail 개발하기](../../docs/development.md) 및 [테스트](../../docs/testing.md)
+- [HiTechCloud Mail 사용하기](../guide.md): 읽기, 정리하기, 다시 알림, 차단, 작성하기
+- [키보드 단축키](../keys.md)
+- [메일 연결하기](../accounts.md)
+- [개인정보 보호 및 보안](../privacy.md)
+- [어시스턴트(MCP)](../assistants.md)
+- [HiTechCloud Mail 개발하기](../development.md) 및 [테스트](../testing.md)
 
 ## 기여하기
 

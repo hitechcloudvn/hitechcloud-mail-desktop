@@ -73,7 +73,7 @@
 - **Sizin dilinizi konuşur,** sistemin dilini izler.
 - **[Herkes için erişilebilir](https://hitechcloud.vn/).** Ekran okuyucular ve klavye, her yerde.
 
-[Yapabildiği her şey](../../docs/guide.md#features)
+[Yapabildiği her şey](../guide.md#features)
 
 ## Temalar
 
@@ -83,12 +83,12 @@ Her biri açık ve koyu on renk takımı ve istediğiniz gibi yerleşen bir list
 
 | Hesap | HiTechCloud Mail nasıl bağlanır |
 | --- | --- |
-| Gmail, Google Workspace | Google HiTechCloud Mail’yı incelerken bir [uygulama parolası](https://support.hitechcloud.vn) ile IMAP ve SMTP; daha önce Google ile oturum açmış hesaplar Gmail API’yi kullanmaya devam eder |
-| Outlook.com, Hotmail, Microsoft 365 | Microsoft ile oturum açarak IMAP ve SMTP (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | [Uygulama şifresi](https://myaccount.google.com/apppasswords) ile IMAP ve SMTP; HiTechCloud açtığında HiTechCloud ID üzerinden Google ile oturum açma |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP ve SMTP; HiTechCloud açtığında HiTechCloud ID üzerinden Microsoft ile oturum açma |
 | Fastmail, Stalwart, herhangi bir JMAP sunucusu | API belirteci veya parola ile JMAP |
 | iCloud, Yahoo, Zoho, diğerleri | Parola veya uygulama parolası ile IMAP ve SMTP |
 
-Sunucu desteklediğinde yeni postalar anında gelir (IMAP IDLE, JMAP push) ve yalnızca değişenler alınır (CONDSTORE). Parolalar ve oturum bilgileri sisteminizin anahtar zincirinde kalır. Henüz desteklenmeyenler: POP3 ve EWS veya ActiveSync üzerinden Exchange sunucuları. Ayrıntılar [Postanızı bağlama](../../docs/accounts.md) sayfasında.
+Sunucu desteklediğinde yeni postalar anında gelir (IMAP IDLE, JMAP push) ve yalnızca değişenler alınır (CONDSTORE). Parolalar ve oturum bilgileri sisteminizin anahtar zincirinde kalır. Henüz desteklenmeyenler: POP3 ve EWS veya ActiveSync üzerinden Exchange sunucuları. Ayrıntılar [Postanızı bağlama](../accounts.md) sayfasında.
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Sunucu desteklediğinde yeni postalar anında gelir (IMAP IDLE, JMAP push) ve ya
 - **Herhangi bir dağıtım, kurulum gerekmeden:** sürümün AppImage dosyası (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, içinde WPE WebKit ile): `chmod +x` ile çalıştırılabilir yapıp açın. glibc 2.35 veya üstü gerekir (Ubuntu 22.04, Debian 12, Fedora 36 ve sonrası).
 - **Ya da** sürümün tar arşivi, ardından `./install.sh` (`~/.local` içine kurar, root gerekmez).
 
-HiTechCloud Mail alfa aşamasındadır: pürüzler bekleyin. [Postanızı bağlama](../../docs/accounts.md) Gmail, Microsoft, IMAP ve JMAP’i anlatır, [CHANGELOG.md](../../CHANGELOG.md) yenilikleri içerir, [HiTechCloud Mail’yı geliştirme](../../docs/development.md) ise uygulamayı kendiniz nasıl derleyeceğinizi gösterir.
+HiTechCloud Mail alfa aşamasındadır: pürüzler bekleyin. [Postanızı bağlama](../accounts.md) Gmail, Microsoft, IMAP ve JMAP’i anlatır, [CHANGELOG.md](../../CHANGELOG.md) yenilikleri içerir, [HiTechCloud Mail’yı geliştirme](../development.md) ise uygulamayı kendiniz nasıl derleyeceğinizi gösterir.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ HiTechCloud Mail alfa aşamasındadır: pürüzler bekleyin. [Postanızı bağla
 | `⌘K` | Yazarak herhangi bir işlem |
 | `?` | Tüm kısayollar |
 
-Her tuş **Ayarlar › Kısayollar** bölümünden değiştirilebilir. Tam liste [docs/keys.md](../../docs/keys.md) içinde.
+Her tuş **Ayarlar › Kısayollar** bölümünden değiştirilebilir. Tam liste [docs/keys.md](../keys.md) içinde.
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Her tuş **Ayarlar › Kısayollar** bölümünden değiştirilebilir. Tam liste
 - **Diskte şifreli,** oturum bilgileri ve anahtar Anahtar Zinciri’nde (Windows’ta Kimlik Bilgileri Yöneticisi’nde, Linux’ta oturum açma anahtarlığında).
 - **Kilitli e-postalar:** betik yok, görseller dışında uzaktan hiçbir şey yok ve okuyucuda görseller yalnızca siz istediğinizde.
 - **Asistanlar yalnızca siz istediğinizde.** Varsayılan olarak kapalı ve yalnızca yerel; bir asistanın okuduğu postalar onun sağlayıcısına gider.
-- **Yalnızca anonim kullanım sayıları:** her gün kaç bilgisayarın HiTechCloud Mail’yı açtığı, uygulama ve sistem sürümüyle birlikte. Sizinle veya postalarınızla ilgili hiçbir şey yok. **Ayarlar › Gizlilik ve Güvenlik** bölümünden kapatabilirsiniz; kodun tamamı [`src/usage.rs`](../../src/usage.rs).
+- **Kullanım istatistiği yok.** HiTechCloud sürümleri, uygulamayı nasıl kullandığınıza dair hiçbir şey göndermez.
 
-Telemetri olayı dahil her ayrıntı [Gizlilik ve güvenlik](../../docs/privacy.md) sayfasında.
+Telemetri olayı dahil her ayrıntı [Gizlilik ve güvenlik](../privacy.md) sayfasında.
 
 ## Belgeler
 
-- [HiTechCloud Mail’yı kullanma](../../docs/guide.md): okuma, düzenleme, erteleme, engelleme, yazma
-- [Klavye kısayolları](../../docs/keys.md)
-- [Postanızı bağlama](../../docs/accounts.md)
-- [Gizlilik ve güvenlik](../../docs/privacy.md)
-- [Asistanlar (MCP)](../../docs/assistants.md)
-- [HiTechCloud Mail’yı geliştirme](../../docs/development.md) ve [test etme](../../docs/testing.md)
+- [HiTechCloud Mail’yı kullanma](../guide.md): okuma, düzenleme, erteleme, engelleme, yazma
+- [Klavye kısayolları](../keys.md)
+- [Postanızı bağlama](../accounts.md)
+- [Gizlilik ve güvenlik](../privacy.md)
+- [Asistanlar (MCP)](../assistants.md)
+- [HiTechCloud Mail’yı geliştirme](../development.md) ve [test etme](../testing.md)
 
 ## Katkıda bulunma
 

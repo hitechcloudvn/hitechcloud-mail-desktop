@@ -72,7 +72,7 @@
 - **Spricht deine Sprache,** die deines Systems.
 - **[Für alle zugänglich](https://hitechcloud.vn/).** Screenreader und Tastatur, überall.
 
-[Alles, was es kann](../../docs/guide.md#features)
+[Alles, was es kann](../guide.md#features)
 
 ## Themes
 
@@ -82,12 +82,12 @@ Zehn Farbsets, jedes hell und dunkel, und die Liste so angeordnet, wie du willst
 
 | Konto | So verbindet sich HiTechCloud Mail |
 | --- | --- |
-| Gmail, Google Workspace | IMAP und SMTP mit einem [App-Passwort](https://support.hitechcloud.vn), solange Google HiTechCloud Mail prüft; Konten, die schon mit Google angemeldet wurden, behalten die Gmail-API |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP und SMTP, angemeldet mit Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP und SMTP mit einem [App-Passwort](https://myaccount.google.com/apppasswords); Anmeldung mit Google über HiTechCloud ID, sobald HiTechCloud sie freigeschaltet hat |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP und SMTP, mit Microsoft-Anmeldung über HiTechCloud ID, sobald HiTechCloud sie freigeschaltet hat |
 | Fastmail, Stalwart, jeder JMAP-Server | JMAP, mit einem API-Token oder dem Passwort |
 | iCloud, Yahoo, Zoho, alle anderen | IMAP und SMTP, mit dem Passwort oder einem App-Passwort |
 
-Neue E-Mails kommen sofort an, wo der Server es unterstützt (IMAP IDLE, JMAP Push), und geladen wird nur, was sich geändert hat (CONDSTORE). Passwörter und Anmeldungen bleiben im Schlüsselbund deines Systems. Noch nicht unterstützt: POP3 sowie Exchange-Server über EWS oder ActiveSync. Details stehen in [Deine E-Mails verbinden](../../docs/accounts.md).
+Neue E-Mails kommen sofort an, wo der Server es unterstützt (IMAP IDLE, JMAP Push), und geladen wird nur, was sich geändert hat (CONDSTORE). Passwörter und Anmeldungen bleiben im Schlüsselbund deines Systems. Noch nicht unterstützt: POP3 sowie Exchange-Server über EWS oder ActiveSync. Details stehen in [Deine E-Mails verbinden](../accounts.md).
 
 <a id="install"></a>
 
@@ -100,7 +100,7 @@ Neue E-Mails kommen sofort an, wo der Server es unterstützt (IMAP IDLE, JMAP Pu
 - **Jede Distribution, nichts zu installieren:** das AppImage des Releases (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, mit WPE WebKit an Bord): Mach es mit `chmod +x` ausführbar und starte es. Braucht glibc 2.35 oder neuer (Ubuntu 22.04, Debian 12, Fedora 36 und neuer).
 - **Oder** das Tarball des Releases, dann `./install.sh` (nach `~/.local`, ohne root).
 
-Es ist in der Alpha-Phase: Rechne mit Ecken und Kanten. [Deine E-Mails verbinden](../../docs/accounts.md) erklärt Gmail, Microsoft, IMAP und JMAP, in [CHANGELOG.md](../../CHANGELOG.md) steht, was neu ist, und [HiTechCloud Mail entwickeln](../../docs/development.md) zeigt, wie du es selbst baust.
+Es ist in der Alpha-Phase: Rechne mit Ecken und Kanten. [Deine E-Mails verbinden](../accounts.md) erklärt Gmail, Microsoft, IMAP und JMAP, in [CHANGELOG.md](../../CHANGELOG.md) steht, was neu ist, und [HiTechCloud Mail entwickeln](../development.md) zeigt, wie du es selbst baust.
 
 <a id="keys"></a>
 
@@ -116,7 +116,7 @@ Es ist in der Alpha-Phase: Rechne mit Ecken und Kanten. [Deine E-Mails verbinden
 | `⌘K` | Jede Aktion, per Eingabe |
 | `?` | Alle Kurzbefehle |
 
-Jede Taste lässt sich unter **Einstellungen › Kurzbefehle** ändern. Die vollständige Liste steht in [docs/keys.md](../../docs/keys.md).
+Jede Taste lässt sich unter **Einstellungen › Kurzbefehle** ändern. Die vollständige Liste steht in [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -126,18 +126,18 @@ Jede Taste lässt sich unter **Einstellungen › Kurzbefehle** ändern. Die voll
 - **Verschlüsselt gespeichert,** mit Anmeldungen und Schlüssel im Schlüsselbund (unter Windows in der Anmeldeinformationsverwaltung, unter Linux im Anmelde-Schlüsselbund).
 - **Abgeschottete E-Mails:** keine Skripte, nichts Externes außer Bildern, und in der Leseansicht Bilder nur, wenn du sie anforderst.
 - **Assistenten nur, wenn du es willst.** Standardmäßig aus und nur lokal; E-Mails, die ein Assistent liest, gehen an seinen Anbieter.
-- **Nur anonyme Nutzungszahlen:** wie viele Computer HiTechCloud Mail pro Tag öffnen, mit App- und Systemversion. Nichts über dich oder deine E-Mails. Abschalten kannst du das unter **Einstellungen › Datenschutz & Sicherheit**; [`src/usage.rs`](../../src/usage.rs) ist der gesamte Code dafür.
+- **Keine Nutzungszahlen.** Die Versionen von HiTechCloud senden nichts darüber, wie du die App benutzt.
 
-[Datenschutz und Sicherheit](../../docs/privacy.md) enthält alle Details, auch das Telemetrie-Ereignis.
+[Datenschutz und Sicherheit](../privacy.md) enthält alle Details, auch das Telemetrie-Ereignis.
 
 ## Dokumentation
 
-- [HiTechCloud Mail verwenden](../../docs/guide.md): lesen, ordnen, zurückstellen, blockieren, schreiben
-- [Tastaturkurzbefehle](../../docs/keys.md)
-- [Deine E-Mails verbinden](../../docs/accounts.md)
-- [Datenschutz und Sicherheit](../../docs/privacy.md)
-- [Assistenten (MCP)](../../docs/assistants.md)
-- [HiTechCloud Mail entwickeln](../../docs/development.md) und [testen](../../docs/testing.md)
+- [HiTechCloud Mail verwenden](../guide.md): lesen, ordnen, zurückstellen, blockieren, schreiben
+- [Tastaturkurzbefehle](../keys.md)
+- [Deine E-Mails verbinden](../accounts.md)
+- [Datenschutz und Sicherheit](../privacy.md)
+- [Assistenten (MCP)](../assistants.md)
+- [HiTechCloud Mail entwickeln](../development.md) und [testen](../testing.md)
 
 ## Mitwirken
 

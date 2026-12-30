@@ -73,7 +73,7 @@
 - **Az Ön nyelvén beszél,** a rendszeréhez igazodva.
 - **[Mindenki számára elérhető](https://hitechcloud.vn/).** Képernyőolvasók és billentyűzet, mindenütt.
 
-[Minden, amire képes](../../docs/guide.md#features)
+[Minden, amire képes](../guide.md#features)
 
 ## Témák
 
@@ -83,12 +83,12 @@ Tíz színkészlet, mindegyik világos és sötét változatban, és a lista úg
 
 | Fiók | Hogyan kapcsolódik a HiTechCloud Mail |
 | --- | --- |
-| Gmail, Google Workspace | IMAP és SMTP [alkalmazásjelszóval](https://support.hitechcloud.vn), amíg a Google ellenőrzi a HiTechCloud Mail; a korábban Google-fiókkal bejelentkezett fiókok továbbra is a Gmail API-t használják |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP és SMTP, Microsoft-bejelentkezéssel (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP és SMTP [alkalmazásjelszóval](https://myaccount.google.com/apppasswords); Google-bejelentkezés a HiTechCloud ID-n keresztül, amint a HiTechCloud megnyitja |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP és SMTP, Microsoft-bejelentkezéssel a HiTechCloud ID-n keresztül, amint a HiTechCloud megnyitja |
 | Fastmail, Stalwart, bármely JMAP-szerver | JMAP, API-tokennel vagy jelszóval |
 | iCloud, Yahoo, Zoho, bármely más | IMAP és SMTP, jelszóval vagy alkalmazásjelszóval |
 
-Az új levelek azonnal megérkeznek, ahol a szerver támogatja (IMAP IDLE, JMAP push), és csak a változások töltődnek le (CONDSTORE). A jelszavak és a bejelentkezések a rendszere kulcskarikájában maradnak. Még nem támogatott: a POP3, valamint az Exchange-szerverek EWS-en vagy ActiveSyncen keresztül. A részleteket [A levelezés csatlakoztatása](../../docs/accounts.md) írja le.
+Az új levelek azonnal megérkeznek, ahol a szerver támogatja (IMAP IDLE, JMAP push), és csak a változások töltődnek le (CONDSTORE). A jelszavak és a bejelentkezések a rendszere kulcskarikájában maradnak. Még nem támogatott: a POP3, valamint az Exchange-szerverek EWS-en vagy ActiveSyncen keresztül. A részleteket [A levelezés csatlakoztatása](../accounts.md) írja le.
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Az új levelek azonnal megérkeznek, ahol a szerver támogatja (IMAP IDLE, JMAP 
 - **Bármely disztribúció, telepítés nélkül:** a kiadás AppImage-fájlja (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, benne a WPE WebKittel): tegye futtathatóvá a `chmod +x` paranccsal, és indítsa el. A glibc 2.35-ös vagy újabb verziója kell hozzá (Ubuntu 22.04, Debian 12, Fedora 36 és újabbak).
 - **Vagy** a kiadás tar-archívuma, majd `./install.sh` (a `~/.local` mappába, root nélkül).
 
-A HiTechCloud Mail alfa állapotban van: számítson egyenetlenségekre. [A levelezés csatlakoztatása](../../docs/accounts.md) a Gmailt, a Microsoftot, az IMAP-ot és a JMAP-ot tárgyalja, a [CHANGELOG.md](../../CHANGELOG.md) az újdonságokat sorolja fel, [A HiTechCloud Mail fejlesztése](../../docs/development.md) pedig azt, hogyan építheti meg saját maga.
+A HiTechCloud Mail alfa állapotban van: számítson egyenetlenségekre. [A levelezés csatlakoztatása](../accounts.md) a Gmailt, a Microsoftot, az IMAP-ot és a JMAP-ot tárgyalja, a [CHANGELOG.md](../../CHANGELOG.md) az újdonságokat sorolja fel, [A HiTechCloud Mail fejlesztése](../development.md) pedig azt, hogyan építheti meg saját maga.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ A HiTechCloud Mail alfa állapotban van: számítson egyenetlenségekre. [A leve
 | `⌘K` | Bármely művelet, begépelve |
 | `?` | Az összes billentyűparancs |
 
-Minden billentyű módosítható a **Beállítások › Billentyűparancsok** alatt. A teljes lista a [docs/keys.md](../../docs/keys.md) fájlban található.
+Minden billentyű módosítható a **Beállítások › Billentyűparancsok** alatt. A teljes lista a [docs/keys.md](../keys.md) fájlban található.
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Minden billentyű módosítható a **Beállítások › Billentyűparancsok** al
 - **Titkosított tárolás,** a bejelentkezésekkel és a kulccsal a kulcskarikában (Windowson a Hitelesítőadat-kezelőben, Linuxon a bejelentkezési kulcstartóban).
 - **Lezárt e-mailek:** nincsenek szkriptek, a képeken kívül semmi sem töltődik be távolról, az olvasóban pedig a képek is csak kérésre.
 - **Asszisztensek csak az Ön szavára.** Alapból kikapcsolva, csak helyben; az asszisztens által olvasott levelek a szolgáltatójához kerülnek.
-- **Csak névtelen használati számok:** hány számítógép nyitja meg naponta a HiTechCloud Mail, az alkalmazás és a rendszer verziójával. Semmi Önről vagy a leveleiről. Kikapcsolhatja a **Beállítások › Adatvédelem és biztonság** alatt; a [`src/usage.rs`](../../src/usage.rs) a teljes kód.
+- **Nincs használati statisztika.** A HiTechCloud kiadásai semmit sem küldenek arról, hogyan használod az appot.
 
-Minden részletet, a telemetriai eseményt is, az [Adatvédelem és biztonság](../../docs/privacy.md) tartalmaz.
+Minden részletet, a telemetriai eseményt is, az [Adatvédelem és biztonság](../privacy.md) tartalmaz.
 
 ## Dokumentáció
 
-- [A HiTechCloud Mail használata](../../docs/guide.md): olvasás, rendszerezés, halasztás, letiltás, írás
-- [Billentyűparancsok](../../docs/keys.md)
-- [A levelezés csatlakoztatása](../../docs/accounts.md)
-- [Adatvédelem és biztonság](../../docs/privacy.md)
-- [Asszisztensek (MCP)](../../docs/assistants.md)
-- [A HiTechCloud Mail fejlesztése](../../docs/development.md) és [tesztelése](../../docs/testing.md)
+- [A HiTechCloud Mail használata](../guide.md): olvasás, rendszerezés, halasztás, letiltás, írás
+- [Billentyűparancsok](../keys.md)
+- [A levelezés csatlakoztatása](../accounts.md)
+- [Adatvédelem és biztonság](../privacy.md)
+- [Asszisztensek (MCP)](../assistants.md)
+- [A HiTechCloud Mail fejlesztése](../development.md) és [tesztelése](../testing.md)
 
 ## Közreműködés
 

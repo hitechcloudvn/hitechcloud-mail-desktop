@@ -72,7 +72,7 @@
 - **あなたの言語で、** システムに合わせて表示。
 - **[誰にでも使いやすく](https://hitechcloud.vn/)。** スクリーンリーダーとキーボードに対応。
 
-[できることのすべて](../../docs/guide.md#features)
+[できることのすべて](../guide.md#features)
 
 ## テーマ
 
@@ -84,12 +84,12 @@
 
 | アカウント | HiTechCloud Mailの接続方法 |
 | --- | --- |
-| Gmail、Google Workspace | GoogleによるHiTechCloud Mailの審査中は、[アプリパスワード](https://support.hitechcloud.vn)でIMAPとSMTPを使用。以前にGoogleでサインインしたアカウントは引き続きGmail APIを使用 |
-| Outlook.com、Hotmail、Microsoft 365 | IMAPとSMTP、Microsoftでサインイン（OAuth、XOAUTH2） |
+| Gmail、Google Workspace | [アプリパスワード](https://myaccount.google.com/apppasswords)でIMAPとSMTPを使用。HiTechCloudが有効にした後は、HiTechCloud ID経由でGoogleにサインイン |
+| Outlook.com、Hotmail、Microsoft 365 | IMAPとSMTP。HiTechCloudが有効にした後は、HiTechCloud ID経由でMicrosoftにサインイン |
 | Fastmail、Stalwart、任意のJMAPサーバー | JMAP、APIトークンまたはパスワードで |
 | iCloud、Yahoo、Zoho、その他すべて | IMAPとSMTP、パスワードまたはアプリパスワードで |
 
-サーバーが対応していれば新着メールはすぐに届き（IMAP IDLE、JMAP push）、変更があった分だけを取得します（CONDSTORE）。パスワードとサインイン情報はシステムのキーチェーンに保存されます。まだ対応していないもの：POP3、およびEWSやActiveSync経由のExchangeサーバー。詳しくは[メールの接続](../../docs/accounts.md)をご覧ください。
+サーバーが対応していれば新着メールはすぐに届き（IMAP IDLE、JMAP push）、変更があった分だけを取得します（CONDSTORE）。パスワードとサインイン情報はシステムのキーチェーンに保存されます。まだ対応していないもの：POP3、およびEWSやActiveSync経由のExchangeサーバー。詳しくは[メールの接続](../accounts.md)をご覧ください。
 
 <a id="install"></a>
 
@@ -102,7 +102,7 @@
 - **どのディストリビューションでも、インストール不要：**リリースのAppImage（`hitechcloud-mail-<version>-linux-<arch>.AppImage`、WPE WebKit内蔵）を`chmod +x`で実行可能にして起動します。glibc 2.35以降が必要です（Ubuntu 22.04、Debian 12、Fedora 36以降）。
 - **または**リリースのtarballを使い、`./install.sh`を実行します（`~/.local`にインストール、root不要）。
 
-現在はアルファ版なので、粗い部分もあります。Gmail、Microsoft、IMAP、JMAPについては[メールの接続](../../docs/accounts.md)、新機能は[CHANGELOG.md](../../CHANGELOG.md)、自分でビルドする方法は[HiTechCloud Mailの開発](../../docs/development.md)をご覧ください。
+現在はアルファ版なので、粗い部分もあります。Gmail、Microsoft、IMAP、JMAPについては[メールの接続](../accounts.md)、新機能は[CHANGELOG.md](../../CHANGELOG.md)、自分でビルドする方法は[HiTechCloud Mailの開発](../development.md)をご覧ください。
 
 <a id="keys"></a>
 
@@ -118,7 +118,7 @@
 | `⌘K` | 入力してどんな操作でも |
 | `?` | すべてのショートカット |
 
-どのキーも**設定 › ショートカット**で変更できます。一覧は[docs/keys.md](../../docs/keys.md)にあります。
+どのキーも**設定 › ショートカット**で変更できます。一覧は[docs/keys.md](../keys.md)にあります。
 
 <a id="privacy"></a>
 
@@ -128,18 +128,18 @@
 - **保存データは暗号化され、** サインイン情報と鍵はキーチェーン（Windowsでは資格情報マネージャー、Linuxではログインキーリング）に保存されます。
 - **メールは厳重に制限：** スクリプトは実行せず、外部から読み込むのは画像だけ。リーダー表示では、頼んだときだけ画像を表示します。
 - **アシスタントはあなたが許可したときだけ。** 初期設定はオフで、ローカルのみ。アシスタントが読んだメールは、その提供元に送られます。
-- **集めるのは匿名の利用カウントだけ：** 1日に何台のコンピュータがHiTechCloud Mailを開いたかを、アプリとシステムのバージョンとともに。あなた自身やメールについては何も送りません。**設定 › プライバシーとセキュリティ**でオフにできます。コードは[`src/usage.rs`](../../src/usage.rs)がすべてです。
+- **利用統計なし。** HiTechCloudのリリース版は、アプリの使い方について何も送信しません。
 
-テレメトリのイベントも含め、詳細は[プライバシーとセキュリティ](../../docs/privacy.md)にまとめています。
+テレメトリのイベントも含め、詳細は[プライバシーとセキュリティ](../privacy.md)にまとめています。
 
 ## ドキュメント
 
-- [HiTechCloud Mailの使い方](../../docs/guide.md)：読む、整理する、スヌーズ、ブロック、書く
-- [キーボードショートカット](../../docs/keys.md)
-- [メールの接続](../../docs/accounts.md)
-- [プライバシーとセキュリティ](../../docs/privacy.md)
-- [アシスタント（MCP）](../../docs/assistants.md)
-- [HiTechCloud Mailの開発](../../docs/development.md)と[テスト](../../docs/testing.md)
+- [HiTechCloud Mailの使い方](../guide.md)：読む、整理する、スヌーズ、ブロック、書く
+- [キーボードショートカット](../keys.md)
+- [メールの接続](../accounts.md)
+- [プライバシーとセキュリティ](../privacy.md)
+- [アシスタント（MCP）](../assistants.md)
+- [HiTechCloud Mailの開発](../development.md)と[テスト](../testing.md)
 
 ## コントリビュート
 

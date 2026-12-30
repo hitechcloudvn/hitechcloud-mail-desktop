@@ -24,7 +24,7 @@ HiTechCloud Mail builds GPUI 0.3.0 with a patch (`patches/gpui.patch`: what GPUI
 
 HiTechCloud Mail's mail engine is its own repo, [hitechcloud-mail-core](https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core); Cargo fetches it from GitHub at the release tag in `Cargo.toml`. To change the engine and the app together, see [Working on the engine](#working-on-the-engine).
 
-Without an account set up, or with `HITECHCLOUD_MAIL_DEMO=1`, HiTechCloud Mail runs on built-in sample data and never touches the network. To use a real account in a build of your own, see [Connecting your mail](accounts.md#gmail).
+Without an account set up, or with `HITECHCLOUD_MAIL_DEMO=1`, HiTechCloud Mail runs on built-in sample data and never touches the network. To use a real account in a build of your own, see [Connecting your mail](accounts.md).
 
 To build the Mac app:
 

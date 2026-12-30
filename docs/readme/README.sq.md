@@ -73,7 +73,7 @@
 - **Flet gjuhën tuaj,** atë të sistemit.
 - **[I qasshëm për të gjithë](https://hitechcloud.vn/).** Lexues ekrani dhe tastierë, kudo.
 
-[Gjithçka që bën](../../docs/guide.md#features)
+[Gjithçka që bën](../guide.md#features)
 
 ## Temat
 
@@ -83,12 +83,12 @@ Dhjetë grupe ngjyrash, secili në version të çelët dhe të errët, dhe lista
 
 | Llogaria | Si lidhet HiTechCloud Mail |
 | --- | --- |
-| Gmail, Google Workspace | IMAP dhe SMTP me një [fjalëkalim aplikacioni](https://support.hitechcloud.vn) ndërsa Google e shqyrton HiTechCloudMail-n; llogaritë që janë futur më parë me Google e mbajnë Gmail API-n |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP dhe SMTP, me hyrje përmes Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP dhe SMTP me një [fjalëkalim aplikacioni](https://myaccount.google.com/apppasswords); hyrje me Google përmes HiTechCloud ID, sapo HiTechCloud ta hapë |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP dhe SMTP, me hyrje Microsoft përmes HiTechCloud ID, sapo HiTechCloud ta hapë |
 | Fastmail, Stalwart, çdo server JMAP | JMAP, me një token API ose me fjalëkalimin |
 | iCloud, Yahoo, Zoho, çdo tjetër | IMAP dhe SMTP, me fjalëkalimin ose me një fjalëkalim aplikacioni |
 
-Posta e re mbërrin menjëherë kur serveri e mbështet (IMAP IDLE, JMAP push), dhe merret vetëm ajo që ka ndryshuar (CONDSTORE). Fjalëkalimet dhe hyrjet mbeten në unazën e çelësave të sistemit tuaj. Ende pa mbështetje: POP3 dhe serverët Exchange përmes EWS ose ActiveSync. Hollësitë janë te [Lidhja e postës suaj](../../docs/accounts.md).
+Posta e re mbërrin menjëherë kur serveri e mbështet (IMAP IDLE, JMAP push), dhe merret vetëm ajo që ka ndryshuar (CONDSTORE). Fjalëkalimet dhe hyrjet mbeten në unazën e çelësave të sistemit tuaj. Ende pa mbështetje: POP3 dhe serverët Exchange përmes EWS ose ActiveSync. Hollësitë janë te [Lidhja e postës suaj](../accounts.md).
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Posta e re mbërrin menjëherë kur serveri e mbështet (IMAP IDLE, JMAP push), 
 - **Çdo shpërndarje, pa instaluar asgjë:** AppImage e versionit (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, me WPE WebKit brenda): jepini `chmod +x` dhe hapeni. Kërkon glibc 2.35 ose më të ri (Ubuntu 22.04, Debian 12, Fedora 36 e më vonë).
 - **Ose** arkivi tar i versionit, pastaj `./install.sh` (në `~/.local`, pa root).
 
-Është në fazën alfa: prisni disa mangësi. [Lidhja e postës suaj](../../docs/accounts.md) mbulon Gmail, Microsoft, IMAP dhe JMAP, [CHANGELOG.md](../../CHANGELOG.md) tregon çfarë ka të re, dhe [Zhvillimi i HiTechCloudMail-s](../../docs/development.md) shpjegon si ta ndërtoni vetë.
+Është në fazën alfa: prisni disa mangësi. [Lidhja e postës suaj](../accounts.md) mbulon Gmail, Microsoft, IMAP dhe JMAP, [CHANGELOG.md](../../CHANGELOG.md) tregon çfarë ka të re, dhe [Zhvillimi i HiTechCloudMail-s](../development.md) shpjegon si ta ndërtoni vetë.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ Posta e re mbërrin menjëherë kur serveri e mbështet (IMAP IDLE, JMAP push), 
 | `⌘K` | Çdo veprim, duke shkruar |
 | `?` | Të gjitha shkurtoret |
 
-Çdo tast mund të ndryshohet te **Preferencat › Shkurtoret**. Lista e plotë është te [docs/keys.md](../../docs/keys.md).
+Çdo tast mund të ndryshohet te **Preferencat › Shkurtoret**. Lista e plotë është te [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Posta e re mbërrin menjëherë kur serveri e mbështet (IMAP IDLE, JMAP push), 
 - **E enkriptuar në disk,** me hyrjet dhe çelësin në Keychain (Menaxheri i kredencialeve në Windows, unaza e çelësave të hyrjes në Linux).
 - **Email i mbyllur:** pa skripte, asgjë nga jashtë përveç imazheve, dhe në lexues imazhet vetëm kur i kërkoni.
 - **Asistentë vetëm kur e thoni ju.** Joaktivë si parazgjedhje dhe vetëm lokalë; posta që lexon një asistent shkon te ofruesi i tij.
-- **Vetëm numërime anonime përdorimi:** sa kompjuterë e hapin HiTechCloudMail-n çdo ditë, me versionin e aplikacionit dhe të sistemit. Asgjë për ju apo postën tuaj. Çaktivizojeni te **Preferencat › Privatësia dhe siguria**; [`src/usage.rs`](../../src/usage.rs) është i gjithë kodi.
+- **Pa statistika përdorimi.** Versionet e HiTechCloud nuk dërgojnë asgjë për mënyrën si e përdor aplikacionin.
 
-Çdo hollësi, përfshirë ngjarjen e telemetrisë, gjendet te [Privatësia dhe siguria](../../docs/privacy.md).
+Çdo hollësi, përfshirë ngjarjen e telemetrisë, gjendet te [Privatësia dhe siguria](../privacy.md).
 
 ## Dokumentacioni
 
-- [Përdorimi i HiTechCloudMail-s](../../docs/guide.md): leximi, organizimi, shtyrja, bllokimi, shkrimi
-- [Shkurtoret e tastierës](../../docs/keys.md)
-- [Lidhja e postës suaj](../../docs/accounts.md)
-- [Privatësia dhe siguria](../../docs/privacy.md)
-- [Asistentët (MCP)](../../docs/assistants.md)
-- [Zhvillimi i HiTechCloudMail-s](../../docs/development.md) dhe [testimi](../../docs/testing.md)
+- [Përdorimi i HiTechCloudMail-s](../guide.md): leximi, organizimi, shtyrja, bllokimi, shkrimi
+- [Shkurtoret e tastierës](../keys.md)
+- [Lidhja e postës suaj](../accounts.md)
+- [Privatësia dhe siguria](../privacy.md)
+- [Asistentët (MCP)](../assistants.md)
+- [Zhvillimi i HiTechCloudMail-s](../development.md) dhe [testimi](../testing.md)
 
 ## Kontributi
 

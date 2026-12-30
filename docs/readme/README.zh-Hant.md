@@ -73,7 +73,7 @@
 - **說你的語言，** 跟隨系統設定。
 - **[人人可用](https://hitechcloud.vn/)。** 螢幕閱讀器和鍵盤，處處支援。
 
-[它能做的一切](../../docs/guide.md#features)
+[它能做的一切](../guide.md#features)
 
 ## 主題
 
@@ -83,12 +83,12 @@
 
 | 帳號 | HiTechCloud Mail 如何連線 |
 | --- | --- |
-| Gmail、Google Workspace | 在 Google 審核 HiTechCloud Mail 期間，透過[應用程式密碼](https://support.hitechcloud.vn)使用 IMAP 和 SMTP；之前已用 Google 登入的帳號會繼續使用 Gmail API |
-| Outlook.com、Hotmail、Microsoft 365 | IMAP 和 SMTP，以 Microsoft 登入（OAuth、XOAUTH2） |
+| Gmail、Google Workspace | 透過[應用程式密碼](https://myaccount.google.com/apppasswords)使用 IMAP 和 SMTP；HiTechCloud 開放後，可透過 HiTechCloud ID 以 Google 登入 |
+| Outlook.com、Hotmail、Microsoft 365 | IMAP 和 SMTP；HiTechCloud 開放後，可透過 HiTechCloud ID 以 Microsoft 登入 |
 | Fastmail、Stalwart、任何 JMAP 伺服器 | JMAP，使用 API 權杖或密碼 |
 | iCloud、Yahoo、Zoho 及其他 | IMAP 和 SMTP，使用密碼或應用程式密碼 |
 
-只要伺服器支援，新郵件會立即送達（IMAP IDLE、JMAP push），而且只擷取有變動的內容（CONDSTORE）。密碼和登入資訊保存在系統的鑰匙圈中。尚不支援：POP3，以及透過 EWS 或 ActiveSync 連線的 Exchange 伺服器。詳情請見[連線你的郵件](../../docs/accounts.md)。
+只要伺服器支援，新郵件會立即送達（IMAP IDLE、JMAP push），而且只擷取有變動的內容（CONDSTORE）。密碼和登入資訊保存在系統的鑰匙圈中。尚不支援：POP3，以及透過 EWS 或 ActiveSync 連線的 Exchange 伺服器。詳情請見[連線你的郵件](../accounts.md)。
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@
 - **任何發行版，無需安裝：**該版本的 AppImage（`hitechcloud-mail-<version>-linux-<arch>.AppImage`，內含 WPE WebKit）：用 `chmod +x` 設為可執行後直接執行。需要 glibc 2.35 或更新版本（Ubuntu 22.04、Debian 12、Fedora 36 及更新版本）。
 - **或**下載該版本的 tar 壓縮檔，再執行 `./install.sh`（安裝到 `~/.local`，無需 root）。
 
-目前處於 Alpha 階段：難免有些粗糙。[連線你的郵件](../../docs/accounts.md)介紹了 Gmail、Microsoft、IMAP 和 JMAP，[CHANGELOG.md](../../CHANGELOG.md) 列出了新功能，[開發 HiTechCloud Mail](../../docs/development.md) 說明了如何自行建置。
+目前處於 Alpha 階段：難免有些粗糙。[連線你的郵件](../accounts.md)介紹了 Gmail、Microsoft、IMAP 和 JMAP，[CHANGELOG.md](../../CHANGELOG.md) 列出了新功能，[開發 HiTechCloud Mail](../development.md) 說明了如何自行建置。
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@
 | `⌘K` | 輸入即可執行任何動作 |
 | `?` | 所有快速鍵 |
 
-每個按鍵都能在**設定 › 快速鍵**中更改。完整列表請見 [docs/keys.md](../../docs/keys.md)。
+每個按鍵都能在**設定 › 快速鍵**中更改。完整列表請見 [docs/keys.md](../keys.md)。
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@
 - **資料加密儲存，** 登入資訊和金鑰保存在鑰匙圈中（Windows 上為認證管理員，Linux 上為登入金鑰圈）。
 - **郵件嚴格受限：** 不執行指令碼，除圖片外不載入任何遠端內容，在閱讀器中只有你要求時才顯示圖片。
 - **助理只在你同意時啟用。** 預設關閉，僅限本機；助理讀取的郵件會傳送給它的供應商。
-- **只有匿名使用次數：** 每天有多少台電腦開啟 HiTechCloud Mail，附帶 App 和系統版本。不含任何關於你或你郵件的資訊。可在**設定 › 隱私權與安全性**中關閉；全部程式碼就在 [`src/usage.rs`](../../src/usage.rs) 裡。
+- **不傳送使用統計。** HiTechCloud 發行的版本不會傳送任何有關您如何使用 App 的資訊。
 
-[隱私權與安全性](../../docs/privacy.md)包含所有細節，連遙測事件本身也在內。
+[隱私權與安全性](../privacy.md)包含所有細節，連遙測事件本身也在內。
 
 ## 文件
 
-- [使用 HiTechCloud Mail](../../docs/guide.md)：閱讀、整理、延後、封鎖、撰寫
-- [鍵盤快速鍵](../../docs/keys.md)
-- [連線你的郵件](../../docs/accounts.md)
-- [隱私權與安全性](../../docs/privacy.md)
-- [助理（MCP）](../../docs/assistants.md)
-- [開發 HiTechCloud Mail](../../docs/development.md) 和[測試](../../docs/testing.md)
+- [使用 HiTechCloud Mail](../guide.md)：閱讀、整理、延後、封鎖、撰寫
+- [鍵盤快速鍵](../keys.md)
+- [連線你的郵件](../accounts.md)
+- [隱私權與安全性](../privacy.md)
+- [助理（MCP）](../assistants.md)
+- [開發 HiTechCloud Mail](../development.md) 和[測試](../testing.md)
 
 ## 參與貢獻
 

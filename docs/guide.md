@@ -1,5 +1,7 @@
 # Using HiTechCloud Mail
 
+[Tiếng Việt](guide.vi.md)
+
 How HiTechCloud Mail reads, files, snoozes and sends your mail. Every action also has a key: see [Keyboard shortcuts](keys.md).
 
 HiTechCloud Mail speaks English, German, French, Spanish, Italian, Portuguese (Brazil and Portugal), Albanian, Dutch, Danish, Swedish, Norwegian, Finnish, Polish, Czech, Hungarian, Romanian, Greek, Turkish, Russian, Ukrainian, Vietnamese, Japanese, Korean and Chinese (Simplified and Traditional). It follows your system's language when it is one of them; **Settings › General › Language** picks another, and every window switches at once. Dates follow the language too, in your region's order.

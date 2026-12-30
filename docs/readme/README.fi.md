@@ -73,7 +73,7 @@
 - **Puhuu kieltäsi,** järjestelmäsi kieltä.
 - **[Saavutettava kaikille](https://hitechcloud.vn/).** Ruudunlukijat ja näppäimistö, kaikkialla.
 
-[Kaikki, mitä se osaa](../../docs/guide.md#features)
+[Kaikki, mitä se osaa](../guide.md#features)
 
 ## Teemat
 
@@ -83,12 +83,12 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
 
 | Tili | Miten HiTechCloud Mail yhdistää |
 | --- | --- |
-| Gmail, Google Workspace | IMAP ja SMTP [sovellussalasanalla](https://support.hitechcloud.vn) sillä aikaa, kun Google tarkastaa HiTechCloudMaila; tilit, jotka ovat jo kirjautuneet Googlella, käyttävät edelleen Gmail API:a |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP ja SMTP, kirjautuminen Microsoftilla (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP ja SMTP [sovellussalasanalla](https://myaccount.google.com/apppasswords); Google-kirjautuminen HiTechCloud ID:n kautta, kun HiTechCloud on avannut sen |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP ja SMTP, Microsoft-kirjautuminen HiTechCloud ID:n kautta, kun HiTechCloud on avannut sen |
 | Fastmail, Stalwart, mikä tahansa JMAP-palvelin | JMAP, API-tunnuksella tai salasanalla |
 | iCloud, Yahoo, Zoho, mikä tahansa muu | IMAP ja SMTP, salasanalla tai sovellussalasanalla |
 
-Uusi posti saapuu heti, jos palvelin tukee sitä (IMAP IDLE, JMAP push), ja vain muuttunut haetaan (CONDSTORE). Salasanat ja kirjautumiset pysyvät järjestelmäsi avainnipussa. Ei vielä tuettu: POP3 sekä Exchange-palvelimet EWS:n tai ActiveSyncin kautta. Lisätiedot löydät sivulta [Sähköpostin yhdistäminen](../../docs/accounts.md).
+Uusi posti saapuu heti, jos palvelin tukee sitä (IMAP IDLE, JMAP push), ja vain muuttunut haetaan (CONDSTORE). Salasanat ja kirjautumiset pysyvät järjestelmäsi avainnipussa. Ei vielä tuettu: POP3 sekä Exchange-palvelimet EWS:n tai ActiveSyncin kautta. Lisätiedot löydät sivulta [Sähköpostin yhdistäminen](../accounts.md).
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Uusi posti saapuu heti, jos palvelin tukee sitä (IMAP IDLE, JMAP push), ja vain
 - **Mikä tahansa jakelu, ei mitään asennettavaa:** julkaisun AppImage (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, WPE WebKit mukana): tee siitä suoritettava komennolla `chmod +x` ja käynnistä se. Vaatii glibc 2.35:n tai uudemman (Ubuntu 22.04, Debian 12, Fedora 36 ja uudemmat).
 - **Tai** julkaisun tar-paketti ja sitten `./install.sh` (hakemistoon `~/.local`, ilman root-oikeuksia).
 
-Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../../docs/accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [HiTechCloudMailn kehittäminen](../../docs/development.md) neuvoo, miten rakennat sen itse.
+Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [HiTechCloudMailn kehittäminen](../development.md) neuvoo, miten rakennat sen itse.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](
 | `⌘K` | Mikä tahansa toiminto kirjoittamalla |
 | `?` | Kaikki pikanäppäimet |
 
-Jokaisen näppäimen voi vaihtaa kohdassa **Asetukset › Pikanäppäimet**. Koko luettelo on tiedostossa [docs/keys.md](../../docs/keys.md).
+Jokaisen näppäimen voi vaihtaa kohdassa **Asetukset › Pikanäppäimet**. Koko luettelo on tiedostossa [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Jokaisen näppäimen voi vaihtaa kohdassa **Asetukset › Pikanäppäimet**. Kok
 - **Tallennettu salattuna,** ja kirjautumiset ja avain ovat Avainnipussa (Windowsissa Tunnistetietojen hallinnassa, Linuxissa kirjautumisavainnipussa).
 - **Lukittu sähköposti:** ei skriptejä, ei mitään etäsisältöä kuvia lukuun ottamatta, ja lukunäkymässä kuvat vain pyynnöstäsi.
 - **Avustajat vain kun itse haluat.** Oletuksena pois päältä ja vain paikallisesti; avustajan lukema posti menee sen palveluntarjoajalle.
-- **Vain nimettömät käyttömäärät:** kuinka moni tietokone avaa HiTechCloudMailn päivittäin, sekä sovelluksen ja järjestelmän versio. Ei mitään sinusta tai sähköposteistasi. Poista se käytöstä kohdassa **Asetukset › Yksityisyys ja suojaus**; [`src/usage.rs`](../../src/usage.rs) on koko koodi.
+- **Ei käyttötilastoja.** HiTechCloudin julkaisut eivät lähetä mitään siitä, miten käytät sovellusta.
 
-Kaikki yksityiskohdat telemetriatapahtumaa myöten löydät sivulta [Yksityisyys ja suojaus](../../docs/privacy.md).
+Kaikki yksityiskohdat telemetriatapahtumaa myöten löydät sivulta [Yksityisyys ja suojaus](../privacy.md).
 
 ## Dokumentaatio
 
-- [HiTechCloudMailn käyttö](../../docs/guide.md): lukeminen, järjestäminen, torkutus, estäminen, kirjoittaminen
-- [Pikanäppäimet](../../docs/keys.md)
-- [Sähköpostin yhdistäminen](../../docs/accounts.md)
-- [Yksityisyys ja suojaus](../../docs/privacy.md)
-- [Avustajat (MCP)](../../docs/assistants.md)
-- [HiTechCloudMailn kehittäminen](../../docs/development.md) ja [testaus](../../docs/testing.md)
+- [HiTechCloudMailn käyttö](../guide.md): lukeminen, järjestäminen, torkutus, estäminen, kirjoittaminen
+- [Pikanäppäimet](../keys.md)
+- [Sähköpostin yhdistäminen](../accounts.md)
+- [Yksityisyys ja suojaus](../privacy.md)
+- [Avustajat (MCP)](../assistants.md)
+- [HiTechCloudMailn kehittäminen](../development.md) ja [testaus](../testing.md)
 
 ## Osallistu
 

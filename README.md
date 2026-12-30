@@ -74,20 +74,22 @@
   <img src=".github/assets/screens/en-inbox-dark.png" alt="HiTechCloud Mail in dark: the sidebar, the list and an open conversation" width="100%" />
 </p>
 
-## Themes
+| Any action, by typing | Writing |
+| --- | --- |
+| ![The command palette: any action, by typing](.github/assets/screens/en-palette-dark.png) | ![Writing a message](.github/assets/screens/en-compose-light.png) |
 
 Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane or across the window, at three densities. All in Settings › Appearance.
 
-| The inbox in light | Any action, by typing |
-| --- | --- |
-| ![The inbox in light](.github/assets/screens/en-inbox-light.png) | ![The command palette: any action, by typing](.github/assets/screens/en-palette-dark.png) |
+<p align="center">
+  <img src=".github/assets/screens/en-inbox-light.png" alt="The same conversation in light" width="100%" />
+</p>
 
 ## Accounts
 
 | Account | How HiTechCloud Mail connects |
 | --- | --- |
-| Gmail, Google Workspace | IMAP and SMTP with an [app password](https://support.hitechcloud.vn) while Google reviews HiTechCloud Mail; accounts that signed in with Google before keep the Gmail API |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP and SMTP, signed in with Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | Google sign-in through HiTechCloud ID once HiTechCloud has opened it; until then, **Another address** with an [app password](https://myaccount.google.com/apppasswords) (IMAP and SMTP) |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP and SMTP, with Microsoft sign-in through HiTechCloud ID once HiTechCloud has opened it |
 | Fastmail, Stalwart, any JMAP server | JMAP, with an API token or the password |
 | iCloud, Yahoo, Zoho, any other | IMAP and SMTP, with the password or an app password |
 
@@ -120,17 +122,28 @@ Every key can be changed in **Settings › Shortcuts**. The full list is in [doc
 
 ## Privacy
 
-- **No HiTechCloud Mail server.** HiTechCloud Mail talks straight to your mail servers.
+- **No server in between.** HiTechCloud Mail talks straight to your mail servers. Signing in to Gmail or Outlook goes through HiTechCloud ID, which keeps that sign-in and gives the app short-lived access; your mail does not pass through it.
 - **Encrypted at rest,** with sign-ins and the key in the Keychain (Credential Manager on Windows, the login keyring on Linux).
 - **Locked-down email:** no scripts, nothing remote but images, and in the reader, images only when you ask.
 - **Assistants only when you say so.** Off by default and local only; mail an assistant reads goes to its provider.
-- **Anonymous usage counts only:** how many computers open HiTechCloud Mail each day, with the app and system version. Nothing about you or your mail. Turn it off in **Settings › Privacy & Security**; [`src/usage.rs`](src/usage.rs) is all of the code.
+- **No usage counts.** HiTechCloud's releases send nothing about how you use the app.
 
-[Privacy and security](docs/privacy.md) has every detail, the telemetry event included.
+[Privacy and security](docs/privacy.md) has every detail.
+
+## HiTechCloud Mail everywhere
+
+| Where | Get it | Languages |
+| --- | --- | --- |
+| [Mac, Windows, Linux](https://github.com/hitechcloudvn/hitechcloud-mail-desktop) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), or [Homebrew](https://github.com/hitechcloudvn/homebrew-tap) | 26 |
+| [Android](https://github.com/hitechcloudvn/hitechcloud-mail-android) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases) | 26 |
+| [iPhone and iPad](https://github.com/hitechcloudvn/hitechcloud-mail-ios) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-ios/releases) | 26 |
+| [HarmonyOS](https://github.com/hitechcloudvn/hitechcloud-mail-harmony) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases) (not run on a device yet) | English, Vietnamese |
+
+All of them run the same [mail engine](https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core), written in Rust.
 
 ## Documentation
 
-- [Using HiTechCloud Mail](docs/guide.md): reading, organising, snooze, blocking, writing
+- [Using HiTechCloud Mail](docs/guide.md): reading, organising, snooze, blocking, writing ([tiếng Việt](docs/guide.vi.md))
 - [Keyboard shortcuts](docs/keys.md)
 - [Connecting your mail](docs/accounts.md)
 - [Privacy and security](docs/privacy.md)
