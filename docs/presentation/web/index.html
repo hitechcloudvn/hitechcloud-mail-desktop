@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giới thiệu HiTechCloud Mail</title>
+<meta name="claude:search" content="Trang giới thiệu HiTechCloud Mail, ứng dụng thư cho Mac, Windows, Linux, Android, iPhone và HarmonyOS. Xem ảnh chụp thật của ứng dụng, tính năng, quyền riêng tư, nơi tải về và tình trạng từng nền tảng. Nền trắng với các dải màu xanh của logo. Còn gọi là trang sản phẩm, showcase, landing page.">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1720);--ink:light-dark(#17212a,#eaf3f9);--soft:light-dark(#53616d,#a9bccb);--tint:light-dark(#e4f5fd,#10283a);--line:light-dark(#d3dfe8,#26404f);--blue:#0b64a0;--link:light-dark(#0b64a0,#5fcdf6);--cyan:#35cdf6;--shot:light-dark(#0b64a033,#0008)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(44px,6vw,88px) max(5vw,16px)}
+.in{max-width:1200px;margin:auto}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;font-weight:700;letter-spacing:-.015em}
+h1{font-size:clamp(36px,5vw,56px)}h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:20px;line-height:1.3}
+p{margin:0;max-width:64ch}
+a{color:var(--link)}
+img{display:block;max-width:100%;height:auto}
+header{display:flex;align-items:center;gap:12px;padding:14px max(5vw,16px);flex-wrap:wrap}
+header img{width:40px;background:#fff;border-radius:10px}
+header b{font-size:18px;margin-right:auto}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+nav a{flex:none;padding:10px 12px;color:inherit;text-decoration:none;border-radius:8px}
+nav a:hover{background:var(--tint)}
+.hero{background:var(--blue);color:#fff;padding-bottom:0;overflow:hidden}
+.hero p{font-size:19px;margin:18px 0 26px;color:#e2f3fd}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:end}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:12px;font-weight:600;text-decoration:none;background:#fff;color:#0b4d7d}
+.btn.b{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff99}
+a:focus-visible,.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.os{list-style:none;margin:0;padding:0;font-weight:600;font-size:18px;display:grid;gap:6px;justify-content:end}
+.stage{position:relative;margin-top:clamp(28px,4vw,52px);padding-right:15%}
+.stage>img:first-child{border-radius:14px 14px 0 0;box-shadow:0 18px 60px #002b4a80}
+.stage .ph{position:absolute;right:0;bottom:-7%;width:23%}
+.ph{border-radius:clamp(16px,2.4vw,34px);border:clamp(4px,.6vw,8px) solid #10181f;background:#10181f;box-shadow:0 18px 50px #0005;overflow:hidden}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.nums b{display:block;font-size:clamp(34px,4.6vw,56px);line-height:1.1;color:var(--link);letter-spacing:-.03em}
+.nums span{color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.two.r{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.two h2+p{margin-top:16px}
+.shot{border-radius:14px;box-shadow:0 10px 40px var(--shot);border:1px solid var(--line)}
+.tint{background:var(--tint)}
+dl{margin:22px 0 0;display:grid;gap:14px}dt{font-weight:600}dd{margin:2px 0 0;color:var(--soft)}
+kbd{font:600 14px/1 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--ink)}
+.keys{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px}
+.keys span{display:flex;gap:8px;align-items:center}
+.phones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);margin-top:36px}
+figure{margin:0}figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
+.deep{background:#0a3f66;color:#fff}.deep p,.deep dd{color:#cfe6f5}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:30px}
+.grid3 p{margin-top:8px;color:var(--soft);font-size:16px}
+table{width:100%;border-collapse:collapse;margin-top:28px;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--soft);font-size:15px}td:first-child{font-weight:600}
+.todo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 48px;margin:28px 0 0;padding:0;list-style:none}
+.todo b{display:block}.todo li{color:var(--soft)}.todo b{color:var(--ink)}
+footer{padding:36px max(5vw,16px);font-size:15px;color:var(--soft)}
+footer p+p{margin-top:10px}
+@media(max-width:820px){.top,.two,.two.r{grid-template-columns:minmax(0,1fr)}.two.r>:first-child{order:2}.os{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:start}.nums,.phones{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3,.todo{grid-template-columns:minmax(0,1fr)}.stage{padding-right:0}.stage .ph{width:30%;right:2%}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<header><img src="img/logo.png" alt=""><b>HiTechCloud Mail</b>
+<nav aria-label="Mục lục"><a href="#nhanh">Nhanh</a><a href="#tin-cay">Tin cậy</a><a href="#rieng-tu">Riêng tư</a><a href="#ket-noi">Kết nối</a><a href="#tai-ve">Tải về</a></nav></header>
+
+<section class="band hero"><div class="in">
+<div class="top"><div><h1>Mọi hộp thư của bạn, trong một ứng dụng nhanh và riêng tư</h1>
+<p>HiTechCloud Mail gom Gmail, thư công ty và thư tên miền riêng về một nơi, nói tiếng Việt, và giữ thư ngay trên máy của bạn.</p>
+<div class="btns"><a class="btn" href="#tai-ve">Tải về</a><a class="btn b" href="https://github.com/hitechcloudvn/hitechcloud-mail-desktop">Xem mã nguồn</a></div></div>
+<ul class="os"><li>Mac</li><li>Windows</li><li>Linux</li><li>Android</li><li>iPhone, iPad</li><li>HarmonyOS</li></ul></div>
+<div class="stage"><img src="img/vi-inbox.jpg" width="1800" height="1066" alt="HiTechCloud Mail trên máy tính: thanh bên, danh sách thư và một cuộc trò chuyện đang mở"><img class="ph" src="img/a-inbox-dark.jpg" alt="Hộp thư đến trên Android, giao diện tối"></div>
+</div></section>
+
+<section class="band"><div class="in nums">
+<div><b>6</b><span>hệ điều hành, cùng một lõi thư</span></div>
+<div><b>26</b><span>ngôn ngữ, có tiếng Việt đầy đủ</span></div>
+<div><b>7.000+</b><span>bài kiểm thử tự động trong mã nguồn</span></div>
+<div><b>0</b><span>quảng cáo, số liệu theo dõi</span></div>
+</div></section>
+
+<section class="band tint" id="nhanh"><div class="in two">
+<div><h2>Mỗi việc một phím</h2><p>Viết bằng Rust và vẽ thẳng trên GPU, không dùng Electron. Không nhớ phím nào thì gõ tên việc cần làm.</p>
+<div class="keys"><span><kbd>E</kbd> Xong</span><span><kbd>H</kbd> Tạm ẩn</span><span><kbd>R</kbd> Trả lời</span><span><kbd>/</kbd> Tìm</span><span><kbd>⌘K</kbd> Mọi thao tác</span></div>
+<dl><div><dt>Đọc và tìm khi mất mạng</dt><dd>Thư giữ sẵn trên máy; việc bạn làm lúc ngoại tuyến tự chạy khi có mạng.</dd></div>
+<div><dt>Hoàn tác gửi, gửi sau, nhắc lại</dt><dd>Hẹn thư đi đúng giờ, hoặc nhắc bạn khi chưa ai trả lời.</dd></div></dl></div>
+<img class="shot" src="img/vi-palette.jpg" width="1400" height="1120" loading="lazy" alt="Bảng lệnh: gõ tên thao tác để chạy"></div></section>
+
+<section class="band"><div class="in two r">
+<img class="shot" src="img/vi-subs.jpg" width="1800" height="1066" loading="lazy" alt="Danh sách bản tin đang đăng ký, chọn nhiều cái để huỷ">
+<div><h2>Hộp thư gọn mà không phải dọn</h2><p>Hộp thư đến tự chia nhóm cá nhân, thông báo và bản tin. Phần còn lại để bộ lọc lo.</p>
+<dl><div><dt>Người gác cổng</dt><dd>Thư đầu tiên từ người lạ chờ bên ngoài cho đến khi bạn đồng ý.</dd></div>
+<div><dt>Quản lý bản tin</dt><dd>Xem mọi bản tin đang nhận, kể cả thứ bạn chưa từng mở, và huỷ hàng loạt.</dd></div>
+<div><dt>Không gian</dt><dd>Tách Công việc và Cá nhân, mỗi bên có hộp thư và tìm kiếm riêng.</dd></div></dl></div></div></section>
+
+<section class="band deep" id="tin-cay"><div class="in"><h2>Biết ai thật sự gửi thư</h2><p style="margin-top:14px">Logo giả thì dễ, chứng chỉ thì không. HiTechCloud Mail kiểm tra người gửi ngay trên máy của bạn.</p>
+<div class="two" style="margin-top:34px;align-items:start"><dl style="margin:0;gap:24px">
+<div><dt>Thương hiệu đã xác minh</dt><dd>Hiện logo BIMI của công ty, và dấu xanh khi chứng chỉ VMC chứng thực logo đó là của họ.</dd></div>
+<div><dt>Chữ ký số S/MIME và OpenPGP</dt><dd>Báo rõ thư đã ký số, ai ký, đơn vị nào cấp chứng chỉ. Bạn cũng ký và mã hoá được thư của mình.</dd></div>
+<div><dt>Cảnh báo lừa đảo</dt><dd>Phát hiện tên giả, liên kết lạ và địa chỉ na ná. Không gửi thư đi đâu để kiểm tra.</dd></div></dl>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px"><figure><img class="ph" src="img/a-thread-light.jpg" loading="lazy" alt="Thư có nhãn Đã ký số trên Android"><figcaption style="color:#cfe6f5">Thư đã ký số</figcaption></figure><figure><img class="ph" src="img/a-security.jpg" loading="lazy" alt="Cài đặt bảo mật: OpenPGP, S/MIME, ký số, mã hoá"><figcaption style="color:#cfe6f5">Chứng chỉ và khoá của bạn</figcaption></figure></div></div></div></section>
+
+<section class="band" id="rieng-tu"><div class="in two">
+<div><h2>Thư của bạn, trên máy của bạn</h2><p>Ứng dụng nói chuyện thẳng với nhà cung cấp thư. Nội dung thư không đi qua máy chủ của HiTechCloud.</p>
+<dl><div><dt>Mã hoá khi lưu</dt><dd>ChaCha20-Poly1305, khoá nằm trong kho khoá của hệ điều hành.</dd></div>
+<div><dt>Thư không chạy được mã</dt><dd>Không script. Bạn chọn có tải ảnh từ xa hay không.</dd></div>
+<div><dt>Mã nguồn mở</dt><dd>Giấy phép GPL-3.0. Ai cũng kiểm tra được ứng dụng làm gì.</dd></div></dl></div>
+<img class="shot" src="img/vi-privacy.jpg" width="1400" height="1027" loading="lazy" alt="Cài đặt Quyền riêng tư và bảo mật"></div></section>
+
+<section class="band tint" id="ket-noi"><div class="in two r">
+<img class="shot" src="img/vi-assistants.jpg" width="1400" height="1027" loading="lazy" alt="Cài đặt trợ lý MCP: Claude Code, Claude Desktop, Cursor">
+<div><h2>AI và phần mềm của bạn, theo mức bạn cho phép</h2><p>Tất cả tắt sẵn. Bạn chọn từng tài khoản và từng mức quyền.</p>
+<dl><div><dt>Trợ giúp viết</dt><dd>Soạn, viết lại, tóm tắt bằng mô hình chạy trên máy (Ollama) hoặc khoá API của bạn: Anthropic, OpenAI, Gemini.</dd></div>
+<div><dt>Trợ lý MCP</dt><dd>Claude, Cursor tìm và xử lý thư giúp bạn. Thư chỉ đi khi bạn bấm Gửi.</dd></div>
+<div><dt>REST API trên máy</dt><dd>Nối CRM, phần mềm nội bộ hay kịch bản riêng, có tài liệu OpenAPI 3.1.</dd></div></dl></div></div></section>
+
+<section class="band"><div class="in"><h2>Trên điện thoại cũng đầy đủ như vậy</h2><div class="phones" id="phones"></div></div></section>
+
+<section class="band tint" id="tai-ve"><div class="in"><h2>Tải về</h2><p style="margin-top:14px">Miễn phí, mã nguồn mở. Đây là các bản đầu tiên, chưa có chữ ký của hãng, nên hệ điều hành có thể hỏi lại khi cài.</p>
+<table class="stack"><thead><tr><th>Thiết bị</th><th>Phiên bản</th><th>Cách cài</th><th>Lưu ý</th></tr></thead><tbody id="dl"></tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>Câu hỏi thường gặp</h2><ul class="todo">
+<li><b>HiTechCloud có đọc được thư của tôi không?</b>Không. Ứng dụng nối thẳng tới nhà cung cấp thư, nội dung thư không đi qua máy chủ của HiTechCloud.</li>
+<li><b>Thêm tài khoản thế nào?</b>Gmail dùng mật khẩu ứng dụng. Thư công ty dùng IMAP hoặc JMAP. Đăng nhập Outlook chưa mở.</li>
+<li><b>Vì sao máy hỏi lại khi cài?</b>Các bản đầu tiên chưa có chữ ký của hãng. Hãy chỉ tải từ trang GitHub của hitechcloudvn.</li>
+<li><b>Có mất phí không?</b>Ứng dụng miễn phí và có mã nguồn mở theo GPL-3.0.</li></ul></div></section>
+
+<footer class="tint"><div class="in"><p>HiTechCloud Mail do <a href="https://hitechcloud.vn">HiTechCloud</a> phát hành, là bản chỉnh sửa của dự án mã nguồn mở Nimbra (tác giả Luan Gjokaj và cộng sự), theo giấy phép GPL-3.0-or-later. Không do nhóm Nimbra phát hành hay bảo trợ.</p><p>Phần chữ của trang này: © 2026 Pho Tue Software Solutions JSC (HiTechCloud), giấy phép <a href="../LICENSE.txt">MITNC-1.1</a>, không áp dụng cho ứng dụng và ảnh chụp. Xem <a href="../SCOPE.txt">phạm vi áp dụng</a>.</p><p>Ảnh chụp từ ứng dụng thật với thư mẫu. Hỗ trợ: <a href="https://support.hitechcloud.vn">support.hitechcloud.vn</a></p></div></footer>
+<script>{
+const g='https://github.com/hitechcloudvn/hitechcloud-mail-';
+document.getElementById('phones').innerHTML=[['i-inbox-light','iPhone, hộp thư đến'],['i-thread-dark','iPhone, thư đã ký số'],['a-compose','Android, soạn thư kèm tệp'],['a-inbox-zero','Android, khi hộp thư trống']].map(([i,t])=>`<figure><img class="ph" src="img/${i}.jpg" loading="lazy" alt="${t}"><figcaption>${t}</figcaption></figure>`).join('');
+document.getElementById('dl').innerHTML=[
+['Mac','0.1.91',`<a href="${g}desktop/releases/latest">Tệp .dmg</a> cho chip Apple hoặc Intel, hoặc Homebrew`,'macOS 12 trở lên'],
+['Windows','0.1.91',`<a href="${g}desktop/releases/latest">Bộ cài .exe</a> hoặc bản chạy ngay .zip`,'Windows 10 và 11'],
+['Linux','0.1.91',`<a href="${g}desktop/releases/latest">.deb, .rpm, AppImage, .tar.gz</a>`,'x86_64 và arm64'],
+['Android','0.1.4',`<a href="${g}android/releases">Tệp .apk</a>`,'Android 10 trở lên, cho phép cài ngoài kho ứng dụng'],
+['iPhone, iPad','1.0.0',`<a href="${g}ios/releases">Tệp .ipa</a>`,'iOS 26 trở lên, cần tài khoản Apple Developer'],
+['HarmonyOS','0.3.0',`<a href="${g}harmony/releases">Tệp .hap</a>`,'Bản thử cho nhà phát triển']
+].map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+}</script>
+</body></html>

@@ -20,3 +20,7 @@ This modified version is not made, endorsed or supported by the Nimbra authors.
 "Nimbra" is the name of the original project. The HiTechCloud name and logo are
 trademarks of Pho Tue Software Solutions JSC; the license covers the code and grants
 no right to use these trademarks.
+
+docs/presentation/ holds separate works that are not part of the program: the text and layout of
+the presentation files there are under MITNC-1.1 (docs/presentation/LICENSE.txt), within the
+limits of docs/presentation/SCOPE.txt. This changes the license of nothing else in this repository.
