@@ -73,7 +73,7 @@
 - **Vorbește limba dvs.,** după cea a sistemului.
 - **[Accesibil pentru toți](https://hitechcloud.vn/).** Cititoare de ecran și tastatură, peste tot.
 
-[Tot ce poate face](../../docs/guide.md#features)
+[Tot ce poate face](../guide.md#features)
 
 ## Teme
 
@@ -83,12 +83,12 @@ Zece seturi de culori, fiecare în variantă luminoasă și întunecată, și li
 
 | Cont | Cum se conectează HiTechCloud Mail |
 | --- | --- |
-| Gmail, Google Workspace | IMAP și SMTP cu o [parolă de aplicație](https://support.hitechcloud.vn) cât timp Google verifică HiTechCloud Mail; conturile conectate anterior cu Google păstrează Gmail API |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP și SMTP, cu autentificare Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP și SMTP cu o [parolă de aplicație](https://myaccount.google.com/apppasswords); autentificare Google prin HiTechCloud ID, după ce HiTechCloud o activează |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP și SMTP, cu autentificare Microsoft prin HiTechCloud ID, după ce HiTechCloud o activează |
 | Fastmail, Stalwart, orice server JMAP | JMAP, cu un token API sau cu parola |
 | iCloud, Yahoo, Zoho, oricare altul | IMAP și SMTP, cu parola sau cu o parolă de aplicație |
 
-E-mailurile noi sosesc imediat acolo unde serverul permite (IMAP IDLE, JMAP push) și se descarcă doar ce s-a schimbat (CONDSTORE). Parolele și datele de conectare rămân în portcheiul sistemului dvs. Încă nu sunt acceptate: POP3 și serverele Exchange prin EWS sau ActiveSync. Detaliile sunt în [Conectarea e-mailului](../../docs/accounts.md).
+E-mailurile noi sosesc imediat acolo unde serverul permite (IMAP IDLE, JMAP push) și se descarcă doar ce s-a schimbat (CONDSTORE). Parolele și datele de conectare rămân în portcheiul sistemului dvs. Încă nu sunt acceptate: POP3 și serverele Exchange prin EWS sau ActiveSync. Detaliile sunt în [Conectarea e-mailului](../accounts.md).
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ E-mailurile noi sosesc imediat acolo unde serverul permite (IMAP IDLE, JMAP push
 - **Orice distribuție, fără instalare:** fișierul AppImage al versiunii (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, cu WPE WebKit inclus): faceți-l executabil cu `chmod +x` și rulați-l. Necesită glibc 2.35 sau mai nou (Ubuntu 22.04, Debian 12, Fedora 36 și ulterioare).
 - **Sau** arhiva tar a versiunii, apoi `./install.sh` (în `~/.local`, fără root).
 
-Este în versiune alfa: așteptați-vă la imperfecțiuni. [Conectarea e-mailului](../../docs/accounts.md) acoperă Gmail, Microsoft, IMAP și JMAP, [CHANGELOG.md](../../CHANGELOG.md) conține noutățile, iar [Dezvoltarea HiTechCloud Mail](../../docs/development.md) explică cum o puteți compila.
+Este în versiune alfa: așteptați-vă la imperfecțiuni. [Conectarea e-mailului](../accounts.md) acoperă Gmail, Microsoft, IMAP și JMAP, [CHANGELOG.md](../../CHANGELOG.md) conține noutățile, iar [Dezvoltarea HiTechCloud Mail](../development.md) explică cum o puteți compila.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ Este în versiune alfa: așteptați-vă la imperfecțiuni. [Conectarea e-mailulu
 | `⌘K` | Orice acțiune, tastând |
 | `?` | Toate scurtăturile |
 
-Orice tastă poate fi schimbată în **Setări › Scurtături**. Lista completă este în [docs/keys.md](../../docs/keys.md).
+Orice tastă poate fi schimbată în **Setări › Scurtături**. Lista completă este în [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Orice tastă poate fi schimbată în **Setări › Scurtături**. Lista complet�
 - **Criptat pe disc,** cu datele de conectare și cheia în portchei (în Managerul de acreditări pe Windows, în inelul de chei de autentificare pe Linux).
 - **E-mailuri izolate:** fără scripturi, nimic de la distanță în afară de imagini, iar în cititor imaginile apar doar când le cereți.
 - **Asistenți doar când vreți dvs.** Dezactivați implicit și doar locali; e-mailurile citite de un asistent ajung la furnizorul acestuia.
-- **Doar numărători anonime de utilizare:** câte computere deschid HiTechCloud Mail în fiecare zi, cu versiunea aplicației și a sistemului. Nimic despre dvs. sau despre e-mailurile dvs. Le puteți dezactiva în **Setări › Confidențialitate și securitate**; [`src/usage.rs`](../../src/usage.rs) conține tot codul.
+- **Fără statistici de utilizare.** Versiunile HiTechCloud nu trimit nimic despre felul în care folosești aplicația.
 
-[Confidențialitate și securitate](../../docs/privacy.md) are toate detaliile, inclusiv evenimentul de telemetrie.
+[Confidențialitate și securitate](../privacy.md) are toate detaliile, inclusiv evenimentul de telemetrie.
 
 ## Documentație
 
-- [Utilizarea HiTechCloud Mail](../../docs/guide.md): citire, organizare, amânare, blocare, scriere
-- [Scurtături de tastatură](../../docs/keys.md)
-- [Conectarea e-mailului](../../docs/accounts.md)
-- [Confidențialitate și securitate](../../docs/privacy.md)
-- [Asistenți (MCP)](../../docs/assistants.md)
-- [Dezvoltarea HiTechCloud Mail](../../docs/development.md) și [testarea](../../docs/testing.md)
+- [Utilizarea HiTechCloud Mail](../guide.md): citire, organizare, amânare, blocare, scriere
+- [Scurtături de tastatură](../keys.md)
+- [Conectarea e-mailului](../accounts.md)
+- [Confidențialitate și securitate](../privacy.md)
+- [Asistenți (MCP)](../assistants.md)
+- [Dezvoltarea HiTechCloud Mail](../development.md) și [testarea](../testing.md)
 
 ## Contribuții
 

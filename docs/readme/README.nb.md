@@ -73,7 +73,7 @@
 - **Snakker språket ditt,** som systemet.
 - **[Tilgjengelig for alle](https://hitechcloud.vn/).** Skjermlesere og tastatur, overalt.
 
-[Alt den kan](../../docs/guide.md#features)
+[Alt den kan](../guide.md#features)
 
 ## Temaer
 
@@ -83,12 +83,12 @@ Ti fargesett, hvert i lyst og mørkt, og listen lagt ut slik du vil: ved siden a
 
 | Konto | Slik kobler HiTechCloud Mail til |
 | --- | --- |
-| Gmail, Google Workspace | IMAP og SMTP med et [app-passord](https://support.hitechcloud.vn) mens Google gjennomgår HiTechCloud Mail; kontoer som har logget på med Google tidligere, beholder Gmail-API-et |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP og SMTP, pålogget med Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP og SMTP med et [app-passord](https://myaccount.google.com/apppasswords); Google-pålogging via HiTechCloud ID når HiTechCloud har åpnet for det |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP og SMTP, med Microsoft-pålogging via HiTechCloud ID når HiTechCloud har åpnet for det |
 | Fastmail, Stalwart, alle JMAP-tjenere | JMAP, med et API-token eller passordet |
 | iCloud, Yahoo, Zoho, alle andre | IMAP og SMTP, med passordet eller et app-passord |
 
-Ny e-post kommer med en gang der tjeneren støtter det (IMAP IDLE, JMAP push), og bare det som er endret, hentes (CONDSTORE). Passord og pålogginger blir i systemets nøkkelring. Ikke støttet ennå: POP3, og Exchange-tjenere over EWS eller ActiveSync. Detaljene står i [Koble til e-posten din](../../docs/accounts.md).
+Ny e-post kommer med en gang der tjeneren støtter det (IMAP IDLE, JMAP push), og bare det som er endret, hentes (CONDSTORE). Passord og pålogginger blir i systemets nøkkelring. Ikke støttet ennå: POP3, og Exchange-tjenere over EWS eller ActiveSync. Detaljene står i [Koble til e-posten din](../accounts.md).
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Ny e-post kommer med en gang der tjeneren støtter det (IMAP IDLE, JMAP push), o
 - **Hvilken som helst distribusjon, ingenting å installere:** utgivelsens AppImage (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, med WPE WebKit innebygd): gjør den kjørbar med `chmod +x` og start den. Krever glibc 2.35 eller nyere (Ubuntu 22.04, Debian 12, Fedora 36 og senere).
 - **Eller** utgivelsens tarball, og deretter `./install.sh` (til `~/.local`, uten root).
 
-HiTechCloud Mail er i alfa: regn med noen skarpe kanter. [Koble til e-posten din](../../docs/accounts.md) dekker Gmail, Microsoft, IMAP og JMAP, [CHANGELOG.md](../../CHANGELOG.md) viser hva som er nytt, og [Utvikle HiTechCloud Mail](../../docs/development.md) forklarer hvordan du bygger den selv.
+HiTechCloud Mail er i alfa: regn med noen skarpe kanter. [Koble til e-posten din](../accounts.md) dekker Gmail, Microsoft, IMAP og JMAP, [CHANGELOG.md](../../CHANGELOG.md) viser hva som er nytt, og [Utvikle HiTechCloud Mail](../development.md) forklarer hvordan du bygger den selv.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ HiTechCloud Mail er i alfa: regn med noen skarpe kanter. [Koble til e-posten din
 | `⌘K` | Enhver handling, ved å skrive |
 | `?` | Alle snarveier |
 
-Alle taster kan endres i **Innstillinger › Snarveier**. Hele listen står i [docs/keys.md](../../docs/keys.md).
+Alle taster kan endres i **Innstillinger › Snarveier**. Hele listen står i [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Alle taster kan endres i **Innstillinger › Snarveier**. Hele listen står i [d
 - **Kryptert lagret,** med pålogginger og nøkkelen i nøkkelringen (Legitimasjonsbehandling i Windows, påloggingsnøkkelringen på Linux).
 - **Låst e-post:** ingen skript, ingenting eksternt utenom bilder, og i lesevisningen bare bilder når du ber om det.
 - **Assistenter bare når du sier det.** Av som standard og bare lokalt; e-post som en assistent leser, går til leverandøren dens.
-- **Bare anonyme brukstall:** hvor mange datamaskiner som åpner HiTechCloud Mail hver dag, med app- og systemversjon. Ingenting om deg eller e-posten din. Slå det av i **Innstillinger › Personvern og sikkerhet**; [`src/usage.rs`](../../src/usage.rs) er all koden.
+- **Ingen bruksstatistikk.** Utgivelsene fra HiTechCloud sender ingenting om hvordan du bruker appen.
 
-Alle detaljer, også telemetrihendelsen, står i [Personvern og sikkerhet](../../docs/privacy.md).
+Alle detaljer, også telemetrihendelsen, står i [Personvern og sikkerhet](../privacy.md).
 
 ## Dokumentasjon
 
-- [Bruke HiTechCloud Mail](../../docs/guide.md): lese, organisere, slumre, blokkere, skrive
-- [Hurtigtaster](../../docs/keys.md)
-- [Koble til e-posten din](../../docs/accounts.md)
-- [Personvern og sikkerhet](../../docs/privacy.md)
-- [Assistenter (MCP)](../../docs/assistants.md)
-- [Utvikle HiTechCloud Mail](../../docs/development.md) og [testing](../../docs/testing.md)
+- [Bruke HiTechCloud Mail](../guide.md): lese, organisere, slumre, blokkere, skrive
+- [Hurtigtaster](../keys.md)
+- [Koble til e-posten din](../accounts.md)
+- [Personvern og sikkerhet](../privacy.md)
+- [Assistenter (MCP)](../assistants.md)
+- [Utvikle HiTechCloud Mail](../development.md) og [testing](../testing.md)
 
 ## Bidra
 

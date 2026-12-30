@@ -73,7 +73,7 @@
 - **Fala a sua língua,** a do seu sistema.
 - **[Acessível a todos](https://hitechcloud.vn/).** Leitores de ecrã e teclado, em todo o lado.
 
-[Tudo o que faz](../../docs/guide.md#features)
+[Tudo o que faz](../guide.md#features)
 
 ## Temas
 
@@ -83,12 +83,12 @@ Dez conjuntos de cores, cada um em claro e escuro, e a lista disposta à sua man
 
 | Conta | Como o HiTechCloud Mail se liga |
 | --- | --- |
-| Gmail, Google Workspace | IMAP e SMTP com uma [palavra-passe de app](https://support.hitechcloud.vn) enquanto a Google analisa o HiTechCloud Mail; as contas que já iniciaram sessão com a Google mantêm a API do Gmail |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP e SMTP, com sessão iniciada na Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP e SMTP com uma [palavra-passe de app](https://myaccount.google.com/apppasswords); início de sessão da Google através do HiTechCloud ID assim que a HiTechCloud o disponibilizar |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP e SMTP, com início de sessão da Microsoft através do HiTechCloud ID assim que a HiTechCloud o disponibilizar |
 | Fastmail, Stalwart, qualquer servidor JMAP | JMAP, com um token de API ou a palavra-passe |
 | iCloud, Yahoo, Zoho, qualquer outra | IMAP e SMTP, com a palavra-passe ou uma palavra-passe de app |
 
-O correio novo chega de imediato quando o servidor o permite (IMAP IDLE, JMAP push), e só é transferido o que mudou (CONDSTORE). As palavras-passe e as sessões ficam no porta-chaves do seu sistema. Ainda não suportado: POP3 e servidores Exchange via EWS ou ActiveSync. [Ligar o seu correio](../../docs/accounts.md) tem os pormenores.
+O correio novo chega de imediato quando o servidor o permite (IMAP IDLE, JMAP push), e só é transferido o que mudou (CONDSTORE). As palavras-passe e as sessões ficam no porta-chaves do seu sistema. Ainda não suportado: POP3 e servidores Exchange via EWS ou ActiveSync. [Ligar o seu correio](../accounts.md) tem os pormenores.
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ O correio novo chega de imediato quando o servidor o permite (IMAP IDLE, JMAP pu
 - **Qualquer distribuição, sem instalar nada:** o AppImage da versão (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, com o WPE WebKit incluído): torne-o executável com `chmod +x` e execute-o. Requer glibc 2.35 ou mais recente (Ubuntu 22.04, Debian 12, Fedora 36 e posteriores).
 - **Ou** o arquivo tar da versão, e depois `./install.sh` (em `~/.local`, sem root).
 
-Está em fase alfa: conte com algumas arestas por limar. [Ligar o seu correio](../../docs/accounts.md) cobre Gmail, Microsoft, IMAP e JMAP, o [CHANGELOG.md](../../CHANGELOG.md) tem as novidades e [Desenvolver o HiTechCloud Mail](../../docs/development.md) explica como o compilar.
+Está em fase alfa: conte com algumas arestas por limar. [Ligar o seu correio](../accounts.md) cobre Gmail, Microsoft, IMAP e JMAP, o [CHANGELOG.md](../../CHANGELOG.md) tem as novidades e [Desenvolver o HiTechCloud Mail](../development.md) explica como o compilar.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ Está em fase alfa: conte com algumas arestas por limar. [Ligar o seu correio](.
 | `⌘K` | Qualquer ação, escrevendo-a |
 | `?` | Todos os atalhos |
 
-Qualquer tecla pode ser alterada em **Definições › Atalhos**. A lista completa está em [docs/keys.md](../../docs/keys.md).
+Qualquer tecla pode ser alterada em **Definições › Atalhos**. A lista completa está em [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Qualquer tecla pode ser alterada em **Definições › Atalhos**. A lista comple
 - **Encriptado em repouso,** com as sessões e a chave no Porta-chaves (o Gestor de Credenciais no Windows, o porta-chaves de sessão no Linux).
 - **E-mails blindados:** sem scripts, nada remoto além de imagens e, no leitor, imagens só quando pede.
 - **Assistentes só quando quiser.** Desligados por predefinição e apenas locais; o correio que um assistente lê vai para o fornecedor dele.
-- **Apenas contagens de utilização anónimas:** quantos computadores abrem o HiTechCloud Mail por dia, com a versão da app e do sistema. Nada sobre si ou o seu correio. Desative em **Definições › Privacidade e segurança**; [`src/usage.rs`](../../src/usage.rs) é todo o código.
+- **Sem estatísticas de utilização.** As versões da HiTechCloud não enviam nada sobre a forma como utiliza a app.
 
-[Privacidade e segurança](../../docs/privacy.md) tem todos os pormenores, incluindo o evento de telemetria.
+[Privacidade e segurança](../privacy.md) tem todos os pormenores, incluindo o evento de telemetria.
 
 ## Documentação
 
-- [Utilizar o HiTechCloud Mail](../../docs/guide.md): ler, organizar, adiar, bloquear, escrever
-- [Atalhos de teclado](../../docs/keys.md)
-- [Ligar o seu correio](../../docs/accounts.md)
-- [Privacidade e segurança](../../docs/privacy.md)
-- [Assistentes (MCP)](../../docs/assistants.md)
-- [Desenvolver o HiTechCloud Mail](../../docs/development.md) e [testes](../../docs/testing.md)
+- [Utilizar o HiTechCloud Mail](../guide.md): ler, organizar, adiar, bloquear, escrever
+- [Atalhos de teclado](../keys.md)
+- [Ligar o seu correio](../accounts.md)
+- [Privacidade e segurança](../privacy.md)
+- [Assistentes (MCP)](../assistants.md)
+- [Desenvolver o HiTechCloud Mail](../development.md) e [testes](../testing.md)
 
 ## Contribuir
 

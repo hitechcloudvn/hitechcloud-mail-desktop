@@ -1,8 +1,10 @@
 # Platforms
 
-HiTechCloud Mail is built for macOS first. The same code builds for Windows (a work in progress on
-the `poc/windows` branch), and Linux is the next system it should run on. This page says how
-the app keeps one codebase across them, and what each part does on each system.
+HiTechCloud Mail is one codebase for macOS, Windows and Linux, and every release has builds for all
+three. This page says how the app keeps one codebase across them, and what each part does on each
+system.
+
+> **HiTechCloud's releases don't update themselves.** Where this page says a build updates itself, it describes what the code does in a build given an update feed (`HITECHCLOUD_MAIL_UPDATE_FEED`); HiTechCloud's are given none, and aren't signed by Apple or Microsoft.
 
 ## The rule: the app says what, a platform file says how
 

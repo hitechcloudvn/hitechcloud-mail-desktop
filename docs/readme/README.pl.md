@@ -73,7 +73,7 @@
 - **Mówi twoim językiem,** tym samym co system.
 - **[Dostępny dla wszystkich](https://hitechcloud.vn/).** Czytniki ekranu i klawiatura, wszędzie.
 
-[Wszystko, co potrafi](../../docs/guide.md#features)
+[Wszystko, co potrafi](../guide.md#features)
 
 ## Motywy
 
@@ -83,12 +83,12 @@ Dziesięć zestawów kolorów, każdy w wersji jasnej i ciemnej, oraz lista uło
 
 | Konto | Jak HiTechCloud Mail się łączy |
 | --- | --- |
-| Gmail, Google Workspace | IMAP i SMTP z [hasłem aplikacji](https://support.hitechcloud.vn), dopóki Google weryfikuje HiTechCloud Mail; konta, które wcześniej zalogowały się przez Google, nadal korzystają z Gmail API |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP i SMTP, z logowaniem przez Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP i SMTP z [hasłem aplikacji](https://myaccount.google.com/apppasswords); logowanie przez Google za pośrednictwem HiTechCloud ID, gdy HiTechCloud je udostępni |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP i SMTP, z logowaniem przez Microsoft za pośrednictwem HiTechCloud ID, gdy HiTechCloud je udostępni |
 | Fastmail, Stalwart, dowolny serwer JMAP | JMAP, z tokenem API lub hasłem |
 | iCloud, Yahoo, Zoho, każdy inny | IMAP i SMTP, z hasłem lub hasłem aplikacji |
 
-Nowa poczta przychodzi od razu tam, gdzie serwer to obsługuje (IMAP IDLE, JMAP push), a pobierane jest tylko to, co się zmieniło (CONDSTORE). Hasła i dane logowania zostają w pęku kluczy twojego systemu. Jeszcze nieobsługiwane: POP3 oraz serwery Exchange przez EWS lub ActiveSync. Szczegóły znajdziesz w [Podłączaniu poczty](../../docs/accounts.md).
+Nowa poczta przychodzi od razu tam, gdzie serwer to obsługuje (IMAP IDLE, JMAP push), a pobierane jest tylko to, co się zmieniło (CONDSTORE). Hasła i dane logowania zostają w pęku kluczy twojego systemu. Jeszcze nieobsługiwane: POP3 oraz serwery Exchange przez EWS lub ActiveSync. Szczegóły znajdziesz w [Podłączaniu poczty](../accounts.md).
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Nowa poczta przychodzi od razu tam, gdzie serwer to obsługuje (IMAP IDLE, JMAP 
 - **Dowolna dystrybucja, bez instalacji:** AppImage z wydania (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, z WPE WebKit w środku): nadaj mu prawo wykonania przez `chmod +x` i uruchom. Wymaga glibc 2.35 lub nowszej (Ubuntu 22.04, Debian 12, Fedora 36 i nowsze).
 - **Albo** archiwum tar z wydania, a potem `./install.sh` (do `~/.local`, bez roota).
 
-To wersja alfa: licz się z niedoróbkami. [Podłączanie poczty](../../docs/accounts.md) opisuje Gmail, Microsoft, IMAP i JMAP, w [CHANGELOG.md](../../CHANGELOG.md) znajdziesz nowości, a [Rozwijanie HiTechCloud Mail](../../docs/development.md) pokazuje, jak zbudować ją samodzielnie.
+To wersja alfa: licz się z niedoróbkami. [Podłączanie poczty](../accounts.md) opisuje Gmail, Microsoft, IMAP i JMAP, w [CHANGELOG.md](../../CHANGELOG.md) znajdziesz nowości, a [Rozwijanie HiTechCloud Mail](../development.md) pokazuje, jak zbudować ją samodzielnie.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ To wersja alfa: licz się z niedoróbkami. [Podłączanie poczty](../../docs/acc
 | `⌘K` | Dowolna akcja, przez wpisanie |
 | `?` | Wszystkie skróty |
 
-Każdy klawisz możesz zmienić w **Ustawienia › Skróty**. Pełna lista jest w [docs/keys.md](../../docs/keys.md).
+Każdy klawisz możesz zmienić w **Ustawienia › Skróty**. Pełna lista jest w [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Każdy klawisz możesz zmienić w **Ustawienia › Skróty**. Pełna lista jest 
 - **Dane zaszyfrowane na dysku,** a dane logowania i klucz w pęku kluczy (w Menedżerze poświadczeń w Windows, w bazie kluczy logowania w Linuksie).
 - **E-maile pod kluczem:** bez skryptów, nic zdalnego poza obrazami, a w czytniku obrazy tylko wtedy, gdy o nie poprosisz.
 - **Asystenci tylko wtedy, gdy chcesz.** Domyślnie wyłączeni i tylko lokalnie; poczta, którą czyta asystent, trafia do jego dostawcy.
-- **Tylko anonimowe liczniki użycia:** ile komputerów otwiera HiTechCloud Mail każdego dnia, z wersją aplikacji i systemu. Nic o tobie ani o twojej poczcie. Wyłączysz to w **Ustawienia › Prywatność i ochrona**; [`src/usage.rs`](../../src/usage.rs) to cały kod.
+- **Bez statystyk użycia.** Wydania HiTechCloud nie wysyłają niczego o tym, jak używasz aplikacji.
 
-[Prywatność i bezpieczeństwo](../../docs/privacy.md) zawiera wszystkie szczegóły, łącznie ze zdarzeniem telemetrii.
+[Prywatność i bezpieczeństwo](../privacy.md) zawiera wszystkie szczegóły, łącznie ze zdarzeniem telemetrii.
 
 ## Dokumentacja
 
-- [Korzystanie z HiTechCloud Mail](../../docs/guide.md): czytanie, porządkowanie, odkładanie, blokowanie, pisanie
-- [Skróty klawiszowe](../../docs/keys.md)
-- [Podłączanie poczty](../../docs/accounts.md)
-- [Prywatność i bezpieczeństwo](../../docs/privacy.md)
-- [Asystenci (MCP)](../../docs/assistants.md)
-- [Rozwijanie HiTechCloud Mail](../../docs/development.md) i [testowanie](../../docs/testing.md)
+- [Korzystanie z HiTechCloud Mail](../guide.md): czytanie, porządkowanie, odkładanie, blokowanie, pisanie
+- [Skróty klawiszowe](../keys.md)
+- [Podłączanie poczty](../accounts.md)
+- [Prywatność i bezpieczeństwo](../privacy.md)
+- [Asystenci (MCP)](../assistants.md)
+- [Rozwijanie HiTechCloud Mail](../development.md) i [testowanie](../testing.md)
 
 ## Współtworzenie
 

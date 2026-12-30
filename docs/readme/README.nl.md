@@ -73,7 +73,7 @@
 - **Spreekt je taal,** die van je systeem.
 - **[Toegankelijk voor iedereen](https://hitechcloud.vn/).** Schermlezers en toetsenbord, overal.
 
-[Alles wat het kan](../../docs/guide.md#features)
+[Alles wat het kan](../guide.md#features)
 
 ## Thema's
 
@@ -83,12 +83,12 @@ Tien kleursets, elk in licht en donker, en de lijst ingedeeld zoals jij wilt: na
 
 | Account | Hoe HiTechCloud Mail verbinding maakt |
 | --- | --- |
-| Gmail, Google Workspace | IMAP en SMTP met een [appwachtwoord](https://support.hitechcloud.vn) zolang Google HiTechCloud Mail beoordeelt; accounts die al eerder met Google zijn ingelogd, houden de Gmail API |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP en SMTP, ingelogd met Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP en SMTP met een [app-wachtwoord](https://myaccount.google.com/apppasswords); inloggen met Google via HiTechCloud ID zodra HiTechCloud dat heeft geopend |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP en SMTP, met Microsoft-login via HiTechCloud ID zodra HiTechCloud dat heeft geopend |
 | Fastmail, Stalwart, elke JMAP-server | JMAP, met een API-token of het wachtwoord |
 | iCloud, Yahoo, Zoho, elke andere | IMAP en SMTP, met het wachtwoord of een appwachtwoord |
 
-Nieuwe mail komt meteen binnen als de server dat ondersteunt (IMAP IDLE, JMAP push), en alleen wat er veranderd is, wordt opgehaald (CONDSTORE). Wachtwoorden en inloggegevens blijven in de sleutelhanger van je systeem. Nog niet ondersteund: POP3, en Exchange-servers via EWS of ActiveSync. In [Je mail koppelen](../../docs/accounts.md) lees je de details.
+Nieuwe mail komt meteen binnen als de server dat ondersteunt (IMAP IDLE, JMAP push), en alleen wat er veranderd is, wordt opgehaald (CONDSTORE). Wachtwoorden en inloggegevens blijven in de sleutelhanger van je systeem. Nog niet ondersteund: POP3, en Exchange-servers via EWS of ActiveSync. In [Je mail koppelen](../accounts.md) lees je de details.
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Nieuwe mail komt meteen binnen als de server dat ondersteunt (IMAP IDLE, JMAP pu
 - **Elke distributie, niets te installeren:** de AppImage van de release (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, met WPE WebKit erin): maak hem uitvoerbaar met `chmod +x` en start hem. Vereist glibc 2.35 of nieuwer (Ubuntu 22.04, Debian 12, Fedora 36 en later).
 - **Of** de tarball van de release, en daarna `./install.sh` (in `~/.local`, zonder root).
 
-Het is nog in alfa: reken op wat ruwe randjes. [Je mail koppelen](../../docs/accounts.md) behandelt Gmail, Microsoft, IMAP en JMAP, in [CHANGELOG.md](../../CHANGELOG.md) staat wat er nieuw is, en [HiTechCloud Mail ontwikkelen](../../docs/development.md) legt uit hoe je het zelf bouwt.
+Het is nog in alfa: reken op wat ruwe randjes. [Je mail koppelen](../accounts.md) behandelt Gmail, Microsoft, IMAP en JMAP, in [CHANGELOG.md](../../CHANGELOG.md) staat wat er nieuw is, en [HiTechCloud Mail ontwikkelen](../development.md) legt uit hoe je het zelf bouwt.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ Het is nog in alfa: reken op wat ruwe randjes. [Je mail koppelen](../../docs/acc
 | `⌘K` | Elke actie, door te typen |
 | `?` | Alle sneltoetsen |
 
-Elke toets kun je aanpassen in **Instellingen › Sneltoetsen**. De volledige lijst staat in [docs/keys.md](../../docs/keys.md).
+Elke toets kun je aanpassen in **Instellingen › Sneltoetsen**. De volledige lijst staat in [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Elke toets kun je aanpassen in **Instellingen › Sneltoetsen**. De volledige li
 - **Versleuteld opgeslagen,** met inloggegevens en de sleutel in de sleutelhanger (Windows Referentiebeheer op Windows, de aanmeldsleutelbos op Linux).
 - **Afgeschermde e-mail:** geen scripts, niets van buitenaf behalve afbeeldingen, en in de lezer alleen afbeeldingen als je erom vraagt.
 - **Assistenten alleen als jij dat wilt.** Standaard uit en alleen lokaal; mail die een assistent leest, gaat naar zijn aanbieder.
-- **Alleen anonieme gebruikstellingen:** hoeveel computers HiTechCloud Mail elke dag openen, met de versie van de app en het systeem. Niets over jou of je mail. Zet het uit in **Instellingen › Privacy en beveiliging**; [`src/usage.rs`](../../src/usage.rs) is alle code.
+- **Geen gebruikscijfers.** De releases van HiTechCloud versturen niets over hoe je de app gebruikt.
 
-In [Privacy en beveiliging](../../docs/privacy.md) staat elk detail, ook de telemetriegebeurtenis.
+In [Privacy en beveiliging](../privacy.md) staat elk detail, ook de telemetriegebeurtenis.
 
 ## Documentatie
 
-- [HiTechCloud Mail gebruiken](../../docs/guide.md): lezen, ordenen, uitstellen, blokkeren, schrijven
-- [Sneltoetsen](../../docs/keys.md)
-- [Je mail koppelen](../../docs/accounts.md)
-- [Privacy en beveiliging](../../docs/privacy.md)
-- [Assistenten (MCP)](../../docs/assistants.md)
-- [HiTechCloud Mail ontwikkelen](../../docs/development.md) en [testen](../../docs/testing.md)
+- [HiTechCloud Mail gebruiken](../guide.md): lezen, ordenen, uitstellen, blokkeren, schrijven
+- [Sneltoetsen](../keys.md)
+- [Je mail koppelen](../accounts.md)
+- [Privacy en beveiliging](../privacy.md)
+- [Assistenten (MCP)](../assistants.md)
+- [HiTechCloud Mail ontwikkelen](../development.md) en [testen](../testing.md)
 
 ## Bijdragen
 

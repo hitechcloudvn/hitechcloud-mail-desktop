@@ -73,7 +73,7 @@
 - **Mluví tvým jazykem,** podle systému.
 - **[Přístupná všem](https://hitechcloud.vn/).** Čtečky obrazovky i klávesnice, všude.
 
-[Všechno, co umí](../../docs/guide.md#features)
+[Všechno, co umí](../guide.md#features)
 
 ## Motivy
 
@@ -83,12 +83,12 @@ Deset barevných sad, každá ve světlé i tmavé verzi, a seznam rozložený p
 
 | Účet | Jak se HiTechCloud Mail připojuje |
 | --- | --- |
-| Gmail, Google Workspace | IMAP a SMTP s [heslem aplikace](https://support.hitechcloud.vn), dokud Google HiTechCloud Mail prověřuje; účty, které se dřív přihlásily přes Google, dál používají Gmail API |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP a SMTP, s přihlášením přes Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP a SMTP s [heslem aplikace](https://myaccount.google.com/apppasswords); přihlášení přes Google prostřednictvím HiTechCloud ID, jakmile je HiTechCloud zpřístupní |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP a SMTP, s přihlášením přes Microsoft prostřednictvím HiTechCloud ID, jakmile je HiTechCloud zpřístupní |
 | Fastmail, Stalwart, jakýkoli server JMAP | JMAP, s tokenem API nebo heslem |
 | iCloud, Yahoo, Zoho, jakýkoli jiný | IMAP a SMTP, s heslem nebo heslem aplikace |
 
-Nová pošta dorazí hned tam, kde to server podporuje (IMAP IDLE, JMAP push), a stahuje se jen to, co se změnilo (CONDSTORE). Hesla a přihlášení zůstávají v klíčence tvého systému. Zatím nepodporováno: POP3 a servery Exchange přes EWS nebo ActiveSync. Podrobnosti najdeš v [Připojení pošty](../../docs/accounts.md).
+Nová pošta dorazí hned tam, kde to server podporuje (IMAP IDLE, JMAP push), a stahuje se jen to, co se změnilo (CONDSTORE). Hesla a přihlášení zůstávají v klíčence tvého systému. Zatím nepodporováno: POP3 a servery Exchange přes EWS nebo ActiveSync. Podrobnosti najdeš v [Připojení pošty](../accounts.md).
 
 <a id="install"></a>
 
@@ -101,7 +101,7 @@ Nová pošta dorazí hned tam, kde to server podporuje (IMAP IDLE, JMAP push), a
 - **Jakákoli distribuce, nic k instalaci:** AppImage z vydání (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, s WPE WebKit uvnitř): nastav mu `chmod +x` a spusť ho. Potřebuje glibc 2.35 nebo novější (Ubuntu 22.04, Debian 12, Fedora 36 a novější).
 - **Nebo** tarball z vydání a pak `./install.sh` (do `~/.local`, bez roota).
 
-Je ve verzi alfa: počítej s nedodělky. [Připojení pošty](../../docs/accounts.md) pokrývá Gmail, Microsoft, IMAP a JMAP, v [CHANGELOG.md](../../CHANGELOG.md) najdeš novinky a [Vývoj HiTechCloud Mail](../../docs/development.md) popisuje, jak si ji sestavit.
+Je ve verzi alfa: počítej s nedodělky. [Připojení pošty](../accounts.md) pokrývá Gmail, Microsoft, IMAP a JMAP, v [CHANGELOG.md](../../CHANGELOG.md) najdeš novinky a [Vývoj HiTechCloud Mail](../development.md) popisuje, jak si ji sestavit.
 
 <a id="keys"></a>
 
@@ -117,7 +117,7 @@ Je ve verzi alfa: počítej s nedodělky. [Připojení pošty](../../docs/accoun
 | `⌘K` | Jakákoli akce, napsáním |
 | `?` | Všechny zkratky |
 
-Každou klávesu můžeš změnit v **Nastavení › Zkratky**. Celý seznam je v [docs/keys.md](../../docs/keys.md).
+Každou klávesu můžeš změnit v **Nastavení › Zkratky**. Celý seznam je v [docs/keys.md](../keys.md).
 
 <a id="privacy"></a>
 
@@ -127,18 +127,18 @@ Každou klávesu můžeš změnit v **Nastavení › Zkratky**. Celý seznam je 
 - **Šifrovaná data na disku,** s přihlášeními a klíčem v Klíčence (ve Windows ve Správci pověření, v Linuxu v přihlašovací klíčence).
 - **Uzamčené e-maily:** žádné skripty, nic vzdáleného kromě obrázků a ve čtečce obrázky jen na požádání.
 - **Asistenti jen na tvůj pokyn.** Ve výchozím stavu vypnutí a jen místně; pošta, kterou asistent čte, jde k jeho poskytovateli.
-- **Jen anonymní počty použití:** kolik počítačů denně otevře HiTechCloud Mail, s verzí aplikace a systému. Nic o tobě ani o tvé poště. Vypneš to v **Nastavení › Soukromí a zabezpečení**; [`src/usage.rs`](../../src/usage.rs) je celý kód.
+- **Žádné statistiky používání.** Vydání od HiTechCloud neodesílají nic o tom, jak aplikaci používáte.
 
-[Soukromí a zabezpečení](../../docs/privacy.md) obsahuje všechny podrobnosti, včetně telemetrické události.
+[Soukromí a zabezpečení](../privacy.md) obsahuje všechny podrobnosti, včetně telemetrické události.
 
 ## Dokumentace
 
-- [Používání HiTechCloud Mail](../../docs/guide.md): čtení, třídění, odkládání, blokování, psaní
-- [Klávesové zkratky](../../docs/keys.md)
-- [Připojení pošty](../../docs/accounts.md)
-- [Soukromí a zabezpečení](../../docs/privacy.md)
-- [Asistenti (MCP)](../../docs/assistants.md)
-- [Vývoj HiTechCloud Mail](../../docs/development.md) a [testování](../../docs/testing.md)
+- [Používání HiTechCloud Mail](../guide.md): čtení, třídění, odkládání, blokování, psaní
+- [Klávesové zkratky](../keys.md)
+- [Připojení pošty](../accounts.md)
+- [Soukromí a zabezpečení](../privacy.md)
+- [Asistenti (MCP)](../assistants.md)
+- [Vývoj HiTechCloud Mail](../development.md) a [testování](../testing.md)
 
 ## Přispívání
 

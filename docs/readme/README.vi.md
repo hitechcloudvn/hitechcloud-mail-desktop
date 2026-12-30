@@ -68,7 +68,7 @@
 - **26 ngôn ngữ,** có tiếng Việt, theo ngôn ngữ của hệ thống.
 - **Ai cũng dùng được.** Hỗ trợ trình đọc màn hình và bàn phím ở mọi nơi.
 
-[Tất cả tính năng](../guide.md#features)
+[Hướng dẫn sử dụng](../guide.vi.md) · [Tất cả tính năng (tiếng Anh)](../guide.md#features)
 
 <p align="center">
   <img src="../../.github/assets/screens/vi-inbox-light.png" alt="HiTechCloud Mail tiếng Việt: thanh bên, danh sách và một cuộc trò chuyện đang mở" width="100%" />
@@ -77,13 +77,19 @@
 | Giao diện tối | Soạn thư |
 | --- | --- |
 | ![Hộp thư đến ở giao diện tối](../../.github/assets/screens/vi-inbox-dark.png) | ![Đang soạn một thư](../../.github/assets/screens/vi-compose-light.png) |
+| **Mọi thao tác, chỉ cần gõ tên** | **Tìm trong mọi thư** |
+| ![Bảng lệnh](../../.github/assets/screens/vi-palette-dark.png) | ![Tìm kiếm người và cuộc trò chuyện](../../.github/assets/screens/vi-search-dark.png) |
+| **Mười bộ màu** | **Quản lý bản tin** |
+| ![Cài đặt giao diện](../../.github/assets/screens/vi-appearance-light.png) | ![Danh sách đăng ký nhận thư](../../.github/assets/screens/vi-subscriptions-light.png) |
+| **Quyền riêng tư trong tay bạn** | **Trợ lý chỉ thấy điều bạn cho phép** |
+| ![Cài đặt quyền riêng tư và bảo mật](../../.github/assets/screens/vi-privacy-light.png) | ![Cài đặt trợ lý MCP](../../.github/assets/screens/vi-assistants-light.png) |
 
 ## Tài khoản
 
 | Tài khoản | Cách HiTechCloud Mail kết nối |
 | --- | --- |
-| Gmail, Google Workspace | IMAP và SMTP với [mật khẩu ứng dụng](https://support.hitechcloud.vn) trong lúc Google xét duyệt HiTechCloud Mail |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP và SMTP, đăng nhập bằng Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | Đăng nhập Google qua HiTechCloud ID khi HiTechCloud mở tính năng này; trước lúc đó, chọn **Địa chỉ khác** và dùng [mật khẩu ứng dụng](https://myaccount.google.com/apppasswords) (IMAP và SMTP) |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP và SMTP, đăng nhập Microsoft qua HiTechCloud ID khi HiTechCloud mở tính năng này |
 | Fastmail, Stalwart, máy chủ JMAP bất kỳ | JMAP, với mã API hoặc mật khẩu |
 | iCloud, Yahoo, Zoho, mọi dịch vụ khác | IMAP và SMTP, với mật khẩu hoặc mật khẩu ứng dụng |
 
@@ -116,13 +122,24 @@ Bản mới có trên [trang phát hành](https://github.com/hitechcloudvn/hitec
 
 ## Quyền riêng tư
 
-- **Không có máy chủ trung gian.** HiTechCloud Mail nói chuyện thẳng với máy chủ thư của bạn.
+- **Không có máy chủ trung gian.** HiTechCloud Mail nói chuyện thẳng với máy chủ thư của bạn. Khi đăng nhập Gmail hay Outlook, HiTechCloud ID giữ phiên đăng nhập và cấp quyền truy cập ngắn hạn cho ứng dụng; nội dung thư không đi qua đó.
 - **Mã hoá khi lưu,** còn mật khẩu và khoá nằm trong kho khoá của hệ điều hành.
 - **Thư được khoá chặt:** không chạy mã, không tải gì từ xa ngoài hình ảnh, và chỉ tải ảnh khi bạn yêu cầu.
 - **Trợ lý chỉ hoạt động khi bạn cho phép.** Mặc định tắt và chỉ chạy trên máy; thư mà trợ lý đọc sẽ được gửi tới nhà cung cấp của trợ lý đó.
-- **Chỉ đếm lượt dùng ẩn danh:** mỗi ngày có bao nhiêu máy mở HiTechCloud Mail, kèm phiên bản ứng dụng và hệ điều hành. Không có gì về bạn hay thư của bạn. Tắt trong **Cài đặt › Quyền riêng tư & bảo mật**.
+- **Không gửi số liệu sử dụng.** Các bản phát hành của HiTechCloud không gửi gì về cách bạn dùng ứng dụng.
 
 Chi tiết ở [Quyền riêng tư và bảo mật](../privacy.md).
+
+## HiTechCloud Mail trên mọi thiết bị
+
+| Thiết bị | Tải về | Ngôn ngữ |
+| --- | --- | --- |
+| [Mac, Windows, Linux](https://github.com/hitechcloudvn/hitechcloud-mail-desktop) | [Trang phát hành](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), hoặc [Homebrew](https://github.com/hitechcloudvn/homebrew-tap) | 26 |
+| [Android](https://github.com/hitechcloudvn/hitechcloud-mail-android) | [Trang phát hành](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases) | 26 |
+| [iPhone và iPad](https://github.com/hitechcloudvn/hitechcloud-mail-ios) | [Trang phát hành](https://github.com/hitechcloudvn/hitechcloud-mail-ios/releases) | 26 |
+| [HarmonyOS](https://github.com/hitechcloudvn/hitechcloud-mail-harmony) | [Trang phát hành](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases) (chưa chạy thử trên máy thật) | Anh, Việt |
+
+Tất cả dùng chung một [lõi thư](https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core) viết bằng Rust.
 
 ## Đóng góp
 

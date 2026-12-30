@@ -39,8 +39,8 @@ on upstream commit `30fbf72f786355c9386198b75a8925b1858daac9` (2026-12-27, relea
    signature), Linux AppImage, .deb, .rpm and tarball (x86_64 and aarch64), unsigned. The Discord announcement and the
    Homebrew push are removed (the cask lives in <https://github.com/hitechcloudvn/homebrew-tap>).
 7. **Sign-in.** No Google or Microsoft OAuth client is built in (the release workflows pass
-   none): signing in to Gmail and Outlook is to go through HiTechCloud's IAM, which is not
-   wired yet. IMAP/SMTP and JMAP accounts work; a developer can still use their own clients
+   none): Gmail and Outlook sign in through HiTechCloud ID (IAM), which works once HiTechCloud has
+   turned it on at its server. IMAP/SMTP and JMAP accounts work; a developer can still use their own clients
    with `~/.config/hitechcloud-mail/oauth.env`. No usage-count (PostHog) key is built in.
 
 ## 2026-12-29: merged upstream 0.1.90 and later
