@@ -835,6 +835,17 @@ settings-assistants-files-any-detail = Elk bestand dat je kunt openen, behalve v
 settings-assistants-files-any-warning = Een assistent kan elk van je bestanden bij een concept voegen, ook als een e-mail dat vraagt. Bekijk elk bestand voordat je verstuurt.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Sta toe
+settings-assistants-api = REST API
+settings-assistants-api-on = Programma’s een REST-API laten gebruiken
+settings-assistants-api-on-detail = Scripts en apps op deze { -device } kunnen met een sleutel bij je accounts, elk op het niveau hierboven.
+settings-assistants-api-problem = De REST-API kon niet starten: { $why }
+settings-assistants-api-key = Sleutel
+settings-assistants-api-key-none = Maak een sleutel om de API te gebruiken.
+settings-assistants-api-key-made = Een nieuwe sleutel vervangt de vorige, die dan niet meer werkt.
+settings-assistants-api-new-key = Nieuwe sleutel kopiëren
+settings-assistants-api-key-copied = Sleutel gekopieerd. Bewaar hem veilig: hij wordt niet nog eens getoond.
+settings-assistants-api-try = Probeer het
+settings-assistants-api-try-detail = Voer dit uit in een terminal, met je sleutel erin.
 settings-assistants-connect-title = Verbind een assistent
 settings-assistants-claude-code = Voer dit één keer uit in een terminal om HiTechCloud Mail aan Claude Code toe te voegen.
 settings-assistants-copy = Kopieer

@@ -838,6 +838,17 @@ settings-assistants-files-any-detail = Çdo skedar që mund të hapësh, përve�
 settings-assistants-files-any-warning = Një asistent mund t’i bashkëngjitë një skice cilindo nga skedarët e tu, edhe kur një email i kërkon ta bëjë. Shiko çdo skedar para se ta dërgosh.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Lejo
+settings-assistants-api = REST API
+settings-assistants-api-on = Lejoni programet të përdorin një API REST
+settings-assistants-api-on-detail = Skriptet dhe aplikacionet në këtë { -device } mund t’i arrijnë llogaritë tuaja me një çelës, secilën në nivelin e mësipërm.
+settings-assistants-api-problem = API REST nuk mundi të nisej: { $why }
+settings-assistants-api-key = Çelësi
+settings-assistants-api-key-none = Krijoni një çelës për të përdorur API-në.
+settings-assistants-api-key-made = Një çelës i ri zëvendëson atë që krijuat, i cili nuk punon më.
+settings-assistants-api-new-key = Kopjo një çelës të ri
+settings-assistants-api-key-copied = Çelësi u kopjua. Ruajeni në një vend të sigurt: nuk shfaqet më.
+settings-assistants-api-try = Provojeni
+settings-assistants-api-try-detail = Ekzekutojeni këtë në një terminal, me çelësin tuaj.
 settings-assistants-connect-title = Lidhni një asistent
 settings-assistants-claude-code = Ekzekutojeni këtë një herë në një terminal për të shtuar HiTechCloud Mail-n te Claude Code.
 settings-assistants-copy = Kopjo

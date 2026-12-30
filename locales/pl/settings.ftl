@@ -876,6 +876,17 @@ settings-assistants-files-any-detail = Dowolny plik, który możesz otworzyć, z
 settings-assistants-files-any-warning = Asystent może dołączyć do wersji roboczej dowolny Twój plik, także gdy każe mu to e-mail. Przed wysłaniem sprawdź każdy plik.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Zezwól
+settings-assistants-api = REST API
+settings-assistants-api-on = Pozwól programom używać REST API
+settings-assistants-api-on-detail = Skrypty i aplikacje na tym { -device } mogą za pomocą klucza sięgać do Twoich kont, do każdego na poziomie wybranym powyżej.
+settings-assistants-api-problem = Nie udało się uruchomić REST API: { $why }
+settings-assistants-api-key = Klucz
+settings-assistants-api-key-none = Utwórz klucz, aby używać API.
+settings-assistants-api-key-made = Nowy klucz zastępuje utworzony wcześniej, który przestaje działać.
+settings-assistants-api-new-key = Kopiuj nowy klucz
+settings-assistants-api-key-copied = Klucz skopiowany. Przechowuj go w bezpiecznym miejscu: nie pojawi się ponownie.
+settings-assistants-api-try = Wypróbuj
+settings-assistants-api-try-detail = Uruchom to w terminalu ze swoim kluczem.
 settings-assistants-connect-title = Połącz asystenta
 settings-assistants-claude-code = Uruchom to raz w terminalu, aby dodać HiTechCloud Mail do Claude Code.
 settings-assistants-copy = Kopiuj

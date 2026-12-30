@@ -909,7 +909,7 @@ impl Tools {
             open_world_hint = false
         )
     )]
-    async fn change_threads(
+    pub(super) async fn change_threads(
         &self,
         Parameters(input): Parameters<ChangeIn>,
     ) -> Result<Json<ChangeOut>, String> {
@@ -941,7 +941,7 @@ impl Tools {
             open_world_hint = false
         )
     )]
-    async fn label_threads(
+    pub(super) async fn label_threads(
         &self,
         Parameters(input): Parameters<LabelIn>,
     ) -> Result<Json<ChangeOut>, String> {
@@ -1053,7 +1053,7 @@ impl Tools {
             open_world_hint = false
         )
     )]
-    async fn change_messages(
+    pub(super) async fn change_messages(
         &self,
         Parameters(input): Parameters<MessagesChangeIn>,
     ) -> Result<Json<ChangeOut>, String> {
@@ -1105,91 +1105,7 @@ impl Tools {
         Parameters(input): Parameters<CreateIn>,
         context: RequestContext<RoleServer>,
     ) -> Result<Json<DraftOut>, String> {
-        let detail = with_paths(
-            input.thread_id.clone().unwrap_or_default(),
-            input.attachments.as_deref(),
-        );
-        let result = async {
-            let kind = Kind::parse(input.kind.as_deref())?;
-            let linked = self.account(&input.account, Level::Drafts).await?;
-            within_limit(&linked.email, "draft", 20)?;
-            let asked = Asked {
-                kind,
-                to: drafts::addresses(input.to.clone()),
-                cc: drafts::addresses(input.cc.clone()),
-                bcc: drafts::addresses(input.bcc.clone()),
-                subject: input.subject.clone(),
-                body: input.body.clone(),
-            };
-            for list in [&asked.to, &asked.cc, &asked.bcc] {
-                drafts::check_addresses(list)?;
-            }
-            if kind == Kind::New
-                && asked.to.is_empty()
-                && asked.cc.is_empty()
-                && asked.bcc.is_empty()
-            {
-                return Err("a new message needs a recipient".into());
-            }
-            // The message answered: its thread, its subject and the message itself.
-            let about = match (kind, input.thread_id.clone()) {
-                (Kind::New, _) => None,
-                (_, None) => return Err("a reply or forward needs thread_id".into()),
-                (_, Some(thread_id)) => {
-                    let client = linked.client.clone();
-                    let id = thread_id.clone();
-                    let (messages, summary) =
-                        blocking(move || Ok((client.thread(&id)?, client.summary(&id, false)?)))
-                            .await?;
-                    let message = match &input.message_id {
-                        Some(key) => messages.into_iter().find(|m| &m.key == key),
-                        None => messages.into_iter().last(),
-                    }
-                    .ok_or("no such message in that thread")?;
-                    Some((thread_id, summary.subject, message))
-                }
-            };
-            let about_ref = about
-                .as_ref()
-                .map(|(thread_id, subject, message)| drafts::About {
-                    thread_id,
-                    subject,
-                    message,
-                    date: crate::when::millis(message.timestamp_ms, crate::when::LONG),
-                });
-            let mut out = drafts::outgoing(
-                &linked.settings,
-                &linked.account,
-                linked.protection,
-                &asked,
-                about_ref.as_ref(),
-            )?;
-            attach(
-                &linked,
-                &mut out,
-                input.attachments.as_deref().unwrap_or_default(),
-            )
-            .await?;
-            let client = linked.client.clone();
-            let saving = out.clone();
-            let saved = blocking(move || client.save_draft(None, &saving)).await?;
-            let (client_name, account, id) =
-                (self.client.to_string(), linked.id.clone(), saved.id.clone());
-            record(move |a| a.remember_draft(&client_name, &account, &id, None)).await;
-            Ok(Json(draft_out(
-                &linked,
-                (&saved.id, &saved.thread_id),
-                &out,
-                &asked.body,
-                out.html
-                    .as_deref()
-                    .and_then(composing::draft_parts)
-                    .is_some(),
-                draft_note(&context),
-            )))
-        }
-        .await;
-        self.logged("create_draft", &input.account, detail, result)
+        self.drafted(input, draft_note(&context)).await
     }
 
     #[tool(
@@ -1201,58 +1117,7 @@ impl Tools {
         Parameters(input): Parameters<DraftIn>,
         context: RequestContext<RoleServer>,
     ) -> Result<Json<DraftNow>, String> {
-        let detail = input.draft_id.clone();
-        let result = async {
-            const GONE: DraftNow = DraftNow {
-                state: "gone",
-                draft: None,
-            };
-            let linked = self.account(&input.account, Level::Drafts).await?;
-            let Some(id) = self.current_id(&linked, &input.draft_id) else {
-                return Ok(Json(GONE));
-            };
-            within_limit(&linked.email, "read_draft", 30)?;
-            let client = linked.client.clone();
-            let asked = id.clone();
-            let draft = blocking(move || match client.draft(&asked) {
-                Ok(draft) => Ok(Some(draft)),
-                Err(error) if mail::is_gone(&error) => Ok(None),
-                Err(error) => Err(error),
-            })
-            .await?;
-            // The user said yes to sending it, and may still undo that.
-            let queued = Shown::has(&linked.id, &id) == Some(true);
-            // It left while it was being read: forgotten before it is let go (`settled`).
-            if !queued && self.current_id(&linked, &input.draft_id).is_none() {
-                return Ok(Json(GONE));
-            }
-            let Some(draft) = draft else {
-                return Ok(Json(DraftNow {
-                    state: if queued { "queued" } else { "gone" },
-                    draft: None,
-                }));
-            };
-            let written = drafts::written(&linked.settings, &linked.account, &draft);
-            Ok(Json(DraftNow {
-                state: if queued {
-                    "queued"
-                } else if linked.scheduled.contains(&id) {
-                    "scheduled"
-                } else {
-                    "draft"
-                },
-                draft: Some(draft_out(
-                    &linked,
-                    (&id, &draft.thread_id),
-                    &mail::Outgoing::from(&draft),
-                    &written,
-                    draft.quoted.is_some(),
-                    draft_note(&context),
-                )),
-            }))
-        }
-        .await;
-        self.logged("read_draft", &input.account, detail, result)
+        self.draft_now(input, draft_note(&context)).await
     }
 
     #[tool(
@@ -1270,70 +1135,7 @@ impl Tools {
         Parameters(input): Parameters<UpdateIn>,
         context: RequestContext<RoleServer>,
     ) -> Result<Json<DraftOut>, String> {
-        let detail = with_paths(input.draft_id.clone(), input.add_attachments.as_deref());
-        let result = async {
-            let _changing = changing(&input.account).await;
-            let (linked, id) = self
-                .own_draft(&input.account, &input.draft_id, Level::Drafts)
-                .await?;
-            within_limit(&linked.email, "draft", 20)?;
-            let lists = [input.to.clone(), input.cc.clone(), input.bcc.clone()]
-                .map(|l| l.map(|l| drafts::addresses(Some(l))));
-            for list in lists.iter().flatten() {
-                drafts::check_addresses(list)?;
-            }
-            let client = linked.client.clone();
-            let reading = id.clone();
-            let draft = blocking(move || client.draft(&reading)).await?;
-            let written = drafts::written(&linked.settings, &linked.account, &draft);
-            if let Some(expected) = &input.if_written
-                && !drafts::same_text(expected, &written)
-            {
-                return Err("the draft has changed since: read_draft gives it as it is now".into());
-            }
-            let [to, cc, bcc] = lists;
-            let mut out = drafts::rewritten(
-                &linked.settings,
-                &linked.account,
-                &draft,
-                drafts::Rewrite {
-                    to,
-                    cc,
-                    bcc,
-                    subject: input.subject.clone(),
-                    body: input.body.clone(),
-                },
-            );
-            detach(
-                &mut out,
-                input.remove_attachments.as_deref().unwrap_or_default(),
-            )?;
-            attach(
-                &linked,
-                &mut out,
-                input.add_attachments.as_deref().unwrap_or_default(),
-            )
-            .await?;
-            // Asked again: the user may have scheduled it while it was read.
-            let (linked, id) = self.own_draft(&input.account, &id, Level::Drafts).await?;
-            let client = linked.client.clone();
-            let (was, saving) = (id, out.clone());
-            let over = was.clone();
-            let saved = blocking(move || client.save_draft(Some(&over), &saving)).await?;
-            let (client_name, account, id) =
-                (self.client.to_string(), linked.id.clone(), saved.id.clone());
-            record(move |a| a.remember_draft(&client_name, &account, &id, Some(&was))).await;
-            Ok(Json(draft_out(
-                &linked,
-                (&saved.id, &saved.thread_id),
-                &out,
-                input.body.as_deref().unwrap_or(&written),
-                draft.quoted.is_some(),
-                draft_note(&context),
-            )))
-        }
-        .await;
-        self.logged("update_draft", &input.account, detail, result)
+        self.redrafted(input, draft_note(&context)).await
     }
 
     #[tool(
@@ -1345,7 +1147,7 @@ impl Tools {
             open_world_hint = false
         )
     )]
-    async fn delete_draft(
+    pub(super) async fn delete_draft(
         &self,
         Parameters(input): Parameters<DraftIn>,
     ) -> Result<Json<DeletedOut>, String> {
@@ -1416,7 +1218,7 @@ impl Tools {
             open_world_hint = true
         )
     )]
-    async fn send_draft(
+    pub(super) async fn send_draft(
         &self,
         Parameters(input): Parameters<DraftIn>,
     ) -> Result<Json<SentOut>, String> {
@@ -1690,6 +1492,231 @@ impl Tools {
             let _ = tell.send(answer);
         });
         asked
+    }
+
+    /// `create_draft`, with the `note` its answer carries.
+    pub(super) async fn drafted(
+        &self,
+        input: CreateIn,
+        note: &'static str,
+    ) -> Result<Json<DraftOut>, String> {
+        let detail = with_paths(
+            input.thread_id.clone().unwrap_or_default(),
+            input.attachments.as_deref(),
+        );
+        let result = async {
+            let kind = Kind::parse(input.kind.as_deref())?;
+            let linked = self.account(&input.account, Level::Drafts).await?;
+            within_limit(&linked.email, "draft", 20)?;
+            let asked = Asked {
+                kind,
+                to: drafts::addresses(input.to.clone()),
+                cc: drafts::addresses(input.cc.clone()),
+                bcc: drafts::addresses(input.bcc.clone()),
+                subject: input.subject.clone(),
+                body: input.body.clone(),
+            };
+            for list in [&asked.to, &asked.cc, &asked.bcc] {
+                drafts::check_addresses(list)?;
+            }
+            if kind == Kind::New
+                && asked.to.is_empty()
+                && asked.cc.is_empty()
+                && asked.bcc.is_empty()
+            {
+                return Err("a new message needs a recipient".into());
+            }
+            // The message answered: its thread, its subject and the message itself.
+            let about = match (kind, input.thread_id.clone()) {
+                (Kind::New, _) => None,
+                (_, None) => return Err("a reply or forward needs thread_id".into()),
+                (_, Some(thread_id)) => {
+                    let client = linked.client.clone();
+                    let id = thread_id.clone();
+                    let (messages, summary) =
+                        blocking(move || Ok((client.thread(&id)?, client.summary(&id, false)?)))
+                            .await?;
+                    let message = match &input.message_id {
+                        Some(key) => messages.into_iter().find(|m| &m.key == key),
+                        None => messages.into_iter().last(),
+                    }
+                    .ok_or("no such message in that thread")?;
+                    Some((thread_id, summary.subject, message))
+                }
+            };
+            let about_ref = about
+                .as_ref()
+                .map(|(thread_id, subject, message)| drafts::About {
+                    thread_id,
+                    subject,
+                    message,
+                    date: crate::when::millis(message.timestamp_ms, crate::when::LONG),
+                });
+            let mut out = drafts::outgoing(
+                &linked.settings,
+                &linked.account,
+                linked.protection,
+                &asked,
+                about_ref.as_ref(),
+            )?;
+            attach(
+                &linked,
+                &mut out,
+                input.attachments.as_deref().unwrap_or_default(),
+            )
+            .await?;
+            let client = linked.client.clone();
+            let saving = out.clone();
+            let saved = blocking(move || client.save_draft(None, &saving)).await?;
+            let (client_name, account, id) =
+                (self.client.to_string(), linked.id.clone(), saved.id.clone());
+            record(move |a| a.remember_draft(&client_name, &account, &id, None)).await;
+            Ok(Json(draft_out(
+                &linked,
+                (&saved.id, &saved.thread_id),
+                &out,
+                &asked.body,
+                out.html
+                    .as_deref()
+                    .and_then(composing::draft_parts)
+                    .is_some(),
+                note,
+            )))
+        }
+        .await;
+        self.logged("create_draft", &input.account, detail, result)
+    }
+
+    /// `read_draft`, with the `note` its answer carries.
+    pub(super) async fn draft_now(
+        &self,
+        input: DraftIn,
+        note: &'static str,
+    ) -> Result<Json<DraftNow>, String> {
+        let detail = input.draft_id.clone();
+        let result = async {
+            const GONE: DraftNow = DraftNow {
+                state: "gone",
+                draft: None,
+            };
+            let linked = self.account(&input.account, Level::Drafts).await?;
+            let Some(id) = self.current_id(&linked, &input.draft_id) else {
+                return Ok(Json(GONE));
+            };
+            within_limit(&linked.email, "read_draft", 30)?;
+            let client = linked.client.clone();
+            let asked = id.clone();
+            let draft = blocking(move || match client.draft(&asked) {
+                Ok(draft) => Ok(Some(draft)),
+                Err(error) if mail::is_gone(&error) => Ok(None),
+                Err(error) => Err(error),
+            })
+            .await?;
+            // The user said yes to sending it, and may still undo that.
+            let queued = Shown::has(&linked.id, &id) == Some(true);
+            // It left while it was being read: forgotten before it is let go (`settled`).
+            if !queued && self.current_id(&linked, &input.draft_id).is_none() {
+                return Ok(Json(GONE));
+            }
+            let Some(draft) = draft else {
+                return Ok(Json(DraftNow {
+                    state: if queued { "queued" } else { "gone" },
+                    draft: None,
+                }));
+            };
+            let written = drafts::written(&linked.settings, &linked.account, &draft);
+            Ok(Json(DraftNow {
+                state: if queued {
+                    "queued"
+                } else if linked.scheduled.contains(&id) {
+                    "scheduled"
+                } else {
+                    "draft"
+                },
+                draft: Some(draft_out(
+                    &linked,
+                    (&id, &draft.thread_id),
+                    &mail::Outgoing::from(&draft),
+                    &written,
+                    draft.quoted.is_some(),
+                    note,
+                )),
+            }))
+        }
+        .await;
+        self.logged("read_draft", &input.account, detail, result)
+    }
+
+    /// `update_draft`, with the `note` its answer carries.
+    pub(super) async fn redrafted(
+        &self,
+        input: UpdateIn,
+        note: &'static str,
+    ) -> Result<Json<DraftOut>, String> {
+        let detail = with_paths(input.draft_id.clone(), input.add_attachments.as_deref());
+        let result = async {
+            let _changing = changing(&input.account).await;
+            let (linked, id) = self
+                .own_draft(&input.account, &input.draft_id, Level::Drafts)
+                .await?;
+            within_limit(&linked.email, "draft", 20)?;
+            let lists = [input.to.clone(), input.cc.clone(), input.bcc.clone()]
+                .map(|l| l.map(|l| drafts::addresses(Some(l))));
+            for list in lists.iter().flatten() {
+                drafts::check_addresses(list)?;
+            }
+            let client = linked.client.clone();
+            let reading = id.clone();
+            let draft = blocking(move || client.draft(&reading)).await?;
+            let written = drafts::written(&linked.settings, &linked.account, &draft);
+            if let Some(expected) = &input.if_written
+                && !drafts::same_text(expected, &written)
+            {
+                return Err("the draft has changed since: read_draft gives it as it is now".into());
+            }
+            let [to, cc, bcc] = lists;
+            let mut out = drafts::rewritten(
+                &linked.settings,
+                &linked.account,
+                &draft,
+                drafts::Rewrite {
+                    to,
+                    cc,
+                    bcc,
+                    subject: input.subject.clone(),
+                    body: input.body.clone(),
+                },
+            );
+            detach(
+                &mut out,
+                input.remove_attachments.as_deref().unwrap_or_default(),
+            )?;
+            attach(
+                &linked,
+                &mut out,
+                input.add_attachments.as_deref().unwrap_or_default(),
+            )
+            .await?;
+            // Asked again: the user may have scheduled it while it was read.
+            let (linked, id) = self.own_draft(&input.account, &id, Level::Drafts).await?;
+            let client = linked.client.clone();
+            let (was, saving) = (id, out.clone());
+            let over = was.clone();
+            let saved = blocking(move || client.save_draft(Some(&over), &saving)).await?;
+            let (client_name, account, id) =
+                (self.client.to_string(), linked.id.clone(), saved.id.clone());
+            record(move |a| a.remember_draft(&client_name, &account, &id, Some(&was))).await;
+            Ok(Json(draft_out(
+                &linked,
+                (&saved.id, &saved.thread_id),
+                &out,
+                input.body.as_deref().unwrap_or(&written),
+                draft.quoted.is_some(),
+                note,
+            )))
+        }
+        .await;
+        self.logged("update_draft", &input.account, detail, result)
     }
 
     /// The id now of a draft this assistant wrote, from any it had.

@@ -225,6 +225,7 @@ Every key can be changed in **Settings › Shortcuts**. The full list is in [doc
 - [Connecting your mail](docs/accounts.md)
 - [Privacy and security](docs/privacy.md)
 - [Assistants (MCP)](docs/assistants.md)
+- [REST API](docs/rest-api.md)
 - [Developing HiTechCloud Mail](docs/development.md) and [testing](docs/testing.md)
 
 ## Contributing

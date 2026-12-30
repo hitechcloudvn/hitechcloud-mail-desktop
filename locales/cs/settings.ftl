@@ -921,6 +921,17 @@ settings-assistants-files-any-detail = Jakýkoli soubor, který můžeš otevř�
 settings-assistants-files-any-warning = Asistent může ke konceptu přiložit jakýkoli tvůj soubor, i když mu to e-mail přikáže. Před odesláním si každý soubor prohlédni.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Povolit
+settings-assistants-api = REST API
+settings-assistants-api-on = Povolit programům REST API
+settings-assistants-api-on-detail = Skripty a aplikace na tomto počítači se s klíčem dostanou k vašim účtům, ke každému podle úrovně nastavené výše.
+settings-assistants-api-problem = REST API se nepodařilo spustit: { $why }
+settings-assistants-api-key = Klíč
+settings-assistants-api-key-none = Pro používání API si vytvořte klíč.
+settings-assistants-api-key-made = Nový klíč nahradí ten dosavadní, který přestane fungovat.
+settings-assistants-api-new-key = Zkopírovat nový klíč
+settings-assistants-api-key-copied = Klíč zkopírován. Uložte si ho na bezpečné místo: znovu se už nezobrazí.
+settings-assistants-api-try = Vyzkoušet
+settings-assistants-api-try-detail = Spusťte v terminálu a doplňte svůj klíč.
 settings-assistants-connect-title = Připojit asistenta
 settings-assistants-claude-code = Spusť tohle jednou v terminálu a přidáš HiTechCloud Mail do Claude Code.
 settings-assistants-copy = Kopírovat

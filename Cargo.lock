@@ -3628,7 +3628,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hitechcloud-mail"
-version = "0.1.90"
+version = "0.1.91"
 dependencies = [
  "accesskit_unix",
  "anyhow",
@@ -3652,6 +3652,7 @@ dependencies = [
  "gpui_platform_linux",
  "gpui_platform_windows",
  "hitechcloud-mail-core",
+ "httparse",
  "image",
  "inventory",
  "jiff 0.2.46",
@@ -3695,7 +3696,7 @@ dependencies = [
 [[package]]
 name = "hitechcloud-mail-core"
 version = "0.1.140-hitechcloud.1"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?tag=v0.1.140-hitechcloud.1#d5de078794499d1818acafb13b4f147fa6e4892f"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=f95ab15de7bfbab5be959e3440f8224b4b0b267f#f95ab15de7bfbab5be959e3440f8224b4b0b267f"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",
@@ -4077,7 +4078,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=d5de078794499d1818acafb13b4f147fa6e4892f#d5de078794499d1818acafb13b4f147fa6e4892f"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=f95ab15de7bfbab5be959e3440f8224b4b0b267f#f95ab15de7bfbab5be959e3440f8224b4b0b267f"
 dependencies = [
  "nom 7.1.3",
 ]

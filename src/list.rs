@@ -89,6 +89,9 @@ impl Narrow {
 /// takes too long to be what was meant.
 pub(super) const SELECT_ALL_MOST: usize = 2000;
 
+/// How many rows are listed at most to find the first unread one (`seeking_unread`).
+const SEEK_ROWS: usize = 2000;
+
 impl HiTechCloudMail {
     /// Whether nothing on screen means Inbox Zero, rather than nothing in this mailbox.
     pub(super) fn is_zero(&self) -> bool {
@@ -2007,13 +2010,28 @@ impl HiTechCloudMail {
             )
     }
 
+    /// Unread picked with none of the unread listed yet, as the mailbox's count says there
+    /// are: they are further down, so its pages are loaded until one comes. It ends when
+    /// there are no more pages, one fails, or `SEEK_ROWS` are listed (a count can be behind):
+    /// then back to All (`leave_empty_unread`).
+    pub(super) fn seeking_unread(&self) -> bool {
+        self.unread_only
+            && !self.is_demo()
+            && self.status == Status::Ready
+            && self.more().is_some()
+            && self.mails.len() < SEEK_ROWS
+            && !self.any_visible()
+            && self.unread_shown() > 0
+    }
+
     /// Unread picked with nothing unread left (read here, elsewhere, or none in the
     /// mailbox opened): back to All, where the read mail is, once the mailbox is listed.
     /// Not while the open thread, just read, is still listed (`shows`): the last unread one
     /// opened stays where it is until it is left. In a mailbox just shown none is open
     /// (`aimless`).
     /// `listed_empty`: the Unread list has no row at all, which has no switch of its own
-    /// to leave by, so it goes whatever the count says. Drawing can't switch it, so it is
+    /// to leave by, so it goes whatever the count says, unless more is being loaded to find
+    /// them (`seeking_unread`). Drawing can't switch it, so it is
     /// switched right after.
     fn leave_empty_unread(&self, listed_empty: bool, cx: &mut Context<Self>) {
         if !self.unread_only || (!listed_empty && (self.status != Status::Ready || self.fetching()))
@@ -2023,7 +2041,7 @@ impl HiTechCloudMail {
         let this = cx.entity().downgrade();
         cx.defer(move |cx| {
             this.update(cx, |this, cx| {
-                let none = listed_empty
+                let none = (listed_empty && !this.seeking_unread())
                     || (this.unread_shown() == 0
                         && !this.fetching()
                         && (this.aimless() || this.visible().is_empty()));
@@ -3056,8 +3074,9 @@ impl HiTechCloudMail {
         // Not empty at all: filtered, or the rest could not be had.
         let filtered = self.unread_only && !self.all_cleared();
         if filtered {
-            // Nothing unread listed under Unread: back to All (`leave_empty_unread`), even
-            // if the count still says otherwise (a thread not listed yet, a count behind).
+            // Nothing unread listed under Unread, nor looked for further down
+            // (`seeking_unread`): back to All (`leave_empty_unread`), even if the count
+            // still says otherwise (a count behind).
             self.leave_empty_unread(true, cx);
             return div().into_any_element();
         }

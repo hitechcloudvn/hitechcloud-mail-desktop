@@ -808,6 +808,17 @@ settings-assistants-files-any-detail = 開くことができるすべてのフ�
 settings-assistants-files-any-warning = アシスタントは、メールに指示された場合でも、あなたのどのファイルでも下書きに添付できます。送信する前にすべてのファイルを確認してください。
 # The button of the system's folder picker.
 settings-assistants-files-choose = 許可
+settings-assistants-api = REST API
+settings-assistants-api-on = プログラムにREST APIの使用を許可
+settings-assistants-api-on-detail = この{ -device }上のスクリプトやアプリが、キーを使って、上で選んだレベルの範囲で各アカウントにアクセスできます。
+settings-assistants-api-problem = REST APIを開始できませんでした: { $why }
+settings-assistants-api-key = キー
+settings-assistants-api-key-none = APIを使うにはキーを作成してください。
+settings-assistants-api-key-made = 新しいキーを作ると、前に作ったキーは使えなくなります。
+settings-assistants-api-new-key = 新しいキーをコピー
+settings-assistants-api-key-copied = キーをコピーしました。安全な場所に保管してください。再び表示されることはありません。
+settings-assistants-api-try = 試す
+settings-assistants-api-try-detail = キーを入れて、ターミナルで実行してください。
 settings-assistants-connect-title = アシスタントを接続
 settings-assistants-claude-code = ターミナルでこれを一度実行すると、Claude CodeにHiTechCloud Mailが追加されます。
 settings-assistants-copy = コピー

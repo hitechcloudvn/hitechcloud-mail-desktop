@@ -872,6 +872,18 @@ settings-assistants-files-any-detail = Any file you can open, except hidden file
 settings-assistants-files-any-warning = An assistant can attach any of your files to a draft, also when an email tells it to. Look at every file before you send.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Allow
+settings-assistants-api = REST API
+settings-assistants-api-on = Let programs use a REST API
+settings-assistants-api-on-detail = Scripts and apps on this { -device } can reach your accounts, each at the level above, with a key.
+# $why is the system's words, such as "Address already in use".
+settings-assistants-api-problem = The REST API couldn’t start: { $why }
+settings-assistants-api-key = Key
+settings-assistants-api-key-none = Make a key to use the API.
+settings-assistants-api-key-made = A new key takes the place of the one you made, which stops working.
+settings-assistants-api-new-key = Copy a new key
+settings-assistants-api-key-copied = Key copied. Keep it somewhere safe: it isn’t shown again.
+settings-assistants-api-try = Try it
+settings-assistants-api-try-detail = Run this in a terminal, with your key in it.
 settings-assistants-connect-title = Connect an assistant
 settings-assistants-claude-code = Run this once in a terminal to add HiTechCloud Mail to Claude Code.
 settings-assistants-copy = Copy

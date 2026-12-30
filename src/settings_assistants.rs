@@ -184,6 +184,7 @@ impl SettingsWindow {
         .label();
         out.push(group(t, Some(&title), rows));
         out.push(self.files_group(t, cx));
+        out.push(self.api_group(t, cx));
         if let Some(clients) = self.clients_group(t, cx) {
             out.push(clients);
         }
@@ -406,6 +407,135 @@ impl SettingsWindow {
                 .detach();
             }
         }
+    }
+
+    /// The REST API: its switch, then the key to make and the way to try it.
+    fn api_group(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        use crate::mcp::rest;
+        let api = self
+            .assistants
+            .as_ref()
+            .map(|s| s.access.api.clone())
+            .unwrap_or_default();
+        let title = setting!(
+            Assistants,
+            "mcp-api-group",
+            "settings-assistants-api",
+            keywords = ["rest", "http", "script", "key", "token", "developer"],
+            target_id = |_| "mcp-on".into()
+        )
+        .label();
+        let mut rows = vec![row(
+            t,
+            &setting!(
+                Assistants,
+                "mcp-api",
+                "settings-assistants-api-on",
+                "settings-assistants-api-on-detail",
+                keywords = ["rest", "http", "api"],
+                target_id = |_| "mcp-on".into()
+            )
+            .label(),
+            &t!("settings-assistants-api-on-detail"),
+            switch(t, "mcp-api", api.on)
+                .aria_label(t!("settings-assistants-api-on"))
+                .aria_description(t!("settings-assistants-api-on-detail"))
+                .stop(self.stops.get("mcp-api", cx).round(10.5), t)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.change_api(None, move |kept| kept.on = !api.on, cx);
+                })),
+        )];
+        if !api.on {
+            return group(t, Some(&title), rows);
+        }
+        if let Some(why) = rest::problem() {
+            let said = t!("settings-assistants-api-problem", why = why);
+            rows.push(spoken_row(
+                "mcp-api-problem",
+                Role::Status,
+                said.clone(),
+                "",
+                row(t, &said, "", div()),
+            ));
+        }
+        let label = setting!(
+            Assistants,
+            "mcp-api-key",
+            "settings-assistants-api-key",
+            keywords = ["token", "api key"],
+            target_id = |_| "mcp-on".into()
+        )
+        .label();
+        let detail = if api.key.is_empty() {
+            t!("settings-assistants-api-key-none")
+        } else {
+            t!("settings-assistants-api-key-made")
+        };
+        rows.push(row(
+            t,
+            &label,
+            &detail,
+            button(
+                t,
+                ButtonKind::Secondary,
+                &t!("settings-assistants-api-new-key"),
+                None,
+            )
+            .id("mcp-api-key")
+            .role(Role::Button)
+            .aria_label(t!("settings-assistants-api-new-key"))
+            .aria_description(detail.clone())
+            .stop(self.stops.get("mcp-api-key", cx), t)
+            .press_soft()
+            .on_click(cx.listener(|this, _, _, cx| match rest::new_key() {
+                Ok((key, hash)) => this.change_api(Some(key), move |kept| kept.key = hash, cx),
+                Err(error) => this.reload_assistants(Some(format!("{error:#}").into()), cx),
+            })),
+        ));
+        rows.push(command_row(
+            t,
+            &t!("settings-assistants-api-try"),
+            &t!("settings-assistants-api-try-detail"),
+            Some(api_try()),
+            "mcp-api-copy",
+            self.just_copied("mcp-api-copy"),
+            cx.listener(|this, _, _, cx| this.copy_text("mcp-api-copy", api_try(), cx)),
+        ));
+        group(t, Some(&title), rows)
+    }
+
+    /// Changes the REST API's part of the record. `key`: the new key, copied once its hash
+    /// is kept (it can't be shown again).
+    fn change_api(
+        &mut self,
+        key: Option<String>,
+        edit: impl FnOnce(&mut access::Api) + Send + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move { access::change(|a| edit(&mut a.api)) })
+                .await;
+            crate::mcp::rest::changed();
+            // It takes the port meanwhile, or can't: said when the page is read again.
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(150))
+                .await;
+            this.update(cx, |this, cx| {
+                let said = match (result, key) {
+                    (Err(error), _) => Some(SharedString::from(format!("{error:#}"))),
+                    (Ok(_), Some(key)) => {
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(key));
+                        Some(t!("settings-assistants-api-key-copied"))
+                    }
+                    (Ok(_), None) => None,
+                };
+                this.reload_assistants(said, cx);
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn set_files(&mut self, files: Files, cx: &mut Context<Self>) {
@@ -893,6 +1023,14 @@ impl SettingsWindow {
             ],
         )
     }
+}
+
+/// A command that asks the REST API for the accounts, the key to be put in.
+fn api_try() -> String {
+    format!(
+        "curl -H \"Authorization: Bearer YOUR_KEY\" http://127.0.0.1:{}/v1/accounts",
+        crate::mcp::rest::PORT
+    )
 }
 
 fn level_detail(level: Level) -> String {

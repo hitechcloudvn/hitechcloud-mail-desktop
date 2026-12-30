@@ -361,3 +361,90 @@ fn the_row_lit_for_space_comes_into_view_once_as_it_lights() {
     unread_only(&hitechcloudmail, cx, "t180");
     assert!(on_screen(&hitechcloudmail, cx, "t180") > view_h);
 }
+
+/// Unread picked while the count says there are some and none is listed yet.
+fn seeking(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) -> bool {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.seeking_unread())
+}
+
+#[test]
+fn unread_mail_further_down_is_loaded_when_unread_is_picked() {
+    let fake = inbox_of("me@example.com", "t", 400);
+    for thread in fake.threads.lock().unwrap().iter_mut() {
+        if thread.id == "t300" {
+            // Unread in its message's labels too, which its listed row goes by.
+            *thread = Fake::thread("t300", &["INBOX", "UNREAD"], thread.timestamp_ms);
+        }
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        assert!(
+            hitechcloudmail.mails.len() < 300,
+            "{} listed",
+            hitechcloudmail.mails.len()
+        );
+        assert_eq!(hitechcloudmail.unread_shown(), 1);
+        hitechcloudmail.set_unread_only(true, cx);
+        // The list stays, with its filters and rows on their way.
+        assert!(hitechcloudmail.seeking_unread());
+        assert!(
+            !hitechcloudmail
+                .list_slots(&hitechcloudmail.visible())
+                .is_empty()
+        );
+    });
+    cx.run_until_parked();
+    for _ in 0..40 {
+        if !seeking(&hitechcloudmail, cx) {
+            break;
+        }
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.load_more(cx));
+        cx.run_until_parked();
+    }
+    assert!(hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.unread_only));
+    let listed = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let ids = hitechcloudmail.visible().into_iter();
+        ids.map(|i| hitechcloudmail.mails[i].id.clone().unwrap_or_default())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(listed, ["t300"]);
+}
+
+#[test]
+fn looking_for_unread_mail_ends_back_in_all() {
+    let fake = inbox_of("me@example.com", "t", 200);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let pick = |cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            // A count that is behind: nothing is unread.
+            hitechcloudmail.counts.insert("INBOX".into(), (3, 200));
+            hitechcloudmail.set_unread_only(true, cx);
+            assert!(hitechcloudmail.seeking_unread());
+        });
+    };
+    let in_all = |cx: &mut gpui::VisualTestContext| {
+        cx.run_until_parked();
+        assert!(!hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.unread_only));
+    };
+    // A page that does not load: not asked for again and again behind a loading screen.
+    pick(cx);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.more_failed.insert(hitechcloudmail.mailbox);
+        assert!(!hitechcloudmail.seeking_unread() && !hitechcloudmail.holding_unlisted());
+        cx.notify();
+    });
+    in_all(cx);
+    // No more pages.
+    hitechcloudmail.update(cx, |hitechcloudmail, _| hitechcloudmail.more_failed.clear());
+    pick(cx);
+    for _ in 0..40 {
+        if !seeking(&hitechcloudmail, cx) {
+            break;
+        }
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.load_more(cx));
+        cx.run_until_parked();
+    }
+    in_all(cx);
+}

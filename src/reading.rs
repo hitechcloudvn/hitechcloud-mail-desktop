@@ -6277,7 +6277,7 @@ impl HiTechCloudMail {
         if doubtful || self.in_drafts() {
             return None;
         }
-        let code = crate::codes::code(&m.subject, self.latest_blocks(m))?;
+        let code = hitechcloud_mail_core::codes::code(&m.subject, self.latest_blocks(m))?;
         let (thread, account) = self.thread_key(m);
         let key = format!("code/{account}/{thread}/{}", header.message_id);
         let copied = self

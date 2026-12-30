@@ -910,7 +910,7 @@ impl Tools {
             open_world_hint = false
         )
     )]
-    async fn snooze_threads(
+    pub(super) async fn snooze_threads(
         &self,
         Parameters(input): Parameters<SnoozeIn>,
     ) -> Result<Json<ChangeOut>, String> {

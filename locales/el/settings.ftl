@@ -835,6 +835,17 @@ settings-assistants-files-any-detail = Οποιοδήποτε αρχείο μπ�
 settings-assistants-files-any-warning = Ένας βοηθός μπορεί να επισυνάψει οποιοδήποτε αρχείο σας σε ένα πρόχειρο, ακόμη κι όταν του το ζητά ένα μήνυμα. Ελέγξτε κάθε αρχείο πριν από την αποστολή.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Να επιτρέπεται
+settings-assistants-api = REST API
+settings-assistants-api-on = Χρήση REST API από προγράμματα
+settings-assistants-api-on-detail = Σενάρια και εφαρμογές σε αυτόν τον { -device } έχουν πρόσβαση στους λογαριασμούς σας, στον καθένα στο παραπάνω επίπεδο, με ένα κλειδί.
+settings-assistants-api-problem = Το REST API δεν μπόρεσε να ξεκινήσει: { $why }
+settings-assistants-api-key = Κλειδί
+settings-assistants-api-key-none = Δημιουργήστε ένα κλειδί για να χρησιμοποιήσετε το API.
+settings-assistants-api-key-made = Ένα νέο κλειδί αντικαθιστά αυτό που δημιουργήσατε, το οποίο παύει να λειτουργεί.
+settings-assistants-api-new-key = Αντιγραφή νέου κλειδιού
+settings-assistants-api-key-copied = Το κλειδί αντιγράφηκε. Φυλάξτε το σε ασφαλές μέρος: δεν εμφανίζεται ξανά.
+settings-assistants-api-try = Δοκιμή
+settings-assistants-api-try-detail = Εκτελέστε το σε ένα τερματικό, με το κλειδί σας μέσα.
 settings-assistants-connect-title = Σύνδεση βοηθού
 settings-assistants-claude-code = Εκτελέστε αυτό μία φορά σε ένα τερματικό για να προσθέσετε το HiTechCloud Mail στο Claude Code.
 settings-assistants-copy = Αντιγραφή

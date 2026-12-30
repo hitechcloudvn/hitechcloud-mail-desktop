@@ -26,6 +26,7 @@ mod notes;
 pub(crate) mod peer;
 pub mod place;
 pub mod relay;
+pub mod rest;
 pub mod show;
 #[cfg(test)]
 mod tests;
@@ -462,6 +463,7 @@ async fn serve(mut stopped: tokio::sync::watch::Receiver<bool>) {
             Err(error) => return eprintln!("hitechcloud-mail: assistants: {error:#}"),
         }
     };
+    tokio::spawn(rest::serve(stopped.clone()));
     loop {
         tokio::select! {
             accepted = listener.accept() => match accepted {

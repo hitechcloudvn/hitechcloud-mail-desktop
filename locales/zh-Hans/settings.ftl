@@ -812,6 +812,17 @@ settings-assistants-files-any-detail = 你能打开的任何文件，但隐藏�
 settings-assistants-files-any-warning = 即使是邮件让它这样做，助手也可以把你的任何文件附加到草稿中。发送前请检查每个文件。
 # The button of the system's folder picker.
 settings-assistants-files-choose = 允许
+settings-assistants-api = REST API
+settings-assistants-api-on = 允许程序使用 REST API
+settings-assistants-api-on-detail = 这台{ -device }上的脚本和应用可凭密钥访问你的账户，每个账户以上方所选级别为限。
+settings-assistants-api-problem = REST API 无法启动：{ $why }
+settings-assistants-api-key = 密钥
+settings-assistants-api-key-none = 创建一个密钥以使用 API。
+settings-assistants-api-key-made = 新密钥会取代你之前创建的密钥，旧密钥随即失效。
+settings-assistants-api-new-key = 拷贝新密钥
+settings-assistants-api-key-copied = 密钥已拷贝。请妥善保管：它不会再次显示。
+settings-assistants-api-try = 试一试
+settings-assistants-api-try-detail = 在终端中运行此命令，并填入你的密钥。
 settings-assistants-connect-title = 连接助手
 settings-assistants-claude-code = 在终端中运行一次此命令，即可将 HiTechCloud Mail 添加到 Claude Code。
 settings-assistants-copy = 拷贝

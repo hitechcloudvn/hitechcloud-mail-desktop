@@ -333,6 +333,9 @@ mod desk;
 // Writing help in the reader: the summary and translation card (`crate::ai`).
 #[path = "ai_compose.rs"]
 mod ai_compose;
+// Writing help's Fix grammar, in the message itself.
+#[path = "proofread.rs"]
+mod proofread;
 // The composer's templates: saved messages to start from.
 #[path = "ai_ui.rs"]
 mod ai_ui;
@@ -845,6 +848,8 @@ pub(crate) fn error_text(error: &anyhow::Error) -> String {
         t!("errors-busy")
     } else if own::<mail::OtherMailbox>(error).is_some() {
         t!("errors-other-mailbox")
+    } else if own::<mail::AllMailHidden>(error).is_some() {
+        t!("errors-all-mail-hidden")
     } else if let Some(unavailable) = own::<hitechcloud_mail_core::delegated::Unavailable>(error) {
         t!(
             "errors-shared-mailbox-unavailable",
@@ -1400,8 +1405,9 @@ pub struct HiTechCloudMail {
     /// it, and is not used.
     drafts_outdated: std::collections::HashSet<ThreadKey>,
     /// Edit draft was pressed while its draft was still on its way: opened when it is here
-    /// (`true`: in a window of its own).
-    draft_wanted: Option<(ThreadKey, bool)>,
+    /// (`true`: in a window of its own), in place of the message being written in the main
+    /// window as it was pressed, by its serial.
+    draft_wanted: Option<(ThreadKey, bool, Option<u64>)>,
     /// Closed composers whose new drafts show in Drafts as made-up rows (`show_in_drafts`)
     /// until Drafts is listed again, by row id: Edit draft on such a row brings its
     /// composer back, as Gmail does not know the row's id.
@@ -1429,6 +1435,10 @@ pub struct HiTechCloudMail {
     /// now: their draft ids, which stay the same across saves, so their rows are opened by
     /// id (`prefetch_draft`) rather than looked for in Drafts by a thread just changed.
     saved_drafts: HashMap<ThreadKey, String>,
+    /// The draft ids of the drafts read or saved here this session, by the message each is
+    /// (its key or Message-ID) and the account: with several in a conversation, the one
+    /// pressed is opened, not whichever its thread is answered with (`prefetch_draft`).
+    known_drafts: HashMap<(String, String), String>,
     /// Rows a change here took out of the lists kept for a return (`reflect`), for Undo
     /// to put back, by (thread id, account).
     pruned: crate::pending::Pruned,
@@ -3098,6 +3108,7 @@ impl HiTechCloudMail {
             sent_drafts: HashSet::new(),
             discarding: HashSet::new(),
             saved_drafts: HashMap::new(),
+            known_drafts: HashMap::new(),
             pruned: HashMap::new(),
             fold_heights: Default::default(),
             text_cuts: Default::default(),
@@ -3403,6 +3414,35 @@ impl HiTechCloudMail {
                         let intent = String::new();
                         this.start_review(crate::ai::actions::Action::Reply { intent }, cx);
                     }
+                })
+                .ok();
+            })
+            .detach();
+        }
+        // HITECHCLOUD_MAIL_SCREEN=reply-fix: a reply with mistakes in it, being proofread.
+        if screen == "reply-fix" {
+            cx.spawn(async move |this, cx| {
+                let clock = cx.background_executor().clone();
+                let wait = |ms| clock.timer(std::time::Duration::from_millis(ms));
+                wait(800).await;
+                this.update(cx, |this, cx| {
+                    this.open_compose(ComposeKind::Reply, cx);
+                    if let Some(composer) = this.compose.as_mut() {
+                        composer.load = Some(
+                            "<div>Hi Mira,</div><div><br></div><div>The launch on \
+                             <b>Desember 9</b> work for me, and I has checked the \
+                             <a href=\"https://example.com/deck\">pricing teirs</a>.</div>\
+                             <div>I send you a date for the embargo <i>before friday</i>.</div>"
+                                .into(),
+                        );
+                    }
+                    cx.notify();
+                })
+                .ok();
+                // Once the editor shows it.
+                wait(1500).await;
+                this.update(cx, |this, cx| {
+                    this.start_review(crate::ai::actions::Action::FixGrammar, cx);
                 })
                 .ok();
             })
@@ -5226,7 +5266,7 @@ impl HiTechCloudMail {
     }
 
     /// Whether any thread is listed, without collecting them.
-    fn any_visible(&self) -> bool {
+    pub(super) fn any_visible(&self) -> bool {
         let query = self.demo_query();
         (0..self.mails.len()).any(|i| self.shows(i, &query))
     }
@@ -6711,10 +6751,12 @@ impl HiTechCloudMail {
         // kept ahead: a page that lands within that reach asks for the next one. A check
         // running meanwhile does not hold it up (`load_more` drops a page it outdated).
         // Not under a folded Everything else: its rows are not shown.
+        let seeking = self.seeking_unread();
         if self.more().is_some()
             && !self.loading_more
-            && !(self.in_sections() && self.folded_away(list::Section::Rest))
-            && (!self.list_laid_out()
+            && (seeking || !(self.in_sections() && self.folded_away(list::Section::Rest)))
+            && (seeking
+                || !self.list_laid_out()
                 || self.near_list_end()
                 || self.next_page_coming()
                 || self.selecting_all.is_some())
@@ -6726,7 +6768,11 @@ impl HiTechCloudMail {
                 this.update(cx, |this, cx| {
                     // Select all picks each page as it lands, and asks for the next.
                     let selecting = this.keep_selecting_all(cx);
-                    if selecting || this.near_list_end() || this.next_page_coming() {
+                    if selecting
+                        || this.near_list_end()
+                        || this.next_page_coming()
+                        || this.seeking_unread()
+                    {
                         this.load_more(cx);
                     }
                 })
@@ -6836,8 +6882,9 @@ impl HiTechCloudMail {
         if self.peek.moving() || self.sidebar_sliding() {
             window.request_animation_frame();
         }
-        // Files says itself what it has none of, under its filters.
-        let empty = !self.any_visible() && !self.in_files();
+        // Files says itself what it has none of, under its filters. Looking for the unread
+        // further down, the list shows, with its filters and the rows still to come.
+        let empty = !self.any_visible() && !self.in_files() && !self.seeking_unread();
         // An inbox known to be empty, checked again: the sky, waiting.
         // Also while it opens to what was empty last time.
         let zero_waiting = empty && self.zero_while_loading();

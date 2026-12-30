@@ -1649,6 +1649,41 @@ fn files_for_assistants_are_none_a_folder_picked_or_any() {
 }
 
 #[test]
+fn the_rest_api_is_turned_on_and_given_a_key_that_is_copied_once() {
+    let _on = AssistantsOn::with(Default::default());
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) =
+        launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&hitechcloudmail, cx);
+    keys(settings, cx, "secondary-8");
+    let settled = |cx: &mut VisualTestContext| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(200));
+        cx.run_until_parked();
+    };
+    assert!(!access_now().api.on);
+    press(settings, cx, "mcp-api", "space");
+    settled(cx);
+    assert!(access_now().api.on);
+    assert_eq!(access_now().api.key, "");
+    let copied = |cx: &mut VisualTestContext| {
+        press(settings, cx, "mcp-api-key", "space");
+        settled(cx);
+        let copied = cx.read_from_clipboard().and_then(|item| item.text());
+        copied.expect("the key is copied")
+    };
+    let first = copied(cx);
+    let kept = access_now().api.key;
+    assert!(!kept.is_empty() && !kept.contains(&first));
+    // A new one takes its place.
+    assert_ne!(copied(cx), first);
+    assert_ne!(access_now().api.key, kept);
+    press(settings, cx, "mcp-api", "space");
+    settled(cx);
+    assert!(!access_now().api.on);
+}
+
+#[test]
 fn an_assistant_answered_for_is_forgotten_from_the_keyboard() {
     let mut access = crate::mcp::access::Access::default();
     access.clients.push(crate::mcp::access::Client {

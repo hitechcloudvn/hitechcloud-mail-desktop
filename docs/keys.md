@@ -100,7 +100,7 @@ The keys for writing, in the composer.
 | `⇧⌘A` | Attach files |
 | `⌥T` | Show Cc and Bcc and go to Cc, or hide them again while both are empty (from the message too) |
 | `⇧⌘⌫` | Discard the draft (as the **Discard** button; `⌘Z` brings it back) |
-| `⌘J` | Writing help: write, reply, improve, fix grammar, shorten, expand, change the tone, translate or ask, on the selection or else the whole message. The answer shows on a card above the message: `↵` replaces (one step `⌘Z` undoes), `esc` discards |
+| `⌘J` | Writing help: write, reply, improve, fix grammar, shorten, expand, change the tone, translate or ask, on the selection or else the whole message. The answer shows on a card above the message: `↵` replaces (one step `⌘Z` undoes), `esc` discards. Fix grammar corrects the message itself: `↵` accepts, `esc` rejects |
 | `Tab` / `⇧Tab` | Move through the composer: From (with two or more accounts), To, the Reply / Reply all / Forward switch (on a reply or forward), Cc and Bcc (once they show), Subject, the formatting toolbar, the message, the attached files and the footer's buttons, wrapping around; `⇧Tab` from the message goes back to the toolbar |
 | `←` `→`, `↵` or `Space`, `⌫` | On the toolbar, the files and the footer: `←` `→` go along the buttons, `↵` or `Space` presses one, and on a file `⌫` takes it off. The toolbar's Font, Size, Colour and Align menus opened this way take the keys: `↑` `↓` (and `←` `→` in the colours) move, `↵` or `Space` picks, `esc` or `Tab` goes back to the message |
 | `⇧⌘F` | Full-page composer on or off |
@@ -110,7 +110,7 @@ The keys for writing, in the composer.
 
 Closing a composer that has something in it asks **Save this draft?**: `↵` saves it to Drafts, `⌘⌫` discards it, and
 `esc` goes back to the field you were in. `⌘N`, or `R`, `A` or `F` on another message, with a composer open saves it to
-Drafts the same way and opens the new one; Undo brings the other back. `R`, `A` and `F` on the message being answered
+Drafts the same way and opens the new one, as **Edit** on another draft does; Undo brings the other back. `R`, `A` and `F` on the message being answered
 make its draft a Reply, Reply all or Forward, as the switch beside Cc Bcc does. While a message is written, `R`, `A` and `F` work
 once the keyboard is out of it (click the email); the other single-letter keys stay off. The composer's menus (From,
 Send later, writing help) answer to `↑` `↓`, `↵` or `Space`, and `esc`.
