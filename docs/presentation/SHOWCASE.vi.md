@@ -8,6 +8,8 @@
 
 Tải về: [PowerPoint](hitechcloud-mail-desktop-vi.pptx) · [PDF](hitechcloud-mail-desktop-vi.pdf)
 
+Bản đầy đủ: [PowerPoint](hitechcloud-mail-desktop-day-du-vi.pptx) · [PDF](hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](hitechcloud-mail-desktop-catalog-vi.pdf) · [Sổ tay kỹ thuật](hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf) · [Hướng dẫn](../vi/README.md)
+
 ## Bớt thời gian ngồi với hộp thư
 
 | Trước đây | Với dự án này |

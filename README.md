@@ -8,6 +8,8 @@ A desktop mail client written in Rust and drawn on the GPU with [GPUI](https://w
 
 **Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-en.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-en.pdf)
 
+**In Vietnamese**: [guides](docs/vi/README.md) · **Full deck**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](docs/presentation/hitechcloud-mail-desktop-catalog-vi.pdf) · [Handbook](docs/presentation/hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf)
+
 <p align="center"><img src="docs/presentation/images/features-en.png" alt="What it brings: One key per action; Spaces; Snooze and send later; Verified senders; AI writing help; MCP and REST API"></p>
 
 <p align="center">
