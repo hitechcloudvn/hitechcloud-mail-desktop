@@ -2,9 +2,33 @@
 
 ## [Unreleased]
 
+## [0.1.91-hitechcloud.1] - 2026-12-30
+
+<!-- hitechcloud:keep -->
+HiTechCloud Mail on Nimbra 0.1.91, with the engine hitechcloud-mail-core 0.1.141-hitechcloud.1. The builds are self-signed (bản tự ký), as in 0.1.88-hitechcloud.1.
+<!-- /hitechcloud:keep -->
+
 ### New
 
 - **A REST API for your scripts and programs.** With a key you make in Settings › Assistants MCP › REST API, they can list, search and read mail, fetch attachments, archive, label and snooze, and write drafts, in the accounts you allow and at the level you pick. It answers on your own computer only, sends nothing without your yes in HiTechCloud Mail, and is off until you turn it on. [REST API](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/blob/main/docs/rest-api.md) has the details.
+
+### Changed
+
+- **Fix grammar corrects your message in place.** The text changes where it is, with your bold, italics and links kept, and each correction is marked. Click one to put your own word back, or accept or reject them all from the bar at the foot of the message. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **A label you choose for Archive on Gmail is no longer listed under Labels too.** Its mail is in Done. The label shows there while you have it open. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **With a label chosen for Archive on Gmail, Done lists only that label's mail**, not every archived conversation. Mail archived without the label is still in All Mail. Thanks, [kwinchester531](https://github.com/kwinchester531).
+
+### Fixed
+
+- **Copy code for sign-in codes with letters.** A code such as `4F7A92C1` now gets the **Verification code** card, and the **Copy code** button in its notification, as one of digits does. Thanks, [alexandrmartins](https://github.com/alexandrmartins), for the report.
+- **Scrolling in the composer stays there.** Over its attachments or its fields, the wheel also scrolled the list or the conversation behind it. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **A screen reader calls the signature field "Signature"** in Settings › Composing. It said "Message". Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **HiTechCloud Mail says why Gmail can't archive** while All Mail is hidden from IMAP and no label is chosen for Archive, and what to turn on in Gmail. Done looked like it worked, and the mail stayed in the inbox. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Edit opens a draft while you write another message.** It did nothing. The message you were writing is saved to Drafts, and Undo brings it back. Thanks, [MDrueke](https://github.com/MDrueke).
+- **The words on red buttons are easy to read**, such as **Sign out**, **Delete** and **Replace** in Settings, in every theme. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Done works on Gmail when All Mail is hidden from IMAP**, for accounts added with an app password that have a label chosen for Archive. The mail stayed in the inbox. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Drafts save while an IMAP account is being checked**, instead of waiting for the check to end, which could take tens of seconds on a slow server. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Unread finds unread mail further down.** When the unread conversations in a mailbox were older than those loaded so far, clicking **Unread** went straight back to All. HiTechCloud Mail now loads more until it finds them. Thanks, [rafaeliribarrem](https://github.com/rafaeliribarrem), for the report.
 
 ## [0.1.91] - 2026-12-30
 
