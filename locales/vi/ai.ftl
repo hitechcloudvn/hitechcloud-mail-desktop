@@ -116,7 +116,7 @@ ai-review-go = Thực hiện
 ai-compose-tip = Trợ giúp viết
 ai-menu-write = Viết…
 ai-menu-tone = Đổi giọng văn…
-ai-menu-ask = Yêu cầu…
+ai-menu-ask = Thay đổi…
 ai-menu-back = Quay lại
 ai-action-write = Viết
 ai-action-reply = Trả lời
@@ -124,7 +124,7 @@ ai-action-improve = Viết hay hơn
 ai-action-fix-grammar = Sửa ngữ pháp
 ai-action-shorten = Rút ngắn
 ai-action-expand = Viết dài hơn
-ai-action-ask = Yêu cầu
+ai-action-ask = Thay đổi
 ai-tone-friendlier = Thân thiện hơn
 ai-tone-more-formal = Trang trọng hơn
 ai-tone-more-direct = Thẳng thắn hơn
@@ -159,6 +159,16 @@ ai-fix-put-back = Khôi phục
 ai-fix-correct = Sửa
 ai-fix-count = { $count ->
     *[other] { $count } chỗ sửa
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Một thay đổi
+ai-edit-previous = Thay đổi trước
+ai-edit-next = Thay đổi tiếp theo
+ai-edit-accepted = Đã chấp nhận các thay đổi
+ai-edit-none = Không có gì để thay đổi
+ai-edit-count = { $count ->
+    *[other] { $count } thay đổi
 }
 
 ## What went wrong (`AiError`)

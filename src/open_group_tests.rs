@@ -533,3 +533,38 @@ fn a_group_all_of_which_is_known_asks_for_nothing() {
     assert_eq!(requests(&fake), before);
     assert_eq!(in_reader(&hitechcloudmail, cx), None);
 }
+
+/// A question asked from the row of a closed group counts the older ones found in it: a mail
+/// check that passes before the answer leaves none of them out.
+#[test]
+fn a_mail_check_while_a_group_s_question_is_open_leaves_none_of_it_out() {
+    let fake = long("me@example.com", "m");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    grouped(&hitechcloudmail, cx);
+    add_older(&fake, "old", ANA, 20, 300);
+    open(&hitechcloudmail, cx, ANA);
+    settle(cx);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.close_group(cx);
+        let rows = hitechcloudmail.group_at(0).expect("hers").rows;
+        let meant = hitechcloudmail.meant_for(&rows);
+        hitechcloudmail.group_action(RowAction::Trash, &meant, cx);
+    });
+    let asked =
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| match &hitechcloudmail.confirm {
+            Some(Ask::TrashGroup(ask)) => ask.threads.len(),
+            _ => 0,
+        });
+    assert_eq!(asked, 22);
+    changed(&fake, "m5");
+    check(&hitechcloudmail, cx);
+    settle(cx);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.confirm_yes(cx));
+    settle(cx);
+    let hers = (0..20)
+        .map(|n| format!("old{n}"))
+        .chain(["m0".into(), "m1".into()]);
+    let trashed = hers.filter(|id| !super::app_tests::asked_of(&fake, id).is_empty());
+    assert_eq!(trashed.count(), asked);
+}

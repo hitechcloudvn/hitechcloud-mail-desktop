@@ -1903,6 +1903,7 @@ impl Render for SettingsWindow {
         let root = div()
             // Its last pixels at a fractional scale (`ui::backdrop`).
             .children(crate::ui::backdrop(t.surface))
+            .children(crate::ui::title_band())
             .key_context("Settings")
             .child(crate::ui::clicks_end_keyboard_focus())
             .on_action(

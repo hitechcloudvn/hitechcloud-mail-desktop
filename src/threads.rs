@@ -2582,6 +2582,7 @@ impl HiTechCloudMail {
             || self.replaced.is_some()
             || self.undo_unscheduled.is_some()
             || self.undo_answered.is_some()
+            || self.undo_category.is_some()
             || self.undo_in_place.is_some()
             || self.undo_quick.is_some()
             || self.undo_nested.is_some()
@@ -2625,6 +2626,10 @@ impl HiTechCloudMail {
             return;
         }
         if self.held_back().is_none() && self.undo_answer(cx) {
+            self.close_undo(cx);
+            return;
+        }
+        if self.held_back().is_none() && self.undo_category_put(cx) {
             self.close_undo(cx);
             return;
         }

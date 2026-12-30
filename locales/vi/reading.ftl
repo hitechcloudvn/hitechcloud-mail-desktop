@@ -86,6 +86,12 @@ reading-save-ask = Lưu…
 reading-saved-to = Đã lưu vào { $folder }
 reading-save-to = Lưu vào { $folder }
 reading-save-all = Lưu tất cả
+# In Save all's place while some of a message's attachments are picked; { $n } is how many.
+reading-save-picked = Lưu { $n }
+# On the card under the pointer while several attachments are dragged.
+reading-files-dragged = { $n ->
+   *[other] { $n } tệp
+}
 reading-save-all-to = Lưu tất cả vào { $folder }
 reading-drag-not-ready = { $name } vẫn đang tải về. Hãy kéo lại sau giây lát.
 # An attachment's kind when its name has no extension.

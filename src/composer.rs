@@ -1049,6 +1049,12 @@ impl Composer {
         }
     }
 
+    /// Whether the message itself has words. The signature and the quoted message don't
+    /// count, nor does a picture alone: writing help has nothing to change there yet.
+    pub(super) fn written(&self, cx: &App) -> bool {
+        !self.typed(cx).trim().is_empty()
+    }
+
     /// The whole message text: the edited lines, the signature after the usual "-- "
     /// line, then the quoted earlier message.
     pub(super) fn body(&self, cx: &App) -> String {
@@ -1960,6 +1966,7 @@ impl HiTechCloudMail {
                 .take()
                 .unwrap_or_else(|| composer.html.clone());
             let html = crate::paste_media::ingest_data_images(&raw, &mut composer.inline_images);
+            composer.ai.reviewing = false;
             editor.allow_images(true);
             editor.clear_images();
             for (id, img) in &composer.inline_images {
@@ -2721,6 +2728,10 @@ impl HiTechCloudMail {
 
     /// The composer into a window of its own, or back from one (⌘⇧F, the editor's too).
     pub(super) fn toggle_compose_window(&mut self, cx: &mut Context<Self>) {
+        // The editor is made again there, without what takes a change back.
+        if self.review_first() {
+            return;
+        }
         if self.compose_detached {
             self.attach_compose(cx);
         } else {
@@ -7546,14 +7557,15 @@ impl HiTechCloudMail {
                         .on_a11y_action(gpui::AccessibleAction::Click, {
                             let this = cx.weak_entity();
                             move |_, _, cx| {
-                                this.update(cx, |this, cx| this.detach_compose(cx)).ok();
+                                this.update(cx, |this, cx| this.toggle_compose_window(cx))
+                                    .ok();
                             }
                         })
                         .on_mouse_down(
                             MouseButton::Left,
                             cx.listener(|this, _, _, cx| {
                                 cx.stop_propagation();
-                                this.detach_compose(cx)
+                                this.toggle_compose_window(cx)
                             }),
                         ),
                 )
@@ -9431,6 +9443,7 @@ impl Render for ComposeWindow {
         let root = div()
             // Its last pixels at a fractional scale (`ui::backdrop`).
             .children(crate::ui::backdrop(t.raised))
+            .children(crate::ui::title_band())
             .relative()
             .size_full()
             // The pop-up's colour, so it looks the same in a window of its own.

@@ -2350,6 +2350,7 @@ impl HiTechCloudMail {
         let message = self.undo_message.take_if(|((_, of), _)| of == account);
         let discard = self.undo_discard.take_if(|(_, of)| of == account);
         let unscheduled = self.undo_unscheduled.take_if(|(of, _)| of == account);
+        let category = self.undo_category.take_if(|put| put.account == account);
         let in_place = self.undo_in_place.take_if(|threads| {
             threads.retain(|thread| thread.account != account);
             threads.is_empty()
@@ -2361,6 +2362,7 @@ impl HiTechCloudMail {
         if message.is_some()
             || discard.is_some()
             || unscheduled.is_some()
+            || category.is_some()
             || in_place.is_some()
             || quick
             || away

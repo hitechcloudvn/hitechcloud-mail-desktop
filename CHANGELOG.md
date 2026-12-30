@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+## [0.1.91-hitechcloud.4] - 2026-12-31
+
+<!-- hitechcloud:keep -->
+HiTechCloud Mail on Nimbra after 0.1.91 (commit 8aeb4e5), with the engine hitechcloud-mail-core 0.1.143-hitechcloud.1. The builds are self-signed (bản tự ký), as in 0.1.91-hitechcloud.3.
+<!-- /hitechcloud:keep -->
+
+### New
+
+- **Pick several attachments to drag or save together.** When a message has two or more, point at an attachment and tick the box its icon turns into, with `⇧`-click for every one up to it, or **Select all**. Drag one of them to take them all, or save just those with **Save 3**. `Esc` lets them go. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Drag attachments out of HiTechCloud Mail on Windows**, to the desktop or a folder in Explorer, to save them there, as on a Mac and on Linux with Wayland. In Files, those you picked go together. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Choose a sender's category from the list.** Right-click a conversation and choose **Always show in** to send all of a sender's mail to People, Notifications or Newsletters, or back to Automatic, without opening it. A note says where their mail goes now, with Undo. It is in the toolbar's ⋯ menu too, for the open conversation, and in a message's. On Gmail, where the mail moves on the server too, there is no Undo. Thanks, [corentinclichy](https://github.com/corentinclichy).
+
+### Changed
+
+- **Writing help changes your message in place.** Improve, Shorten, Expand, the tones and Translate now work as Fix grammar does: your headings, lists, bold, links and pictures stay, and each change is marked, to accept, reject or put back one by one. **Ask…** is now **Change…**, which can also work on the formatting, as in "make this a list" or "remove the logo". What you ask **Write** for goes straight into the message, to accept or reject. **Write…** shows while the message is empty, and **Change…** once you have started. Links are sent to your provider as only the site they go to, unless your text spells them out. Thanks, [corentinclichy](https://github.com/corentinclichy).
+
+### Fixed
+
+- **The label you chose for Archive is no longer listed under All inboxes.** Its mail is in Archive, as when one account is open. It still shows when it is also another account's own label. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Mail that just arrived moves when you change its sender's category.** For up to two minutes it stayed where it was, as if nothing had happened. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **On a Mac, buttons in the top bar no longer drag the window.** Pressing one and moving the mouse a little moved the whole window before the button clicked. The empty space beside them still moves it, and a double click there still zooms it. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Writing help reads the text you select line by line.** Paragraphs, headings and list items reached it run together. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **On Windows, drop files on the text of your message.** A file dragged from Explorer or the desktop onto the text showed a no-entry sign. A picture now goes in where you drop it, and any other file is attached. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **A password copied with a line break at its end no longer gets a space added when you paste it**, which could make the server refuse the sign-in. Thanks, [stickpro](https://github.com/stickpro).
+- **Writing help keeps a picture you put in first.** With only a picture in the message, Write and Reply took it out. The text now goes above it. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **The sidebar's section titles no longer flash as you scroll.** With nothing more to scroll, **Accounts**, **Mailbox** and **Labels** jumped to the top for a moment, over the search field and the first rows. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
+- **Tables stay tables when you paste them** into a message, from a web page, an email or a spreadsheet. Their cells ran together in one line. The signature editor still takes in only the text. Thanks, [1RB](https://github.com/1RB), and [janvier-s](https://github.com/janvier-s) for the report.
+
 ## [0.1.91-hitechcloud.3] - 2026-12-30
 
 <!-- hitechcloud:keep -->
