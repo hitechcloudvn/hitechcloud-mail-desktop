@@ -14,7 +14,7 @@ license = "GPL-3.0-or-later"
 # The mail engine, shared with the iOS app (github.com/hitechcloudvn/hitechcloud-mail-desktop-core), pinned to a
 # release tag. To build against a local checkout in ../core instead, run
 # `scripts/local-core.sh on` (a gitignored Cargo patch; see docs/development.md).
-hitechcloud-mail-core = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "f95ab15de7bfbab5be959e3440f8224b4b0b267f" }
+hitechcloud-mail-core = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", tag = "v0.1.141-hitechcloud.1" }
 anyhow = "1.0.105"
 base64 = "0.23"
 # With month and day names in each language HiTechCloud Mail speaks, for dates off macOS (`when.rs`).
@@ -75,7 +75,7 @@ rmcp = { version = "~3.15", default-features = false, features = ["client", "ser
 # Reads the translations' syntax, to check every language's messages against English's.
 fluent-syntax = "0.12"
 # The same engine with its test helpers (temporary stores), for the app's own tests.
-hitechcloud-mail-core = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "f95ab15de7bfbab5be959e3440f8224b4b0b267f", features = ["test-support"] }
+hitechcloud-mail-core = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", tag = "v0.1.141-hitechcloud.1", features = ["test-support"] }
 # GPUI's test app and windows (`TestAppContext`), to drive the app's views in tests.
 gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
 # The system's fonts and its renderer without a window, to draw each step of the user flows
@@ -254,4 +254,4 @@ cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # than 32 levels deep refused, from hitechcloud-mail-core (its vendor/imap-proto/HITECHCLOUD_MAIL.md). Keep its
 # rev on hitechcloud-mail-core's tag's commit. Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "f95ab15de7bfbab5be959e3440f8224b4b0b267f" }
+imap-proto = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "d3ab81c25e4ad80e8970f1baf7a86bb4e4b746c9" }

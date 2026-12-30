@@ -50,7 +50,7 @@ on upstream commit `30fbf72f786355c9386198b75a8925b1858daac9` (2026-12-27, relea
 
 ## 2026-12-30: merged upstream 0.1.91
 
-1. Merged upstream desktop up to commit `c748d0f` (2026-12-30, release v0.1.91), with the engine at upstream core v0.1.141.
+1. Merged upstream desktop up to commit `c748d0f` (2026-12-30, release v0.1.91), with the engine hitechcloud-mail-core 0.1.141-hitechcloud.1, pinned by its release tag. Released as v0.1.91-hitechcloud.1.
 2. Added the REST API (`src/mcp/rest.rs`, [docs/rest-api.md](docs/rest-api.md)).
 
 ## Keeping up with upstream
