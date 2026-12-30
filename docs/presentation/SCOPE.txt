@@ -1,0 +1,16 @@
+PHẠM VI ÁP DỤNG / SCOPE
+
+Giấy phép MITNC-1.1 trong LICENSE.txt chỉ áp dụng cho phần chữ và cách trình bày của bộ tài liệu
+giới thiệu HiTechCloud Mail (PowerPoint, PDF, trang giới thiệu).
+MITNC-1.1 in LICENSE.txt covers only the text and layout of the HiTechCloud Mail presentation
+materials (PowerPoint, PDF, web page).
+
+Không áp dụng cho / It does not cover:
+- Ứng dụng HiTechCloud Mail và mã nguồn: GPL-3.0-or-later; máy chủ thông báo: AGPL-3.0; Homebrew: MIT.
+  The HiTechCloud Mail apps and their source: GPL-3.0-or-later; push server: AGPL-3.0; Homebrew tap: MIT.
+- Ảnh chụp màn hình ứng dụng / Screenshots of the apps.
+- Tên và logo HiTechCloud, và nhãn hiệu của bên khác / The HiTechCloud name and logo, and others' trademarks.
+- Phông chữ Be Vietnam Pro (SIL Open Font License 1.1) và biểu tượng Font Awesome (CC BY 4.0).
+  The Be Vietnam Pro fonts (SIL OFL 1.1) and Font Awesome icons (CC BY 4.0).
+
+Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
