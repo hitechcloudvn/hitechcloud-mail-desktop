@@ -1,56 +1,35 @@
+<p align="center"><img src="docs/presentation/images/banner-en.png" alt="HiTechCloud Mail: Native mail client for macOS, Windows and Linux, driven by single keys"></p>
+
+# HiTechCloud Mail
+
+**English** · [Tiếng Việt](README.vi.md)
+
+A desktop mail client written in Rust and drawn on the GPU with [GPUI](https://www.gpui.rs), no Electron. Gmail, Microsoft, IMAP and JMAP accounts share one inbox and one search, every action has a key, and mail stays encrypted on your computer. It is alpha software, and a modified version of an open source project credited below.
+
+**Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-en.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-en.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-en.png" alt="What it brings: One key per action; Spaces; Snooze and send later; Verified senders; AI writing help; MCP and REST API"></p>
+
+<p align="center">
+<img src=".github/assets/screens/en-inbox-light.png" width="32%" alt="Sidebar, message list and an open conversation">
+<img src=".github/assets/screens/en-palette-dark.png" width="32%" alt="Command palette: type the name of an action">
+<img src=".github/assets/screens/vi-inbox-dark.png" width="32%" alt="Vietnamese interface, dark theme">
+<img src=".github/assets/screens/vi-appearance-light.png" width="32%" alt="Color sets and layout options">
+<img src=".github/assets/screens/vi-subscriptions-light.png" width="32%" alt="Newsletter subscriptions in one list">
+<img src=".github/assets/screens/vi-assistants-light.png" width="32%" alt="Choosing what an assistant may access">
+</p>
+
+## How it works
+
+<p align="center"><img src="docs/presentation/images/flow-en.png" alt="Server → Engine → Local store → You"></p>
+
+## Origin
+
 <!-- hitechcloud:keep -->
 > **HiTechCloud Mail** is a modified version of [Nimbra](https://github.com/nimbra-mail/desktop) by Luan Gjokaj and the Nimbra contributors, rebranded and distributed by [HiTechCloud](https://hitechcloud.vn) under the same license, the GNU GPL v3.0 or later. See [NOTICE](NOTICE) and [CHANGES-HITECHCLOUD.md](CHANGES-HITECHCLOUD.md). It is not made or supported by the Nimbra authors.
 <!-- /hitechcloud:keep -->
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/icon-dark.png" />
-    <img src=".github/assets/icon-light.png" alt="HiTechCloud Mail" width="128" height="128" />
-  </picture>
-
-  <h1>HiTechCloud Mail</h1>
-
-  <p>
-    <strong>English</strong> ·
-    <a href="docs/readme/README.vi.md">Tiếng Việt</a> ·
-    <a href="docs/readme/README.es.md">Español</a> ·
-    <a href="docs/readme/README.de.md">Deutsch</a> ·
-    <a href="docs/readme/README.fr.md">Français</a> ·
-    <a href="docs/readme/README.pt-BR.md">Português (Brasil)</a> ·
-    <a href="docs/readme/README.ru.md">Русский</a> ·
-    <a href="docs/readme/README.ja.md">日本語</a> ·
-    <a href="docs/readme/README.zh-Hans.md">简体中文</a> ·
-    <a href="docs/readme/README.md">More</a>
-  </p>
-
-  <p><strong>Blazing fast mail. No bloat.</strong></p>
-
-  <p>
-    A native email client for macOS, Windows and Linux, written in Rust and drawn on the GPU with <a href="https://www.gpui.rs">GPUI</a>.<br />
-    Every action is one key, your mail stays on your computer, and there is nothing in it you didn’t ask for.
-  </p>
-
-  <p>
-    <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 or newer" />
-    <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 and 11" />
-    <img src="https://img.shields.io/badge/Linux-Ubuntu%2024.04%2B-e95420?style=flat&logo=linux&logoColor=white" alt="Linux: Ubuntu 24.04 or newer" />
-    <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
-    <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0 license" /></a>
-    <a href="https://support.hitechcloud.vn"><img src="https://img.shields.io/badge/support-HiTechCloud-0b6fb8?style=flat" alt="HiTechCloud Support" /></a>
-  </p>
-
-  <p>
-    <a href="https://hitechcloud.vn"><strong>hitechcloud.vn</strong></a> ·
-    <a href="#features">Features</a> ·
-    <a href="#install">Install</a> ·
-    <a href="#keys">Keys</a> ·
-    <a href="#privacy">Privacy</a> ·
-    <a href="docs/guide.md">Guide</a> ·
-    <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://support.hitechcloud.vn">Support</a>
-  </p>
-</div>
+Other languages: [Español](docs/readme/README.es.md) · [Deutsch](docs/readme/README.de.md) · [Français](docs/readme/README.fr.md) · [Português (Brasil)](docs/readme/README.pt-BR.md) · [Русский](docs/readme/README.ru.md) · [日本語](docs/readme/README.ja.md) · [简体中文](docs/readme/README.zh-Hans.md) · [more](docs/readme/README.md)
 
 ## Features
 
@@ -70,19 +49,7 @@
 
 [Everything it does](docs/guide.md#features)
 
-<p align="center">
-  <img src=".github/assets/screens/en-inbox-dark.png" alt="HiTechCloud Mail in dark: the sidebar, the list and an open conversation" width="100%" />
-</p>
-
-| Any action, by typing | Writing |
-| --- | --- |
-| ![The command palette: any action, by typing](.github/assets/screens/en-palette-dark.png) | ![Writing a message](.github/assets/screens/en-compose-light.png) |
-
 Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane or across the window, at three densities. All in Settings › Appearance.
-
-<p align="center">
-  <img src=".github/assets/screens/en-inbox-light.png" alt="The same conversation in light" width="100%" />
-</p>
 
 ## Accounts
 
@@ -158,3 +125,7 @@ Bug fixes are welcome; for anything bigger, start a discussion first. [CONTRIBUT
 ## License
 
 HiTechCloud Mail is free software, licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)), with an additional permission for app stores ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)): anyone may ship HiTechCloud Mail or a fork through the App Store, Google Play or the Microsoft Store, as long as its source stays available under the same license. Versions released before this change were MIT ([docs/license-history/MIT-LICENSE.txt](docs/license-history/MIT-LICENSE.txt)). The presentation files in [docs/presentation](docs/presentation/README.md) have their own license.
+
+## Project documents
+
+[License](LICENSE) · [Notices](NOTICE) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
