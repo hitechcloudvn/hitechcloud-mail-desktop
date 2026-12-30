@@ -8,6 +8,8 @@ Native mail client for macOS, Windows and Linux, driven by single keys.
 
 Download: [PowerPoint](hitechcloud-mail-desktop-en.pptx) · [PDF](hitechcloud-mail-desktop-en.pdf)
 
+Full set, in Vietnamese: [PowerPoint](hitechcloud-mail-desktop-day-du-vi.pptx) · [PDF](hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](hitechcloud-mail-desktop-catalog-vi.pdf) · [Handbook](hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf) · [Guides](../vi/README.md)
+
 ## Less time in the inbox
 
 | Before | With this project |

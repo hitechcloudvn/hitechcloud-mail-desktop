@@ -7,6 +7,15 @@ Material in Vietnamese for presenting HiTechCloud Mail to customers.
 - [HiTechCloud-Mail.pdf](HiTechCloud-Mail.pdf): PDF A4, 6 trang / 6 pages
 - [web/index.html](web/index.html): trang giới thiệu, tải thư mục `presentation` về rồi mở bằng trình duyệt / a web page, download the `presentation` folder and open it in a browser
 
+Riêng bản Mac, Windows và Linux / For the Mac, Windows and Linux app:
+
+- [hitechcloud-mail-desktop-day-du-vi.pptx](hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](hitechcloud-mail-desktop-day-du-vi.pdf): bài trình bày đầy đủ, 102 trang, có ghi chú cho người nói / the full deck, 102 slides with speaker notes
+- [hitechcloud-mail-desktop-catalog-vi.pdf](hitechcloud-mail-desktop-catalog-vi.pdf): catalog cho khách hàng, PDF A4, 17 trang / customer catalog, 17 pages
+- [hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf](hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf): sổ tay, PDF A4, 35 trang, tạo từ [docs/vi](../vi/README.md) / handbook, 35 pages, made from [docs/vi](../vi/README.md)
+- [hitechcloud-mail-desktop-vi.pptx](hitechcloud-mail-desktop-vi.pptx), [PDF](hitechcloud-mail-desktop-vi.pdf): bản ngắn, 10 trang / the short deck in Vietnamese, 10 slides
+- [hitechcloud-mail-desktop-en.pptx](hitechcloud-mail-desktop-en.pptx), [PDF](hitechcloud-mail-desktop-en.pdf): bản ngắn tiếng Anh, 10 trang / the short deck in English, 10 slides
+- [SHOWCASE.vi.md](SHOWCASE.vi.md), [SHOWCASE.md](SHOWCASE.md): giới thiệu ngắn trên GitHub / a short tour on GitHub
+
 ## Giấy phép / License
 
 Phần chữ và cách trình bày của các tài liệu này theo giấy phép [MITNC-1.1](LICENSE.txt), không phải

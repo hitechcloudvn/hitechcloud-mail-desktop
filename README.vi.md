@@ -8,6 +8,8 @@
 
 **Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-vi.pdf)
 
+**Tài liệu tiếng Việt**: [mục lục](docs/vi/README.md) · **Bài trình bày đầy đủ**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](docs/presentation/hitechcloud-mail-desktop-catalog-vi.pdf) · [Sổ tay kỹ thuật](docs/presentation/hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf)
+
 <p align="center"><img src="docs/presentation/images/features-vi.png" alt="Ứng dụng có gì: Mỗi việc một phím; Không gian; Tạm ẩn, gửi sau; Người gửi xác minh; AI giúp viết thư; MCP và REST API"></p>
 
 <p align="center">
