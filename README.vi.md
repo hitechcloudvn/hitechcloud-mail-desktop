@@ -112,7 +112,7 @@ Xem [CONTRIBUTING.md](CONTRIBUTING.md). Phát hiện lỗ hổng bảo mật? H�
 
 ## Giấy phép
 
-HiTechCloud Mail là phần mềm tự do theo GNU General Public License v3.0 trở lên ([LICENSE](LICENSE)), kèm một điều khoản bổ sung cho các kho ứng dụng ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)).
+HiTechCloud Mail là phần mềm tự do theo GNU General Public License v3.0 trở lên ([LICENSE](LICENSE)), kèm một điều khoản bổ sung cho các kho ứng dụng ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)). Tài liệu trong [docs/presentation](docs/presentation/README.md) có giấy phép riêng.
 
 ## Tài liệu dự án
 

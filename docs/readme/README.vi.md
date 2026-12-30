@@ -68,7 +68,7 @@
 - **26 ngôn ngữ,** có tiếng Việt, theo ngôn ngữ của hệ thống.
 - **Ai cũng dùng được.** Hỗ trợ trình đọc màn hình và bàn phím ở mọi nơi.
 
-[Hướng dẫn sử dụng](../guide.vi.md) · [Tất cả tính năng (tiếng Anh)](../guide.md#features)
+[Hướng dẫn sử dụng](../guide.vi.md) · [Tất cả tính năng (tiếng Anh)](../guide.md#features) · [Tài liệu giới thiệu (PowerPoint, PDF)](../presentation/README.md)
 
 <p align="center">
   <img src="../../.github/assets/screens/vi-inbox-light.png" alt="HiTechCloud Mail tiếng Việt: thanh bên, danh sách và một cuộc trò chuyện đang mở" width="100%" />
@@ -147,4 +147,4 @@ Xem [CONTRIBUTING.md](../../CONTRIBUTING.md). Phát hiện lỗ hổng bảo m�
 
 ## Giấy phép
 
-HiTechCloud Mail là phần mềm tự do theo GNU General Public License v3.0 trở lên ([LICENSE](../../LICENSE)), kèm một điều khoản bổ sung cho các kho ứng dụng ([APP_STORE_EXCEPTION.md](../../APP_STORE_EXCEPTION.md)).
+HiTechCloud Mail là phần mềm tự do theo GNU General Public License v3.0 trở lên ([LICENSE](../../LICENSE)), kèm một điều khoản bổ sung cho các kho ứng dụng ([APP_STORE_EXCEPTION.md](../../APP_STORE_EXCEPTION.md)). Tài liệu trong [docs/presentation](../presentation/README.md) có giấy phép riêng.
