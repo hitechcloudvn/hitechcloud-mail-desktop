@@ -339,7 +339,7 @@ def desktop(root: Path):
          "%config(noreplace) /etc/yum.repos.d/hitechcloud-mail.repo\n/usr/share/hitechcloud-mail/hitechcloud-mail.asc\n", "")
 
     # 5. The engine: HiTechCloud Mail's core, at its release.
-    core_tag = "v0.1.140-hitechcloud.1"
+    core_tag = "v0.1.142-hitechcloud.1"
     edit(root, "Cargo.toml", r'(hitechcloud-mail-core = \{ git = "https://github\.com/hitechcloudvn/hitechcloud-mail-desktop-core", tag = )"v[^"]+"',
          rf'\1"{core_tag}"', regex=True)
     rev = None
