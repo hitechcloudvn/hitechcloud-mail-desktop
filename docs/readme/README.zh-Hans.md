@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -49,8 +50,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="HiTechCloud Mail 的窗口：侧边栏里有分类收件箱、邮箱和标签，旁边是对话列表和一封打开的邮件。" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="HiTechCloud Mail 的窗口：侧边栏里有分类收件箱、邮箱和标签，旁边是对话列表和一封打开的邮件。" width="100%" />
   </picture>
 </p>
 
@@ -75,103 +76,7 @@
 
 ## 主题
 
-十套配色，每套都有浅色和深色，列表也能按你的习惯排布：放在阅读窗格旁边，或横跨整个窗口，并有三种密度可选。全部在设置 › 外观中。[在 hitechcloud.vn 上逐一试试](https://hitechcloud.vn/)。
-
-### 布局
-
-<table>
-  <tr>
-    <th>列表右侧</th>
-    <th>不分栏</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### 配色
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-还想要更多？[浏览社区主题](https://hitechcloud.vn/)，或分享你自己的主题。
+十套配色，每套都有浅色和深色，列表也能按你的习惯排布：放在阅读窗格旁边，或横跨整个窗口，并有三种密度可选。全部在设置 › 外观中。
 
 ## 账户
 
@@ -192,11 +97,10 @@
 - **Windows**（10 和 11）：[`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest)。Windows 可能会提示发布者未知：选择**更多信息**，然后选择**仍要运行**。
 - **Linux**（Ubuntu 24.04+、Debian；x86_64 和 arm64）：`sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+、openSUSE Tumbleweed：**`sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm`（openSUSE 上用 `zypper install`）
-- **Arch、Manjaro、EndeavourOS、Arch Linux ARM：**按 [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest) 上的说明添加一次 HiTechCloud Mail 的软件源，然后运行 `sudo pacman -Syu hitechcloud-mail-bin`。也可以下载该版本的 `PKGBUILD`，然后运行 `makepkg -si`。
 - **任意发行版，无需安装：**该版本的 AppImage（`hitechcloud-mail-<version>-linux-<arch>.AppImage`，内含 WPE WebKit）：用 `chmod +x` 赋予执行权限后直接运行。需要 glibc 2.35 或更新版本（Ubuntu 22.04、Debian 12、Fedora 36 及更新版本）。
 - **或者**下载该版本的 tar 压缩包，然后运行 `./install.sh`（安装到 `~/.local`，无需 root）。
 
-HiTechCloud Mail 在 Mac 和 Windows 上会自动更新，在 Linux 上则随系统更新：.deb 和 .rpm 包会添加 HiTechCloud Mail 的软件源（apt、dnf、zypper），Arch 上通过 `pacman -Syu` 获取新版本，AppImage 和从 tar 压缩包安装的 HiTechCloud Mail 会自动更新。所有 Linux 软件包和软件源都使用密钥 `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` 签名。目前处于 Alpha 阶段：难免有些粗糙。[连接你的邮件](../../docs/accounts.md)介绍了 Gmail、Microsoft、IMAP 和 JMAP，[CHANGELOG.md](../../CHANGELOG.md) 列出了更新内容，[开发 HiTechCloud Mail](../../docs/development.md) 说明了如何自己构建。
+目前处于 Alpha 阶段：难免有些粗糙。[连接你的邮件](../../docs/accounts.md)介绍了 Gmail、Microsoft、IMAP 和 JMAP，[CHANGELOG.md](../../CHANGELOG.md) 列出了更新内容，[开发 HiTechCloud Mail](../../docs/development.md) 说明了如何自己构建。
 
 <a id="keys"></a>
 

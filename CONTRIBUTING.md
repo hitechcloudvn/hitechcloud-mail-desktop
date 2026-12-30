@@ -168,38 +168,39 @@ Found a security problem? Don't open an issue: see [SECURITY.md](SECURITY.md).
 
 ## Translations
 
-HiTechCloud Mail speaks English, German, French, Spanish, Italian, Portuguese (Brazil and Portugal), Albanian, Dutch, Danish, Swedish, Norwegian, Finnish, Polish, Czech, Hungarian, Romanian, Greek, Turkish, Russian, Ukrainian, Japanese, Korean and Chinese (Simplified and Traditional). Each language is a
+HiTechCloud Mail speaks English, German, French, Spanish, Italian, Portuguese (Brazil and Portugal), Albanian, Dutch, Danish, Swedish, Norwegian, Finnish, Polish, Czech, Hungarian, Romanian, Greek, Turkish, Russian, Ukrainian, Vietnamese, Japanese, Korean and Chinese (Simplified and Traditional). Each language is a
 folder in [`locales/`](locales/), with one [Fluent](https://projectfluent.org) file per part of the app; English
 (`en-US`) has every message, and a message a language lacks is shown in English.
 
 <!-- i18n:start -->
 | Language | Translated | Coverage |
 | --- | --- | --- |
-| English (`en-US`) | 3448 of 3448 | 100% |
-| Deutsch (`de`) | 3448 of 3448 | 100% |
-| Français (`fr`) | 3448 of 3448 | 100% |
-| Español (`es`) | 3448 of 3448 | 100% |
-| Italiano (`it`) | 3448 of 3448 | 100% |
-| Português (Brasil) (`pt-BR`) | 3448 of 3448 | 100% |
-| Português (Portugal) (`pt-PT`) | 3448 of 3448 | 100% |
-| Shqip (`sq`) | 3448 of 3448 | 100% |
-| Nederlands (`nl`) | 3448 of 3448 | 100% |
-| Dansk (`da`) | 3448 of 3448 | 100% |
-| Svenska (`sv`) | 3448 of 3448 | 100% |
-| Norsk bokmål (`nb`) | 3448 of 3448 | 100% |
-| Polski (`pl`) | 3448 of 3448 | 100% |
-| Čeština (`cs`) | 3448 of 3448 | 100% |
-| Türkçe (`tr`) | 3448 of 3448 | 100% |
-| Русский (`ru`) | 3448 of 3448 | 100% |
-| Українська (`uk`) | 3448 of 3448 | 100% |
-| 日本語 (`ja`) | 3448 of 3448 | 100% |
-| 한국어 (`ko`) | 3448 of 3448 | 100% |
-| 简体中文 (`zh-Hans`) | 3448 of 3448 | 100% |
-| 繁體中文 (`zh-Hant`) | 3448 of 3448 | 100% |
-| Suomi (`fi`) | 3448 of 3448 | 100% |
-| Magyar (`hu`) | 3448 of 3448 | 100% |
-| Română (`ro`) | 3448 of 3448 | 100% |
-| Ελληνικά (`el`) | 3448 of 3448 | 100% |
+| English (`en-US`) | 3453 of 3453 | 100% |
+| Deutsch (`de`) | 3449 of 3453 | 99% |
+| Français (`fr`) | 3449 of 3453 | 99% |
+| Español (`es`) | 3449 of 3453 | 99% |
+| Italiano (`it`) | 3449 of 3453 | 99% |
+| Português (Brasil) (`pt-BR`) | 3449 of 3453 | 99% |
+| Português (Portugal) (`pt-PT`) | 3449 of 3453 | 99% |
+| Shqip (`sq`) | 3449 of 3453 | 99% |
+| Nederlands (`nl`) | 3449 of 3453 | 99% |
+| Dansk (`da`) | 3449 of 3453 | 99% |
+| Svenska (`sv`) | 3449 of 3453 | 99% |
+| Norsk bokmål (`nb`) | 3449 of 3453 | 99% |
+| Polski (`pl`) | 3449 of 3453 | 99% |
+| Čeština (`cs`) | 3449 of 3453 | 99% |
+| Türkçe (`tr`) | 3449 of 3453 | 99% |
+| Русский (`ru`) | 3449 of 3453 | 99% |
+| Українська (`uk`) | 3449 of 3453 | 99% |
+| 日本語 (`ja`) | 3449 of 3453 | 99% |
+| 한국어 (`ko`) | 3449 of 3453 | 99% |
+| 简体中文 (`zh-Hans`) | 3449 of 3453 | 99% |
+| 繁體中文 (`zh-Hant`) | 3449 of 3453 | 99% |
+| Suomi (`fi`) | 3449 of 3453 | 99% |
+| Magyar (`hu`) | 3449 of 3453 | 99% |
+| Română (`ro`) | 3449 of 3453 | 99% |
+| Ελληνικά (`el`) | 3449 of 3453 | 99% |
+| Tiếng Việt (`vi`) | 3453 of 3453 | 100% |
 <!-- i18n:end -->
 
 - **Changing copy?** Change the English message in `locales/en-US/` in the same pull request. A new message gets a

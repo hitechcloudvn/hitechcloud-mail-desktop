@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="Okno HiTechCloud Mail: postranní panel s rozdělenou poštou, schránkami a štítky, seznam vláken a otevřený e-mail." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="Okno HiTechCloud Mail: postranní panel s rozdělenou poštou, schránkami a štítky, seznam vláken a otevřený e-mail." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## Motivy
 
-Deset barevných sad, každá ve světlé i tmavé verzi, a seznam rozložený podle tebe: vedle panelu čtení nebo přes celé okno, ve třech hustotách. Vše najdeš v Nastavení › Vzhled. [Vyzkoušej je všechny na hitechcloud.vn](https://hitechcloud.vn/).
-
-### Rozvržení
-
-<table>
-  <tr>
-    <th>Vpravo od seznamu</th>
-    <th>Bez rozdělení</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Barvy
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Chceš víc? [Projdi si motivy komunity](https://hitechcloud.vn/), nebo sdílej vlastní.
+Deset barevných sad, každá ve světlé i tmavé verzi, a seznam rozložený podle tebe: vedle panelu čtení nebo přes celé okno, ve třech hustotách. Vše najdeš v Nastavení › Vzhled.
 
 ## Účty
 
@@ -193,11 +98,10 @@ Nová pošta dorazí hned tam, kde to server podporuje (IMAP IDLE, JMAP push), a
 - **Windows** (10 a 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows může varovat před neznámým vydavatelem: zvol **Další informace** a pak **Přesto spustit**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 a arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (na openSUSE `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** jednou přidej repozitář HiTechCloud Mail, jak ukazuje [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), a pak `sudo pacman -Syu hitechcloud-mail-bin`. Nebo si stáhni `PKGBUILD` z vydání a spusť `makepkg -si`.
 - **Jakákoli distribuce, nic k instalaci:** AppImage z vydání (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, s WPE WebKit uvnitř): nastav mu `chmod +x` a spusť ho. Potřebuje glibc 2.35 nebo novější (Ubuntu 22.04, Debian 12, Fedora 36 a novější).
 - **Nebo** tarball z vydání a pak `./install.sh` (do `~/.local`, bez roota).
 
-HiTechCloud Mail se sama aktualizuje na Macu a ve Windows, na Linuxu s aktualizacemi systému: balíčky .deb a .rpm přidají repozitář HiTechCloud Mail (apt, dnf, zypper), na Archu přináší nové verze `pacman -Syu` a HiTechCloud Mail z AppImage i z tarballu se aktualizuje sama. Každý linuxový balíček i repozitář je podepsaný klíčem `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Je ve verzi alfa: počítej s nedodělky. [Připojení pošty](../../docs/accounts.md) pokrývá Gmail, Microsoft, IMAP a JMAP, v [CHANGELOG.md](../../CHANGELOG.md) najdeš novinky a [Vývoj HiTechCloud Mail](../../docs/development.md) popisuje, jak si ji sestavit.
+Je ve verzi alfa: počítej s nedodělky. [Připojení pošty](../../docs/accounts.md) pokrývá Gmail, Microsoft, IMAP a JMAP, v [CHANGELOG.md](../../CHANGELOG.md) najdeš novinky a [Vývoj HiTechCloud Mail](../../docs/development.md) popisuje, jak si ji sestavit.
 
 <a id="keys"></a>
 

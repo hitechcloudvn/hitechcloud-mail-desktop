@@ -1730,6 +1730,10 @@ pub fn serif() -> &'static str {
         // Neither Instrument Serif nor PT Serif has Greek; Georgia has, with its italic.
         Language::Greek if mac || windows => "Georgia",
         Language::Greek => "Noto Serif",
+        // Nor has it Vietnamese's stacked marks (ế, ộ, ữ): a letter from another font inside
+        // a word would show.
+        Language::Vietnamese if mac || windows => "Times New Roman",
+        Language::Vietnamese => "Noto Serif",
         Language::Japanese if mac => "Hiragino Mincho ProN",
         Language::Japanese if windows => "Yu Mincho",
         Language::Japanese => "Noto Serif CJK JP",

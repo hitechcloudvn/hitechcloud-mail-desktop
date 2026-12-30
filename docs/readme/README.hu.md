@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="A HiTechCloud Mail ablaka: az oldalsáv a felosztott bejövővel, a postafiókokkal és a címkékkel, a szálak listája és egy megnyitott e-mail." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="A HiTechCloud Mail ablaka: az oldalsáv a felosztott bejövővel, a postafiókokkal és a címkékkel, a szálak listája és egy megnyitott e-mail." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## Témák
 
-Tíz színkészlet, mindegyik világos és sötét változatban, és a lista úgy elrendezve, ahogy Ön szeretné: az olvasóablak mellett vagy az ablak teljes szélességében, háromféle sűrűséggel. Mindez a Beállítások › Megjelenés alatt található. [Próbálja ki mindet a hitechcloud.vn oldalon](https://hitechcloud.vn/).
-
-### Elrendezések
-
-<table>
-  <tr>
-    <th>A listától jobbra</th>
-    <th>Nincs felosztás</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Színek
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Többet szeretne? [Böngésszen a közösségi témák között](https://hitechcloud.vn/), vagy ossza meg a sajátját.
+Tíz színkészlet, mindegyik világos és sötét változatban, és a lista úgy elrendezve, ahogy Ön szeretné: az olvasóablak mellett vagy az ablak teljes szélességében, háromféle sűrűséggel. Mindez a Beállítások › Megjelenés alatt található.
 
 ## Fiókok
 
@@ -193,11 +98,10 @@ Az új levelek azonnal megérkeznek, ahol a szerver támogatja (IMAP IDLE, JMAP 
 - **Windows** (10 és 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). A Windows figyelmeztethet ismeretlen közzétevőre: válassza a **További információ**, majd a **Futtatás mindenképp** lehetőséget.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 és arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (openSUSE-on `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** adja hozzá egyszer a HiTechCloud Mail tárolóját a [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest) oldalon látható módon, majd `sudo pacman -Syu hitechcloud-mail-bin`. Vagy töltse le a kiadás `PKGBUILD` fájlját, majd `makepkg -si`.
 - **Bármely disztribúció, telepítés nélkül:** a kiadás AppImage-fájlja (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, benne a WPE WebKittel): tegye futtathatóvá a `chmod +x` paranccsal, és indítsa el. A glibc 2.35-ös vagy újabb verziója kell hozzá (Ubuntu 22.04, Debian 12, Fedora 36 és újabbak).
 - **Vagy** a kiadás tar-archívuma, majd `./install.sh` (a `~/.local` mappába, root nélkül).
 
-A HiTechCloud Mail Macen és Windowson magától frissül, Linuxon pedig a rendszerfrissítésekkel: a .deb és az .rpm csomag hozzáadja a HiTechCloud Mail tárolóját (apt, dnf, zypper), Archon a `pacman -Syu` hozza az új verziókat, az AppImage és a tar-archívumból telepített HiTechCloud Mail pedig magától frissül. Minden Linux-csomag és -tároló a `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` kulccsal van aláírva. A HiTechCloud Mail alfa állapotban van: számítson egyenetlenségekre. [A levelezés csatlakoztatása](../../docs/accounts.md) a Gmailt, a Microsoftot, az IMAP-ot és a JMAP-ot tárgyalja, a [CHANGELOG.md](../../CHANGELOG.md) az újdonságokat sorolja fel, [A HiTechCloud Mail fejlesztése](../../docs/development.md) pedig azt, hogyan építheti meg saját maga.
+A HiTechCloud Mail alfa állapotban van: számítson egyenetlenségekre. [A levelezés csatlakoztatása](../../docs/accounts.md) a Gmailt, a Microsoftot, az IMAP-ot és a JMAP-ot tárgyalja, a [CHANGELOG.md](../../CHANGELOG.md) az újdonságokat sorolja fel, [A HiTechCloud Mail fejlesztése](../../docs/development.md) pedig azt, hogyan építheti meg saját maga.
 
 <a id="keys"></a>
 

@@ -244,6 +244,7 @@ fn a_system_locale_finds_the_closest_language() {
     assert_eq!(closest("zh"), Some(Language::ChineseSimplified));
     assert_eq!(closest("el-GR"), Some(Language::Greek));
     assert_eq!(closest("hu_HU"), Some(Language::Hungarian));
+    assert_eq!(closest("vi_VN.UTF-8"), Some(Language::Vietnamese));
     assert_eq!(closest("ar-EG"), None);
     assert_eq!(closest("C"), None);
     assert_eq!(resolve(Some("fr")), Language::French);
@@ -256,6 +257,7 @@ fn a_count_is_grouped_as_each_language_writes_it() {
     assert_eq!(grouped(Language::English, 1_234_567), "1,234,567");
     assert_eq!(grouped(Language::German, 4120), "4.120");
     assert_eq!(grouped(Language::PortugueseBrazil, 4120), "4.120");
+    assert_eq!(grouped(Language::Vietnamese, 4120), "4.120");
     assert_eq!(grouped(Language::French, 4120), "4\u{202f}120");
     assert_eq!(grouped(Language::Albanian, 4120), "4\u{a0}120");
     assert_eq!(grouped(Language::Italian, 4120), "4.120");

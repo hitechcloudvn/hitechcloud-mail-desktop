@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="HiTechCloud Mail penceresi: bölünmüş gelen kutusu, posta kutuları ve etiketlerle kenar çubuğu, görüşme listesi ve açık bir e-posta." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="HiTechCloud Mail penceresi: bölünmüş gelen kutusu, posta kutuları ve etiketlerle kenar çubuğu, görüşme listesi ve açık bir e-posta." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## Temalar
 
-Her biri açık ve koyu on renk takımı ve istediğiniz gibi yerleşen bir liste: okuma bölmesinin yanında ya da pencere boyunca, üç farklı yoğunlukta. Hepsi Ayarlar › Görünüm bölümünde. [Tümünü hitechcloud.vn adresinde deneyin](https://hitechcloud.vn/).
-
-### Yerleşimler
-
-<table>
-  <tr>
-    <th>Listenin sağında</th>
-    <th>Bölme yok</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Renkler
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Daha fazlasını mı istiyorsunuz? [Topluluk temalarına göz atın](https://hitechcloud.vn/) ya da kendi temanızı paylaşın.
+Her biri açık ve koyu on renk takımı ve istediğiniz gibi yerleşen bir liste: okuma bölmesinin yanında ya da pencere boyunca, üç farklı yoğunlukta. Hepsi Ayarlar › Görünüm bölümünde.
 
 ## Hesaplar
 
@@ -193,11 +98,10 @@ Sunucu desteklediğinde yeni postalar anında gelir (IMAP IDLE, JMAP push) ve ya
 - **Windows** (10 ve 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows bilinmeyen bir yayımcı konusunda uyarabilir: önce **Ek bilgi**, ardından **Yine de çalıştır** seçeneğini seçin.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 ve arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (openSUSE’de `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** HiTechCloud Mail’nın deposunu [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest) sayfasında gösterildiği gibi bir kez ekleyin, ardından `sudo pacman -Syu hitechcloud-mail-bin`. Ya da sürümün `PKGBUILD` dosyasını indirip `makepkg -si` çalıştırın.
 - **Herhangi bir dağıtım, kurulum gerekmeden:** sürümün AppImage dosyası (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, içinde WPE WebKit ile): `chmod +x` ile çalıştırılabilir yapıp açın. glibc 2.35 veya üstü gerekir (Ubuntu 22.04, Debian 12, Fedora 36 ve sonrası).
 - **Ya da** sürümün tar arşivi, ardından `./install.sh` (`~/.local` içine kurar, root gerekmez).
 
-HiTechCloud Mail, Mac ve Windows’ta kendini günceller, Linux’ta ise sistem güncellemeleriyle güncellenir: .deb ve .rpm paketleri HiTechCloud Mail’nın deposunu ekler (apt, dnf, zypper), Arch’ta yeni sürümler `pacman -Syu` ile gelir, AppImage ve tar arşivinden kurulan HiTechCloud Mail ise kendini günceller. Tüm Linux paketleri ve depoları `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` anahtarıyla imzalanır. HiTechCloud Mail alfa aşamasındadır: pürüzler bekleyin. [Postanızı bağlama](../../docs/accounts.md) Gmail, Microsoft, IMAP ve JMAP’i anlatır, [CHANGELOG.md](../../CHANGELOG.md) yenilikleri içerir, [HiTechCloud Mail’yı geliştirme](../../docs/development.md) ise uygulamayı kendiniz nasıl derleyeceğinizi gösterir.
+HiTechCloud Mail alfa aşamasındadır: pürüzler bekleyin. [Postanızı bağlama](../../docs/accounts.md) Gmail, Microsoft, IMAP ve JMAP’i anlatır, [CHANGELOG.md](../../CHANGELOG.md) yenilikleri içerir, [HiTechCloud Mail’yı geliştirme](../../docs/development.md) ise uygulamayı kendiniz nasıl derleyeceğinizi gösterir.
 
 <a id="keys"></a>
 

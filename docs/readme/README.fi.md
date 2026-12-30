@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="HiTechCloudMailn ikkuna: sivupalkki, jossa ovat jaetut saapuneet, postilaatikot ja tunnisteet, ketjujen luettelo ja avattu sähköposti." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="HiTechCloudMailn ikkuna: sivupalkki, jossa ovat jaetut saapuneet, postilaatikot ja tunnisteet, ketjujen luettelo ja avattu sähköposti." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## Teemat
 
-Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamallasi tavalla: lukuruudun viereen tai koko ikkunan levyiseksi, kolmella tiheydellä. Kaikki kohdassa Asetukset › Ulkoasu. [Kokeile niitä kaikkia osoitteessa hitechcloud.vn](https://hitechcloud.vn/).
-
-### Asettelut
-
-<table>
-  <tr>
-    <th>Listan oikealla</th>
-    <th>Ei jakoa</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Värit
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-Haluatko lisää? [Selaa yhteisön teemoja](https://hitechcloud.vn/) tai jaa omasi.
+Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamallasi tavalla: lukuruudun viereen tai koko ikkunan levyiseksi, kolmella tiheydellä. Kaikki kohdassa Asetukset › Ulkoasu.
 
 ## Tilit
 
@@ -193,11 +98,10 @@ Uusi posti saapuu heti, jos palvelin tukee sitä (IMAP IDLE, JMAP push), ja vain
 - **Windows** (10 ja 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows voi varoittaa tuntemattomasta julkaisijasta: valitse **Lisätietoja** ja sitten **Suorita silti**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 ja arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (openSUSEssa `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** lisää HiTechCloudMailn pakettivarasto kerran sivun [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest) ohjeen mukaan, sitten `sudo pacman -Syu hitechcloud-mail-bin`. Tai lataa julkaisun `PKGBUILD` ja aja sitten `makepkg -si`.
 - **Mikä tahansa jakelu, ei mitään asennettavaa:** julkaisun AppImage (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, WPE WebKit mukana): tee siitä suoritettava komennolla `chmod +x` ja käynnistä se. Vaatii glibc 2.35:n tai uudemman (Ubuntu 22.04, Debian 12, Fedora 36 ja uudemmat).
 - **Tai** julkaisun tar-paketti ja sitten `./install.sh` (hakemistoon `~/.local`, ilman root-oikeuksia).
 
-HiTechCloud Mail päivittää itsensä Macilla ja Windowsissa, Linuxissa järjestelmän päivitysten mukana: .deb- ja .rpm-paketit lisäävät HiTechCloudMailn pakettivaraston (apt, dnf, zypper), Archissa uudet versiot tulevat komennolla `pacman -Syu`, ja AppImagen ja tar-paketin HiTechCloud Mail päivittää itsensä. Jokainen Linux-paketti ja -pakettivarasto on allekirjoitettu avaimella `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../../docs/accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [HiTechCloudMailn kehittäminen](../../docs/development.md) neuvoo, miten rakennat sen itse.
+Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../../docs/accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [HiTechCloudMailn kehittäminen](../../docs/development.md) neuvoo, miten rakennat sen itse.
 
 <a id="keys"></a>
 

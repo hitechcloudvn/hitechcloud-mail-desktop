@@ -8,6 +8,7 @@
 
   <p>
     <a href="../../README.md">English</a> ·
+    <a href="README.vi.md">Tiếng Việt</a> ·
     <a href="README.es.md">Español</a> ·
     <a href="README.de.md">Deutsch</a> ·
     <a href="README.fr.md">Français</a> ·
@@ -50,8 +51,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="HiTechCloud Mail 창: 분할 받은 편지함, 메일함, 라벨이 있는 사이드바, 스레드 목록, 열려 있는 이메일." width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/screens/en-inbox-dark.png" />
+    <img src="../../.github/assets/screens/en-inbox-light.png" alt="HiTechCloud Mail 창: 분할 받은 편지함, 메일함, 라벨이 있는 사이드바, 스레드 목록, 열려 있는 이메일." width="100%" />
   </picture>
 </p>
 
@@ -76,103 +77,7 @@
 
 ## 테마
 
-밝은 모드와 어두운 모드를 모두 갖춘 열 가지 색 조합, 그리고 원하는 대로 배치하는 목록: 읽기 패널 옆에 두거나 창 전체에 펼칠 수 있고, 밀도는 세 가지입니다. 모두 설정 › 화면 모드에 있습니다. [hitechcloud.vn 모두 써 보세요](https://hitechcloud.vn/).
-
-### 레이아웃
-
-<table>
-  <tr>
-    <th>목록 오른쪽</th>
-    <th>분할 안 함</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### 색상
-
-<table>
-  <tr>
-    <th>HiTechCloud Mail</th>
-    <th>Mono</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>One</th>
-    <th>Nord</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Catppuccin</th>
-    <th>Tokyo Night</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <th>Gruvbox</th>
-    <th>Rosé Pine</th>
-  </tr>
-  <tr>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-      </picture>
-    </td>
-  </tr>
-</table>
-
-더 많은 테마를 원하시나요? [커뮤니티 테마를 둘러보거나](https://hitechcloud.vn/) 직접 만든 테마를 공유해 보세요.
+밝은 모드와 어두운 모드를 모두 갖춘 열 가지 색 조합, 그리고 원하는 대로 배치하는 목록: 읽기 패널 옆에 두거나 창 전체에 펼칠 수 있고, 밀도는 세 가지입니다. 모두 설정 › 화면 모드에 있습니다.
 
 ## 계정
 
@@ -193,11 +98,10 @@
 - **Windows**(10 및 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows가 알 수 없는 게시자에 대해 경고할 수 있습니다. **추가 정보**를 누른 다음 **실행**을 누르세요.
 - **Linux**(Ubuntu 24.04 이상, Debian, x86_64 및 arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40 이상, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm`(openSUSE에서는 `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** [github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest)에 나온 대로 HiTechCloud Mail 저장소를 한 번 추가한 다음 `sudo pacman -Syu hitechcloud-mail-bin`을 실행하세요. 또는 릴리스의 `PKGBUILD`를 내려받아 `makepkg -si`를 실행하세요.
 - **어떤 배포판이든, 설치 없이:** 릴리스의 AppImage(`hitechcloud-mail-<version>-linux-<arch>.AppImage`, WPE WebKit 내장): `chmod +x`로 실행 권한을 준 다음 실행하세요. glibc 2.35 이상이 필요합니다(Ubuntu 22.04, Debian 12, Fedora 36 이상).
 - **또는** 릴리스의 tarball을 받은 다음 `./install.sh`(`~/.local`에 설치, root 불필요).
 
-HiTechCloud Mail는 Mac과 Windows에서는 스스로 업데이트되고, Linux에서는 시스템 업데이트로 업데이트됩니다. .deb와 .rpm은 HiTechCloud Mail 저장소를 추가하고(apt, dnf, zypper), Arch에서는 `pacman -Syu`로 새 버전을 받으며, AppImage와 tarball로 설치한 HiTechCloud Mail는 스스로 업데이트됩니다. 모든 Linux 패키지와 저장소는 `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` 키로 서명됩니다. 알파 단계이므로 다듬어지지 않은 부분이 있을 수 있습니다. Gmail, Microsoft, IMAP, JMAP 연결은 [메일 연결하기](../../docs/accounts.md)에서, 새로운 내용은 [CHANGELOG.md](../../CHANGELOG.md)에서, 직접 빌드하는 방법은 [HiTechCloud Mail 개발하기](../../docs/development.md)에서 확인하세요.
+알파 단계이므로 다듬어지지 않은 부분이 있을 수 있습니다. Gmail, Microsoft, IMAP, JMAP 연결은 [메일 연결하기](../../docs/accounts.md)에서, 새로운 내용은 [CHANGELOG.md](../../CHANGELOG.md)에서, 직접 빌드하는 방법은 [HiTechCloud Mail 개발하기](../../docs/development.md)에서 확인하세요.
 
 <a id="keys"></a>
 

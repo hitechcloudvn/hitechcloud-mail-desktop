@@ -25,6 +25,7 @@ HiTechCloud Mail's README in every language the app speaks. The English README i
 - [Svenska](README.sv.md)
 - [Türkçe](README.tr.md)
 - [Українська](README.uk.md)
+- [Tiếng Việt](README.vi.md)
 - [简体中文](README.zh-Hans.md)
 - [繁體中文](README.zh-Hant.md)
 
