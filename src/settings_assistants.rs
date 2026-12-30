@@ -419,7 +419,7 @@ impl SettingsWindow {
             .unwrap_or_default();
         let title = setting!(
             Assistants,
-            "mcp-api",
+            "mcp-api-group",
             "settings-assistants-api",
             keywords = ["rest", "http", "script", "key", "token", "developer"],
             target_id = |_| "mcp-on".into()
@@ -427,7 +427,15 @@ impl SettingsWindow {
         .label();
         let mut rows = vec![row(
             t,
-            &t!("settings-assistants-api-on"),
+            &setting!(
+                Assistants,
+                "mcp-api",
+                "settings-assistants-api-on",
+                "settings-assistants-api-on-detail",
+                keywords = ["rest", "http", "api"],
+                target_id = |_| "mcp-on".into()
+            )
+            .label(),
             &t!("settings-assistants-api-on-detail"),
             switch(t, "mcp-api", api.on)
                 .aria_label(t!("settings-assistants-api-on"))
@@ -450,7 +458,14 @@ impl SettingsWindow {
                 row(t, &said, "", div()),
             ));
         }
-        let label = t!("settings-assistants-api-key");
+        let label = setting!(
+            Assistants,
+            "mcp-api-key",
+            "settings-assistants-api-key",
+            keywords = ["token", "api key"],
+            target_id = |_| "mcp-on".into()
+        )
+        .label();
         let detail = if api.key.is_empty() {
             t!("settings-assistants-api-key-none")
         } else {
