@@ -246,7 +246,10 @@ impl HiTechCloudMail {
             // The list is under the Subscriptions page.
             Pane::List if self.subscriptions.is_open() => {}
             Pane::List => {
-                let index = self.selected;
+                let groups = self.sender_groups_in(&self.shown_rows());
+                let lit = (self.group_cursor.as_ref())
+                    .and_then(|lit| groups.iter().find(|g| g.entry == *lit));
+                let index = lit.map_or(self.selected, |group| group.rows[0]);
                 if self.visible().contains(&index) {
                     self.open_row_menu_by_keys(index, window, cx);
                 }
@@ -359,17 +362,13 @@ impl HiTechCloudMail {
         }
     }
 
-    /// The list's Unread filter on, or off again; on only with something unread, as its tab.
+    /// The list's Unread filter on, or off again.
     pub(super) fn toggle_unread_only(&mut self, cx: &mut Context<Self>) {
         // Drafts has no such tab.
         if self.subscriptions.is_open() || self.in_drafts() {
             return;
         }
-        if self.unread_only {
-            self.set_unread_only(false, cx);
-        } else if self.unread_shown() > 0 {
-            self.set_unread_only(true, cx);
-        }
+        self.set_unread_only(!self.unread_only, cx);
     }
 
     /// The section of a mailbox's row in the sidebar ("split" or "mailbox").

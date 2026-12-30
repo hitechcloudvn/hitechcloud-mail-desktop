@@ -59,6 +59,8 @@ list-new-message = 新郵件
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = 「{ $mailbox }」中沒有未讀郵件
+list-empty-unread-line = 你讀過的郵件仍在這裡。
 list-empty-search-title = 沒有結果
 # { $query } is what was searched for.
 list-empty-search-line = 沒有符合「{ $query }」的項目。
@@ -147,6 +149,14 @@ list-row-messages-a11y =
     { $n ->
        *[other] { $n } 封郵件
     }
+list-row-group-a11y = 群組
+list-group-count-more-a11y = { $n } 個或更多
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = 返回收件匣
+list-group-done-title = 要將 { $n } 個對話標示為完成嗎？
+list-group-trash-title = 要將 { $n } 個對話移到垃圾桶嗎？
+list-group-ask-starred = 其中 { $n } 個已加星號。
+list-group-ask-older = 與此寄件人的較早對話會保留。
 list-row-invite-a11y = 邀請
 list-row-attachments-a11y = 附件
 list-row-note-a11y = 備註：{ $note }

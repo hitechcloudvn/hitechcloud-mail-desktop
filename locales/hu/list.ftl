@@ -61,6 +61,8 @@ list-new-message = Új üzenet
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Nincs olvasatlan itt: { $mailbox }
+list-empty-unread-line = Amit elolvasott, az is itt van még.
 list-empty-search-title = Nincs találat
 # { $query } is what was searched for.
 list-empty-search-line = Semmi sem felel meg ennek: „{ $query }”.
@@ -154,6 +156,14 @@ list-row-messages-a11y =
         [one] { $n } üzenet
        *[other] { $n } üzenet
     }
+list-row-group-a11y = Csoport
+list-group-count-more-a11y = { $n } vagy több
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Vissza a Bejövőbe
+list-group-done-title = { $n } beszélgetés késznek jelölése?
+list-group-trash-title = { $n } beszélgetés áthelyezése a Kukába?
+list-group-ask-starred = Csillagozott: { $n }.
+list-group-ask-older = A feladóval folytatott régebbi beszélgetések maradnak.
 list-row-invite-a11y = Meghívó
 list-row-attachments-a11y = Mellékletek
 list-row-note-a11y = Jegyzet: { $note }

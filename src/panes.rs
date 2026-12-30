@@ -87,6 +87,7 @@ impl Render for PaneView {
         let content = self
             .hitechcloudmail
             .update(cx, |hitechcloudmail, cx| {
+                hitechcloudmail.keep_groups_for_frame(cx);
                 hitechcloudmail.on_desk(None, cx, |hitechcloudmail, cx| {
                     draw(hitechcloudmail, window, cx)
                 })

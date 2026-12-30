@@ -58,6 +58,10 @@ on upstream commit `30fbf72f786355c9386198b75a8925b1858daac9` (2026-12-27, relea
 1. Added Vietnamese (`locales/vi`), and READMEs that promise only what HiTechCloud publishes.
 2. The engine is hitechcloud-mail-core 0.1.142-hitechcloud.1, pinned by its release tag. Released as v0.1.91-hitechcloud.2.
 
+## 2026-12-30: merged upstream after 0.1.91
+
+1. Merged upstream desktop up to commit `e824600` (2026-12-30, after release v0.1.91), with the engine hitechcloud-mail-core 0.1.143-hitechcloud.1, pinned by its release tag. Released as v0.1.91-hitechcloud.3.
+
 ## Keeping up with upstream
 
 ```sh

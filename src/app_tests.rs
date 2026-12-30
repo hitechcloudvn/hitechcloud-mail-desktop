@@ -2001,7 +2001,7 @@ fn saved_accounts() -> Vec<String> {
         .collect()
 }
 
-fn notice(
+pub(super) fn notice(
     hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut gpui::VisualTestContext,
 ) -> Option<SharedString> {
@@ -2910,7 +2910,7 @@ fn pick(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestCont
 }
 
 /// The action queue's pill, as it would show.
-fn queue_pill(
+pub(super) fn queue_pill(
     hitechcloudmail: &Entity<HiTechCloudMail>,
     cx: &mut gpui::VisualTestContext,
 ) -> Option<queue::Pill> {
@@ -5268,6 +5268,106 @@ fn space_with_no_split_opens_the_lit_first_unread_in_the_lists_place() {
         assert_eq!(n.selected, rows[3]);
         assert!(!n.list_fills(), "the conversation is shown");
     });
+}
+
+#[test]
+fn back_does_not_go_to_the_row_lit_in_an_idle_pane() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = open(&mut app);
+    // Nothing open; a row clicked; the pane idle again.
+    let row = hitechcloudmail.update(cx, |n, cx| {
+        let row = n.visible()[3];
+        n.click_row(row, gpui::Modifiers::none(), 1, cx);
+        row
+    });
+    cx.simulate_keystrokes("escape");
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(!n.can_go_back(), "nowhere to go back to")
+    });
+    cx.dispatch_action(Back);
+    cx.dispatch_action(Forward);
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(n.reader_waits(), "nothing opened");
+        assert_eq!(n.selected, row);
+    });
+}
+
+/// Back from an idle pane opens the conversation before; forward from there has nowhere to
+/// go, as the row that was lit was never open.
+#[test]
+fn forward_does_not_go_to_the_row_lit_in_an_idle_pane() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = open(&mut app);
+    cx.simulate_keystrokes("j");
+    cx.simulate_keystrokes("j");
+    let shown = hitechcloudmail.update(cx, |n, _| {
+        assert!(n.can_go_back());
+        n.reader_idle = true;
+        n.selected
+    });
+    cx.dispatch_action(Back);
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert_ne!(n.selected, shown);
+        assert!(!n.can_go_forward(), "the lit row was not open");
+    });
+}
+
+#[test]
+fn the_mouses_back_and_forward_buttons_go_back_and_forward() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = open(&mut app);
+    let press = |cx: &mut gpui::VisualTestContext, back: bool| {
+        let direction = if back {
+            gpui::NavigationDirection::Back
+        } else {
+            gpui::NavigationDirection::Forward
+        };
+        let (at, button) = (
+            gpui::point(px(600.), px(300.)),
+            MouseButton::Navigate(direction),
+        );
+        cx.simulate_mouse_down(at, button, gpui::Modifiers::none());
+        cx.simulate_mouse_up(at, button, gpui::Modifiers::none());
+    };
+    // Nothing open and nowhere to go: nothing opens, so nothing is read.
+    press(cx, true);
+    press(cx, false);
+    assert!(
+        hitechcloudmail.read_with(cx, |n, _| n.reader_waits()),
+        "nothing opened"
+    );
+    // Beside the list: as ⌘[ and ⌘].
+    cx.simulate_keystrokes("j");
+    let first = hitechcloudmail.read_with(cx, |n, _| n.selected);
+    cx.simulate_keystrokes("j");
+    let next = hitechcloudmail.read_with(cx, |n, _| n.selected);
+    press(cx, true);
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.selected), first);
+    press(cx, false);
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.selected), next);
+    // No split: from the open conversation to the list, and forward into it again.
+    hitechcloudmail.update(cx, |n, cx| {
+        n.look.no_split = true;
+        n.show_list(false, cx);
+    });
+    cx.run_until_parked();
+    press(cx, true);
+    assert!(
+        hitechcloudmail.read_with(cx, |n, _| n.list_fills()),
+        "back to the list"
+    );
+    press(cx, false);
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(!n.list_fills(), "the conversation again");
+        assert_eq!(n.selected, next);
+    });
+    // On the list, Back goes nowhere, and Forward only into what Back left.
+    press(cx, true);
+    press(cx, true);
+    hitechcloudmail.read_with(cx, |n, _| assert!(n.list_fills() && n.selected == next));
+    hitechcloudmail.update(cx, |n, cx| n.show_list(true, cx));
+    press(cx, false);
+    assert!(hitechcloudmail.read_with(cx, |n, _| n.list_fills()));
 }
 
 #[test]
