@@ -26,7 +26,7 @@ $signed = Join-Path ([IO.Path]::GetTempPath()) 'try.msix'
 Copy-Item $Package $signed -Force
 $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $manifest.Package.Identity.Publisher -CertStoreLocation Cert:\CurrentUser\My
 $file = "$signed.cer"
-Export-Certificate $cert -FilePath $file | Out-Null
+Export-Certificate -Cert $cert -FilePath $file | Out-Null
 Import-Certificate $file -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
 & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $signed | Out-Host

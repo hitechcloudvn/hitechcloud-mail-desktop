@@ -242,8 +242,8 @@ signs it, so no certificate is needed. It can't be installed as it is.
 
 For the submission, "why runFullTrust": *This is a desktop (Win32) email client packaged as
 MSIX. It needs runFullTrust to run its desktop executables, show a tray icon and notifications,
-and keep passwords in Windows Credential Manager.* The Store also asks for a privacy policy's
-address, and a test account for its reviewers. Link the source
+and keep passwords in Windows Credential Manager.* The privacy policy's address is
+<https://github.com/hitechcloudvn/hitechcloud-mail-desktop/blob/main/docs/privacy-policy.md>. The Store also asks for screenshots, and a test account for its reviewers. Link the source
 (<https://github.com/hitechcloudvn/hitechcloud-mail-desktop>) in the description, as
 `APP_STORE_EXCEPTION.md` asks. The app's Store ID is `9NHSDLX3BVML`.
 
