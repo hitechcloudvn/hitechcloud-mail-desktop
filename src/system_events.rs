@@ -303,6 +303,11 @@ impl HiTechCloudMail {
             .detach();
             return;
         }
+        #[cfg(target_os = "windows")]
+        if crate::store_windows::packaged() {
+            cx.open_url(crate::store_windows::UPDATES_PAGE);
+            return;
+        }
         if !crate::update::enabled() {
             self.update_status = Some(t!("system-update-not-here"));
             self.notice = Some(t!("system-update-not-here-notice"));
