@@ -41,12 +41,23 @@ try {
   Check 'opens' ((Count) -eq 1)
   $folder = "$env:LOCALAPPDATA\Packages\$($app.PackageFamilyName)\LocalState"
   Check 'keeps its files in the package' ((Test-Path "$folder\Data") -and -not (Test-Path "$env:APPDATA\HiTechCloud Mail"))
-  # What Settings › Assistants tells people to run (src/store_windows.rs).
-  $helper = "$env:LOCALAPPDATA\Microsoft\WindowsApps\hitechcloud-mail-mcp.exe"
-  $ask = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"try","version":"1"}}}'
-  $answer = $ask | & $helper
-  "$answer"
-  Check 'the helper answers' ("$answer" -match '"jsonrpc"')
+  # Assistants on, as Settings leaves it, and the app started again.
+  Get-Process $Process | Stop-Process -Force
+  Start-Sleep 2
+  [IO.File]::WriteAllText("$folder\Data\assistants.json", '{"on":true}')
+  Start-Process "shell:AppsFolder\$($app.PackageFamilyName)!App"
+  Start-Sleep 12
+  Check 'listens for assistants' (@([IO.Directory]::GetFiles('\\.\pipe\') -match 'HiTechCloudMail\.MCP').Count -gt 0)
+  # What Settings > Assistants tells people to run (src/store_windows.rs). It gives up within
+  # half a minute if it can't reach the app; reached, it waits for the user to allow it.
+  $start = [Diagnostics.ProcessStartInfo]::new("$env:LOCALAPPDATA\Microsoft\WindowsApps\hitechcloud-mail-mcp.exe")
+  $start.UseShellExecute = $false
+  $start.RedirectStandardInput = $true
+  $start.RedirectStandardError = $true
+  $helper = [Diagnostics.Process]::Start($start)
+  $ended = $helper.WaitForExit(35000)
+  if ($ended) { $helper.StandardError.ReadToEnd() } else { $helper.Kill() }
+  Check 'the helper reaches the app' (-not $ended)
   Check 'one HiTechCloud Mail runs' ((Count) -eq 1)
 } finally {
   Get-Process $Process -ErrorAction Ignore | Stop-Process -Force
