@@ -218,6 +218,35 @@ in a folder, then `ISCC /DAppVersion=<version> /DSourceDir=<folder> windows\inst
 Signing, when it is set up, signs `hitechcloud-mail.exe` before it goes into the installer, and then
 the installer.
 
+### Microsoft Store
+
+`.github/workflows/store.yml` packs the app as an MSIX package from `windows/store/`, installs it on
+CI's Windows, opens it, and attaches `HiTechCloudMail-MicrosoftStore-<version>.msixupload` to the
+release. That file goes to Partner Center by hand (Packages, in the app's submission); Microsoft
+signs it, so no certificate is needed. It can't be installed as it is.
+
+- `identity.json` holds the app's name and publisher from Partner Center (Product management ›
+  Product identity). They are not secret, and must match to the letter.
+- The Store wants `x.y.z.0` and no leading 0: `0.1.91-hitechcloud.4` is `1.1.9104.0` there
+  (`pack.ps1`).
+- `src/store_windows.rs` says what the program does differently in a package: its files are in
+  `%LOCALAPPDATA%\Packages\<family>\LocalState`, apart from an installer's copy, which it does
+  not take accounts over from (use Settings › Backup); links, `.eml` files, toasts and opening at login
+  come from the manifest; Check for Updates opens the Store. Windows deletes those files with
+  the app.
+- An assistant starts the helper by its alias,
+  `%LOCALAPPDATA%\Microsoft\WindowsApps\hitechcloud-mail-mcp.exe`. Claude Desktop is connected
+  by hand: what a package writes under `%APPDATA%` other programs don't see.
+- WebView2 can't be installed by the package. Windows 11 has it, and Windows Update brings it to
+  Windows 10.
+
+For the submission, "why runFullTrust": *This is a desktop (Win32) email client packaged as
+MSIX. It needs runFullTrust to run its desktop executables, show a tray icon and notifications,
+and keep passwords in Windows Credential Manager.* The privacy policy's address is
+<https://github.com/hitechcloudvn/hitechcloud-mail-desktop/blob/main/docs/privacy-policy.md>. The Store also asks for screenshots, and a test account for its reviewers. Link the source
+(<https://github.com/hitechcloudvn/hitechcloud-mail-desktop>) in the description, as
+`APP_STORE_EXCEPTION.md` asks. The app's Store ID is `9NHSDLX3BVML`.
+
 ### Updates
 
 A Windows build updates itself like the Mac app, every few hours and from Settings, but

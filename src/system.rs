@@ -227,6 +227,9 @@ const RUN_VALUE: &str = "HiTechCloud Mail";
 /// A value named HiTechCloud Mail in the user's Run key.
 #[cfg(target_os = "windows")]
 pub fn opens_at_login() -> bool {
+    if crate::store_windows::packaged() {
+        return crate::store_windows::opens_at_login();
+    }
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
     use windows::core::HSTRING;
@@ -253,6 +256,15 @@ pub fn set_open_at_login(on: bool) -> Result<(), String> {
         HKEY_CURRENT_USER, REG_SZ, RegDeleteKeyValueW, RegSetKeyValueW,
     };
     use windows::core::HSTRING;
+    if crate::store_windows::packaged() {
+        return if crate::store_windows::set_open_at_login(on) {
+            Ok(())
+        } else if on {
+            Err(t!("system-login-item-save-failed").to_string())
+        } else {
+            Err(t!("system-login-item-off-failed").to_string())
+        };
+    }
     let key = HSTRING::from(RUN_KEY);
     let name = HSTRING::from(RUN_VALUE);
     if !on {

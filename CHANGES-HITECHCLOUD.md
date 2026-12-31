@@ -78,3 +78,7 @@ grep -rniE 'nimbr|riangle' . --exclude-dir=.git   # only notices and credits may
 
 Warnings printed by the tool name a patch whose spot upstream changed: fix it in
 `tools/rebrand/patches.py`.
+
+## 2026-12-31: Microsoft Store
+
+1. Added the Microsoft Store package: `windows/store/`, `.github/workflows/store.yml` and `src/store_windows.rs`, with the places that ask it whether they run packaged (`folders`, `system`, `tray`, `system_events`, `notify_windows`, `mail_app_windows`, `mcp/connect`). Released as v0.1.91-hitechcloud.5.

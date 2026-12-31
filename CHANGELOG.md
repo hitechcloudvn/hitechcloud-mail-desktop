@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.1.91-hitechcloud.5] - 2026-12-31
+
+<!-- hitechcloud:keep -->
+HiTechCloud Mail for the Microsoft Store. The other builds are self-signed (bản tự ký) and work as in 0.1.91-hitechcloud.4.
+
+### New
+
+- **A package for the Microsoft Store.** On Windows, HiTechCloud Mail can now be installed and updated by the Store, signed by Microsoft. It keeps its mail and settings apart from a copy put there by the installer, so add your accounts again or restore a backup (Settings › General › Backup). Windows deletes them when you uninstall it. `HiTechCloudMail-MicrosoftStore-….msixupload` below is for Partner Center only: to install by hand, take `HiTechCloudMail-Setup-….exe`.
+<!-- /hitechcloud:keep -->
+
 ## [0.1.91-hitechcloud.4] - 2026-12-31
 
 <!-- hitechcloud:keep -->

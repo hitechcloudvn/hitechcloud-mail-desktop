@@ -17,6 +17,10 @@ pub fn command() -> Option<(String, Vec<String>)> {
     if let Some(image) = crate::program::appimage() {
         return Some((image.to_string_lossy().into_owned(), vec!["--mcp".into()]));
     }
+    #[cfg(all(not(test), target_os = "windows"))]
+    if let Some(helper) = crate::store_windows::helper() {
+        return Some((helper.to_string_lossy().into_owned(), Vec::new()));
+    }
     let exe = std::env::current_exe().ok()?;
     let name = if cfg!(windows) {
         "hitechcloud-mail-mcp.exe"
@@ -99,6 +103,12 @@ impl App {
 
     /// Whether the app keeps its settings here (it is installed and has been opened).
     pub fn present(self) -> bool {
+        // What the Store's copy writes under `%APPDATA%` stays in its package, where Claude
+        // Desktop never looks: Settings gives the command to add by hand instead.
+        #[cfg(target_os = "windows")]
+        if self == App::ClaudeDesktop && crate::store_windows::packaged() {
+            return false;
+        }
         self.settings_file()
             .and_then(|file| file.parent().map(Path::to_path_buf))
             .is_some_and(|folder| folder.is_dir())

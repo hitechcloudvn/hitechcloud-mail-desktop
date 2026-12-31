@@ -116,6 +116,7 @@ All of them run the same [mail engine](https://github.com/hitechcloudvn/hitechcl
 - [Keyboard shortcuts](docs/keys.md)
 - [Connecting your mail](docs/accounts.md)
 - [Privacy and security](docs/privacy.md)
+- [Privacy policy](docs/privacy-policy.md), in English and Vietnamese
 - [Assistants (MCP)](docs/assistants.md)
 - [REST API](docs/rest-api.md)
 - [Developing HiTechCloud Mail](docs/development.md) and [testing](docs/testing.md)

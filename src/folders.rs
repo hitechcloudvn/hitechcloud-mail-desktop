@@ -1,6 +1,7 @@
 //! Where the app keeps its files on each system: Application Support and Caches on a Mac,
 //! `%APPDATA%` and `%LOCALAPPDATA%` on Windows (or one folder of the user's own for a
-//! portable copy, `portable_root`), the XDG folders elsewhere. The engine is told the same
+//! portable copy, `portable_root`; the package's for the Store's, `store_windows`), the XDG
+//! folders elsewhere. The engine is told the same
 //! folders when the app starts (`install`), so everything HiTechCloud Mail writes is in one place.
 
 use std::path::PathBuf;
@@ -32,6 +33,10 @@ pub fn sandbox() -> &'static std::path::Path {
 fn portable() -> Option<PathBuf> {
     static ROOT: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     ROOT.get_or_init(|| {
+        // The Store's copy keeps to its package's folder (`store_windows`).
+        if crate::store_windows::packaged() {
+            return None;
+        }
         portable_root(
             std::env::var_os("HITECHCLOUD_MAIL_HOME"),
             std::env::current_exe().ok(),
@@ -71,6 +76,10 @@ pub fn data() -> Option<PathBuf> {
     if let Some(root) = portable() {
         return Some(root.join("Data"));
     }
+    #[cfg(all(not(test), target_os = "windows"))]
+    if let Some(root) = crate::store_windows::folder() {
+        return Some(root.join("Data"));
+    }
     #[cfg(all(not(test), target_os = "macos"))]
     return home().map(|home| home.join("Library/Application Support/HiTechCloud Mail"));
     #[cfg(all(not(test), target_os = "windows"))]
@@ -85,6 +94,10 @@ pub fn cache() -> Option<PathBuf> {
     return Some(sandbox().join("cache"));
     #[cfg(all(not(test), target_os = "windows"))]
     if let Some(root) = portable() {
+        return Some(root.join("Cache"));
+    }
+    #[cfg(all(not(test), target_os = "windows"))]
+    if let Some(root) = crate::store_windows::folder() {
         return Some(root.join("Cache"));
     }
     #[cfg(all(not(test), target_os = "macos"))]

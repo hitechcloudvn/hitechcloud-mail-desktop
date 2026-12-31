@@ -91,13 +91,16 @@ pub fn show_while_active() {
     }
     static SET: std::sync::Once = std::sync::Once::new();
     SET.call_once(|| {
-        // SAFETY: sets this process's own id, before any window shows.
-        if let Err(error) =
-            unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(APP_ID)) }
-        {
-            eprintln!("hitechcloud-mail: app id not set ({error})");
+        // The Store's copy has its id from Windows, and its links and class from its manifest.
+        if !crate::store_windows::packaged() {
+            // SAFETY: sets this process's own id, before any window shows.
+            if let Err(error) =
+                unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(APP_ID)) }
+            {
+                eprintln!("hitechcloud-mail: app id not set ({error})");
+            }
+            register();
         }
-        register();
         listen();
         activator::serve();
         clear_old_pictures();
@@ -225,11 +228,13 @@ pub fn show_from(
 /// Takes a thread's toast out of the notification center (read, archived or deleted here).
 pub fn withdraw(account: &str, thread: &str) {
     let removed = ToastNotificationManager::History().and_then(|history| {
-        history.RemoveGroupedTagWithId(
-            &HSTRING::from(short_id(thread)),
-            &HSTRING::from(group_of(Some(account))),
-            &HSTRING::from(APP_ID),
-        )
+        let tag = HSTRING::from(short_id(thread));
+        let group = HSTRING::from(group_of(Some(account)));
+        if crate::store_windows::packaged() {
+            history.RemoveGroupedTag(&tag, &group)
+        } else {
+            history.RemoveGroupedTagWithId(&tag, &group, &HSTRING::from(APP_ID))
+        }
     });
     // Nothing to take away is not worth a line.
     let _ = removed;
@@ -241,14 +246,18 @@ fn notifier() -> Option<ToastNotifier> {
     if cfg!(test) {
         return None;
     }
-    ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))
-        .map_err(|error| {
-            eprintln!(
-                "hitechcloud-mail: cannot create toast notifier ({:?})",
-                error.code()
-            )
-        })
-        .ok()
+    let made = if crate::store_windows::packaged() {
+        ToastNotificationManager::CreateToastNotifier()
+    } else {
+        ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))
+    };
+    made.map_err(|error| {
+        eprintln!(
+            "hitechcloud-mail: cannot create toast notifier ({:?})",
+            error.code()
+        )
+    })
+    .ok()
 }
 
 /// Whether Windows is taking notifications now: not in a presentation, a full-screen game

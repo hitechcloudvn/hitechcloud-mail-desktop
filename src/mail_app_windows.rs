@@ -50,6 +50,10 @@ mod platform {
 
     /// Whether the installer registered HiTechCloud Mail with Windows' default apps for this user.
     pub fn installed() -> bool {
+        // The Store's copy is registered by its manifest.
+        if crate::store_windows::packaged() {
+            return true;
+        }
         read_text("Software\\RegisteredApplications", REGISTERED_NAME)
             .is_some_and(|capabilities| !capabilities.is_empty())
     }
@@ -57,7 +61,12 @@ mod platform {
     /// The app that opens `mailto:` links. Blocking: off the main thread.
     pub fn default_mail_app() -> Option<MailApp> {
         let chosen = read_text(USER_CHOICE, "ProgId");
-        let ours = chosen.as_deref().is_some_and(is_ours);
+        let ours = chosen
+            .as_deref()
+            .is_some_and(|prog_id| match crate::store_windows::app_id() {
+                Some(app) => packaged_app_of(prog_id).is_some_and(|id| id == app),
+                None => is_ours(prog_id),
+            });
         Some(MailApp {
             ours,
             name: if ours {
@@ -72,12 +81,16 @@ mod platform {
     /// Windows lets no app make itself the default. Done once Settings is open.
     pub fn make_default_mail_app() -> futures::channel::oneshot::Receiver<Result<(), String>> {
         let (done, answer) = futures::channel::oneshot::channel();
+        let page = match crate::store_windows::app_id() {
+            Some(app) => format!("ms-settings:defaultapps?registeredAUMID={app}"),
+            None => SETTINGS_PAGE.to_string(),
+        };
         // SAFETY: the strings live through the call; no window is passed.
         let opened = unsafe {
             ShellExecuteW(
                 None,
                 w!("open"),
-                &HSTRING::from(SETTINGS_PAGE),
+                &HSTRING::from(page),
                 PCWSTR::null(),
                 PCWSTR::null(),
                 SW_SHOWNORMAL,
@@ -91,6 +104,14 @@ mod platform {
         };
         done.send(made).ok();
         answer
+    }
+
+    /// The packaged app behind a ProgID Windows made for one ("AppX" and a hash).
+    fn packaged_app_of(prog_id: &str) -> Option<String> {
+        read_text(
+            &format!("Software\\Classes\\{prog_id}\\Application"),
+            "AppUserModelID",
+        )
     }
 
     /// The name Windows shows for the app that opens `mailto:` links ("Outlook", "Mail"),

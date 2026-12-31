@@ -337,10 +337,14 @@ fn say_still_running() {
 pub const AT_LOGIN: &str = "--background";
 
 /// Whether HiTechCloud Mail was opened at login, by its own login entry: with `AT_LOGIN`, or on the
-/// Mac as a login item (`system::opened_as_login_item`). Asked once, as the app starts.
+/// Mac as a login item (`system::opened_as_login_item`), or by the Store copy's own entry. Asked once, as the app starts.
 pub fn launched_at_login() -> bool {
     #[cfg(target_os = "macos")]
     if crate::system::opened_as_login_item() {
+        return true;
+    }
+    #[cfg(target_os = "windows")]
+    if crate::store_windows::opened_at_login() {
         return true;
     }
     std::env::args().skip(1).any(|arg| arg == AT_LOGIN)
