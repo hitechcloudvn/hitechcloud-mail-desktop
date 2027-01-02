@@ -9,7 +9,6 @@ reading-mark-done = Đánh dấu xong
 reading-snooze = Tạm ẩn
 reading-star = Gắn sao
 reading-remove-star = Bỏ sao
-reading-add-label = Thêm nhãn
 reading-move-to = Chuyển đến
 reading-move-to-trash = Chuyển vào thùng rác
 # In Drafts, the trash button deletes the draft.
@@ -19,6 +18,9 @@ reading-back-to-list = Về danh sách
 reading-toggle-list = Hiện hoặc ẩn danh sách thư
 reading-edit-draft = Sửa thư nháp
 reading-edit-draft-tip = Mở thư nháp này để soạn tiếp
+# The conversations kept open over the reading pane.
+reading-tabs = Thẻ
+reading-tab-close = Đóng thẻ
 reading-previous-thread = Cuộc trò chuyện trước
 reading-next-thread = Cuộc trò chuyện sau
 
@@ -391,3 +393,37 @@ reading-person-count-over = Hơn { $n } cuộc trò chuyện khác
 reading-person-show-in = Luôn hiện trong
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }
+
+reading-word-read = Đã đọc
+reading-word-unread = Chưa đọc
+reading-word-move = Chuyển
+reading-labels = Nhãn
+reading-tags = Thẻ
+reading-find-placeholder = Tìm trong cuộc trò chuyện này
+reading-find-count = { $at } / { $total }
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = Không tìm thấy
+reading-find-previous = Kết quả trước
+reading-find-next = Kết quả sau
+reading-find-close = Đóng
+reading-find-unfold = Hiện kết quả trong phần đã thu gọn
+reading-remove-tag = Gỡ thẻ
+reply-later-title = Trả lời sau
+reply-later-remove = Bỏ khỏi Trả lời sau
+reply-later-added = { $n ->
+    [one] Đã thêm vào Trả lời sau
+   *[other] Đã thêm { $n } vào Trả lời sau
+}
+reply-later-removed = { $n ->
+    [one] Đã bỏ khỏi Trả lời sau
+   *[other] Đã bỏ { $n } khỏi Trả lời sau
+}
+reply-later-count = { $n } cần trả lời
+reply-later-start = Trả lời lần lượt
+reply-later-skip = Bỏ qua
+reply-later-stop = Dừng
+reply-later-all-answered = Đã trả lời hết
+reply-later-empty-title = Không có gì cần trả lời
+reply-later-empty-line = Những cuộc trò chuyện bạn đưa vào Trả lời sau sẽ chờ ở đây.
+
+reading-urgent = Mức quan trọng cao

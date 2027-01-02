@@ -1887,6 +1887,32 @@ fn an_account_left_before_its_labels_were_read_keeps_those_known_in_all_inboxes(
 }
 
 #[test]
+fn a_tag_being_deleted_is_never_called_a_folder() {
+    let server = server_with("me@imap.example", "f1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, &[server]);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.labels = vec![mail::Label::tag("k686f6d65", "home")];
+        hitechcloudmail.menu_labels = hitechcloudmail.labels.clone();
+        hitechcloudmail.run_side_action(
+            Menu::Label(0),
+            crate::app::keyboard_menus::SideAction::Delete,
+            cx,
+        );
+        // Listed anew without it while the sheet asks.
+        hitechcloudmail.labels.clear();
+        let Some(Ask::DeleteLabel(label, name)) = &hitechcloudmail.confirm else {
+            panic!("it asks first");
+        };
+        assert_eq!(name, "home");
+        assert_eq!(
+            hitechcloudmail.delete_label_words(label),
+            (t!("app-delete-tag-body"), t!("app-delete-tag"))
+        );
+    });
+}
+
+#[test]
 fn deleting_a_jmap_label_does_not_name_gmail() {
     let server = server_with("me@fastmail.example", "f1");
     let label = mail::Client::create_label(&*server, "Old").expect("a label");
@@ -1894,7 +1920,7 @@ fn deleting_a_jmap_label_does_not_name_gmail() {
     let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &[server]);
     let body = |hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext| {
         hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
-            hitechcloudmail.delete_label_words(&label.id).0
+            hitechcloudmail.delete_label_words(&label).0
         })
     };
     // The tests' accounts are IMAP ones, whose labels are folders: this one is Google's.
@@ -1950,6 +1976,295 @@ fn an_account_left_with_its_last_label_deleted_brings_none_to_all_inboxes() {
     });
     cx.run_until_parked();
     assert!(every_label_names(&hitechcloudmail, cx).is_empty());
+}
+
+/// A tag's server may look in every folder for its mail: the sidebar does not wait.
+#[test]
+fn a_deleted_tag_goes_at_once_and_is_back_when_the_server_refuses() {
+    let work = server_with("me@work.example", "w1");
+    let home = server_with("me@home.example", "h1");
+    for server in [&work, &home] {
+        (server.labels.lock().unwrap()).push(mail::Label::tag("k6f6c64", "Old"));
+        server.add(Fake::thread("tagged", &["INBOX", "k6f6c64"], 500));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &[work.clone(), home.clone()]);
+    for id in [&ids[1], &ids[0]] {
+        hitechcloudmail.update(cx, |n, cx| n.switch_account(id.clone(), cx));
+        cx.run_until_parked();
+    }
+    let has = |n: &HiTechCloudMail, account: &str| {
+        let tagged = |m: &Mail| n.account_of(m) == account && m.labels.contains(&"k6f6c64".into());
+        (
+            n.labels_of(account).iter().any(|l| l.id == "k6f6c64"),
+            n.mails.iter().any(tagged),
+        )
+    };
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::ALL_INBOXES, cx));
+    cx.run_until_parked();
+    // The account shown's, and another's.
+    for (server, account) in [(&work, &ids[0]), (&home, &ids[1])] {
+        let offline = |on| {
+            server
+                .offline
+                .store(on, std::sync::atomic::Ordering::SeqCst)
+        };
+        assert_eq!(
+            hitechcloudmail.read_with(cx, |n, _| has(n, account)),
+            (true, true)
+        );
+        offline(true);
+        hitechcloudmail.update(cx, |n, cx| {
+            n.delete_label_in(account.clone(), "k6f6c64".into(), cx);
+            assert_eq!(has(n, account), (false, false), "before the server says");
+        });
+        cx.run_until_parked();
+        assert_eq!(
+            hitechcloudmail.read_with(cx, |n, _| has(n, account)),
+            (true, true)
+        );
+        offline(false);
+        hitechcloudmail.update(cx, |n, cx| {
+            n.delete_label_in(account.clone(), "k6f6c64".into(), cx);
+            assert_eq!(has(n, account), (false, false));
+            assert_eq!(n.notice, Some(t!("labels-tag-deleted")));
+        });
+        cx.run_until_parked();
+        assert!(!hitechcloudmail.read_with(cx, |n, _| has(n, account).0));
+        assert!(server.labels.lock().unwrap().is_empty());
+    }
+}
+
+/// So does a rename, with the labels inside it, their folds and their order.
+#[test]
+fn a_renamed_label_says_so_at_once_and_is_back_when_the_server_refuses() {
+    let work = server_with("me@work.example", "w1");
+    let home = server_with("me@home.example", "h1");
+    for server in [&work, &home] {
+        for name in ["Old", "Old/In", "Older"] {
+            mail::Client::create_label(&**server, name).expect("a label");
+        }
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &[work.clone(), home.clone()]);
+    for id in [&ids[1], &ids[0]] {
+        hitechcloudmail.update(cx, |n, cx| n.switch_account(id.clone(), cx));
+        cx.run_until_parked();
+    }
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(View::ALL_INBOXES, cx));
+    cx.run_until_parked();
+    let names = |n: &HiTechCloudMail, account: &str| {
+        let mut names: Vec<String> = (n.labels_of(account).iter())
+            .map(|l| l.name.clone())
+            .collect();
+        names.sort();
+        names
+    };
+    let (before, after) = (["Old", "Old/In", "Older"], ["New", "New/In", "Older"]);
+    for (server, account) in [(&work, &ids[0]), (&home, &ids[1])] {
+        let offline = |on| {
+            server
+                .offline
+                .store(on, std::sync::atomic::Ordering::SeqCst)
+        };
+        let fold = |name: &str| format!("fold:labels:{account}:{name}");
+        let id = hitechcloudmail.update(cx, |n, _| {
+            n.settings.collapsed = vec![fold("Old")];
+            let old = n.labels_of(account).iter().find(|l| l.name == "Old");
+            let id = old.expect("a label").id.clone();
+            n.settings.set_label_color(account, &id, Some("#ff0000"));
+            id
+        });
+        let rename = |n: &mut HiTechCloudMail, cx: &mut gpui::Context<HiTechCloudMail>| {
+            let labels = vec![(account.clone(), id.clone())];
+            n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+            assert_eq!(names(n, account), after, "before the server says");
+            assert_eq!(n.settings.collapsed, [fold("New")]);
+        };
+        offline(true);
+        hitechcloudmail.update(cx, rename);
+        cx.run_until_parked();
+        hitechcloudmail.read_with(cx, |n, _| {
+            assert_eq!(names(n, account), before);
+            assert_eq!(n.settings.collapsed, [fold("Old")]);
+        });
+        offline(false);
+        hitechcloudmail.update(cx, rename);
+        cx.run_until_parked();
+        hitechcloudmail.read_with(cx, |n, _| {
+            // The test server leaves the label inside where it was.
+            assert_eq!(names(n, account)[0], "New");
+            assert_eq!(n.settings.collapsed, [fold("New")]);
+            let new = n.labels_of(account).iter().find(|l| l.name == "New");
+            let new = &new.expect("the label").id;
+            assert_eq!(n.settings.label_color(account, new), Some("#ff0000"));
+        });
+    }
+}
+
+/// A tag's id is its keyword, so a rename gives it another: its row stays as it is, and so do
+/// its count and the conversations that have it.
+#[test]
+fn a_renamed_tag_stays_on_its_mail_and_does_not_come_in_anew() {
+    let server = server_with("me@work.example", "w1");
+    (server.labels.lock().unwrap()).push(mail::Label::tag("k6f6c64", "Old"));
+    server.add(Fake::thread("tagged", &["INBOX", "k6f6c64"], 500));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &[server.clone()]);
+    hitechcloudmail.update(cx, |n, cx| {
+        n.counts.insert("k6f6c64".into(), (1, 1));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    hitechcloudmail.update(cx, |n, cx| {
+        let labels = vec![(ids[0].clone(), "k6f6c64".into())];
+        n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+    });
+    // As the server has it once it is done.
+    *server.labels.lock().unwrap() = vec![mail::Label::tag("k6e6577", "New")];
+    // Each time the window is told of a change, as it is then.
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let _watching = cx.update(|_, cx| {
+        let seen = seen.clone();
+        cx.observe(&hitechcloudmail, move |n, cx| {
+            let n = n.read(cx);
+            let label = &n.labels[0];
+            let on = n.mails.iter().any(|m| n.labels_on(m).next().is_some());
+            let count = n.counts.get(&label.id).copied();
+            (seen.borrow_mut()).push((label.id.clone(), label.name.clone(), on, count));
+        })
+    });
+    cx.run_until_parked();
+    let seen = seen.borrow();
+    assert!(seen.iter().any(|(id, ..)| id == "k6e6577"), "{seen:?}");
+    for (_, name, on, count) in seen.iter() {
+        assert_eq!((name.as_str(), on, count), ("New", &true, &Some((1, 1))));
+    }
+    hitechcloudmail.read_with(cx, |n, _| assert_eq!(n.label_arriving("k6e6577"), None));
+}
+
+#[test]
+fn renaming_a_tag_under_all_inboxes_keeps_same_named_folder_and_other_account_untouched() {
+    let work = server_with("me@work.example", "w1");
+    work.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::tag("k6f6c64", "Old"));
+    work.add(Fake::thread("work_tagged", &["INBOX", "k6f6c64"], 600));
+
+    let home = server_with("me@home.example", "h1");
+    home.labels.lock().unwrap().extend([
+        mail::Label::new("f_old", "Old"),
+        mail::Label::new("f_old_sub", "Old/Sub"),
+        mail::Label::tag("k6f6c64", "Old"),
+    ]);
+    home.add(Fake::thread("home_tagged", &["INBOX", "k6f6c64"], 500));
+
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &[work.clone(), home.clone()]);
+    for id in [&ids[1], &ids[0]] {
+        hitechcloudmail.update(cx, |n, cx| n.switch_account(id.clone(), cx));
+        cx.run_until_parked();
+    }
+    hitechcloudmail.update(cx, |n, cx| {
+        n.select_mailbox(View::ALL_INBOXES, cx);
+        let counts = n.account_counts.entry(ids[1].clone()).or_default();
+        counts.insert("f_old".into(), (3, 1));
+        counts.insert("k6f6c64".into(), (2, 2));
+    });
+    cx.run_until_parked();
+
+    // Seed a cached mailbox containing a home_tagged row to verify cache remapping too.
+    hitechcloudmail.update(cx, |n, _| {
+        if let Some(home_row) = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("home_tagged"))
+            .cloned()
+        {
+            n.cache.insert(View::every(View::Starred), vec![home_row]);
+        }
+    });
+
+    // Offline refusal rolls the tag back without touching the same-named folder.
+    home.offline
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    hitechcloudmail.update(cx, |n, cx| {
+        let labels = vec![(ids[1].clone(), "k6f6c64".into())];
+        n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+        // Optimistically only the tag renamed; the folder "Old" and "Old/Sub" stayed intact.
+        let home_labels = n.labels_of(&ids[1]);
+        assert!(
+            home_labels
+                .iter()
+                .any(|l| l.id == "f_old" && l.name == "Old")
+        );
+        assert!(
+            home_labels
+                .iter()
+                .any(|l| l.id == "f_old_sub" && l.name == "Old/Sub")
+        );
+        assert!(
+            home_labels
+                .iter()
+                .any(|l| l.id == "k6f6c64" && l.name == "New")
+        );
+    });
+    cx.run_until_parked();
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(
+            n.labels_of(&ids[1])
+                .iter()
+                .any(|l| l.id == "k6f6c64" && l.name == "Old"),
+            "refused tag rename rolled back"
+        );
+    });
+
+    // Online rename succeeds: remaps home's tag count + listed/cached rows, leaves home's
+    // folder "Old" and work's tag "k6f6c64" untouched.
+    home.offline
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    hitechcloudmail.update(cx, |n, cx| {
+        let labels = vec![(ids[1].clone(), "k6f6c64".into())];
+        n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+    });
+    *home.labels.lock().unwrap() = vec![
+        mail::Label::new("f_old", "Old"),
+        mail::Label::new("f_old_sub", "Old/Sub"),
+        mail::Label::tag("k6e6577", "New"),
+    ];
+    cx.run_until_parked();
+
+    hitechcloudmail.read_with(cx, |n, _| {
+        let counts = n.account_counts.get(&ids[1]).expect("home counts");
+        assert_eq!(counts.get("f_old"), Some(&(3, 1)), "folder count untouched");
+        assert_eq!(counts.get("k6e6577"), Some(&(2, 2)), "tag count moved");
+        assert_eq!(counts.get("k6f6c64"), None);
+
+        let home_row = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("home_tagged"))
+            .expect("home_tagged");
+        assert!(home_row.labels.contains(&"k6e6577".to_string()));
+        assert!(!home_row.labels.contains(&"k6f6c64".to_string()));
+
+        let cached_home = n
+            .cache
+            .get(&View::every(View::Starred))
+            .expect("cached starred");
+        assert!(cached_home[0].labels.contains(&"k6e6577".to_string()));
+
+        let work_row = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("work_tagged"))
+            .expect("work_tagged");
+        assert!(
+            work_row.labels.contains(&"k6f6c64".to_string()),
+            "other account's same-id tag untouched"
+        );
+    });
 }
 
 #[test]
@@ -5898,6 +6213,259 @@ fn the_cc_and_bcc_shortcut_hides_them_again_only_while_they_are_empty() {
     assert_eq!(pills(&hitechcloudmail, cx)[1], ["bo@example.com"]);
 }
 
+fn folded(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestContext) -> bool {
+    hitechcloudmail.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.folded))
+}
+
+#[test]
+fn a_reply_opens_with_its_address_fields_folded_into_one_row() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::ReplyAll, cx));
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    let row = cx.debug_bounds("compose-recipients").expect("the row");
+    assert!(cx.debug_bounds("recipient-0-0").is_none());
+    assert!(cx.debug_bounds("reply-kind").is_some(), "the switch stays");
+    let everyone = pills(&hitechcloudmail, cx);
+    assert_eq!(everyone[1], ["bo@example.com"]);
+    // Pressed, the fields are back, with the keyboard in To.
+    cx.simulate_click(row.center(), gpui::Modifiers::default());
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+    assert!(cx.debug_bounds("recipient-1-0").is_some());
+    cx.simulate_input("cy@example.com");
+    // Folded again, what was typed is a recipient too, and nobody is lost.
+    let fold = cx.debug_bounds("compose-fold").expect("the arrow");
+    cx.simulate_click(fold.center(), gpui::Modifiers::default());
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    let mut with_cy = everyone;
+    with_cy[0].push("cy@example.com".into());
+    assert_eq!(pills(&hitechcloudmail, cx), with_cy);
+    // Clicking the fold arrow while folded opens the fields again.
+    let fold = cx.debug_bounds("compose-fold").expect("the arrow");
+    cx.simulate_click(fold.center(), gpui::Modifiers::default());
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+}
+
+#[test]
+fn the_keyboard_opens_and_refolds_a_replys_address_fields() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    // The Cc and Bcc shortcut goes to Cc.
+    cx.simulate_keystrokes("alt-t");
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+    cx.simulate_input("cy@example.com");
+    // Shift-Tab from To lands on the fold arrow; Return folds the fields back up.
+    hitechcloudmail.update(cx, |n, cx| n.focus_field(Field::To, None, cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("shift-tab enter");
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    assert_eq!(pills(&hitechcloudmail, cx)[1], ["cy@example.com"]);
+    // Shift-Tab from Subject lands on the fold arrow; Space opens the fields into To.
+    hitechcloudmail.update(cx, |n, cx| n.focus_field(Field::Subject, None, cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("shift-tab");
+    cx.run_until_parked();
+    assert!(
+        folded(&hitechcloudmail, cx),
+        "Tab stops on the fold arrow without unfolding"
+    );
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+    // Fold again via keyboard, then Up from Subject unfolds into To.
+    cx.simulate_keystrokes("shift-tab enter");
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    hitechcloudmail.update(cx, |n, cx| n.focus_field(Field::Subject, None, cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("up");
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+    let to = hitechcloudmail.read_with(cx, |n, cx| {
+        n.compose
+            .as_ref()
+            .expect("a composer")
+            .to
+            .read(cx)
+            .focus_handle(cx)
+    });
+    let to_focused = cx.update(|window, _| to.is_focused(window));
+    assert!(to_focused, "Up from Subject lands focus in To");
+}
+
+#[test]
+fn only_a_reply_folds_its_address_fields() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&hitechcloudmail, cx);
+    // A new message opens unfolded with no fold toggle.
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::New, cx));
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+    assert!(cx.debug_bounds("compose-fold").is_none());
+
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    // A forward has nobody yet: its fields show.
+    hitechcloudmail.update(cx, |n, cx| n.switch_answer(ComposeKind::Forward, cx));
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+    assert!(cx.debug_bounds("compose-fold").is_none());
+}
+
+#[test]
+fn a_folded_reply_keeps_from_visible_with_two_accounts() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let a = Fake::new("one@example.com");
+    a.add(Fake::thread("t1", &["INBOX"], now - 60_000));
+    let b = Fake::new("two@example.com");
+    b.add(Fake::thread("t2", &["INBOX"], now - 120_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, hitechcloudmail, cx) = launched_with(&mut app, &[a, b]);
+    cx.run_until_parked();
+    open_the_top(cx);
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    assert!(
+        hitechcloudmail.read_with(cx, |n, _| n.can_change_from()),
+        "two accounts allow changing From"
+    );
+    assert!(
+        cx.debug_bounds("compose-from").is_some(),
+        "From stays visible when the user can choose an account (recipients={:?}, fold={:?})",
+        cx.debug_bounds("compose-recipients"),
+        cx.debug_bounds("compose-fold"),
+    );
+    assert!(cx.debug_bounds("compose-recipients").is_some());
+    assert!(cx.debug_bounds("compose-fold").is_some());
+}
+
+#[test]
+fn reply_all_always_bcc_and_invalid_text_keep_recipients_visible() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&hitechcloudmail, cx);
+    // Switching from Reply to Reply All adds recipients and unfolds.
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    hitechcloudmail.update(cx, |n, cx| n.switch_reply(true, cx));
+    cx.run_until_parked();
+    assert!(
+        !folded(&hitechcloudmail, cx),
+        "Reply All unfolds to show added recipients"
+    );
+
+    // Switching Reply All -> Reply when To becomes empty unfolds instead of showing an empty row.
+    hitechcloudmail.update(cx, |n, cx| {
+        let composer = n.compose.as_mut().expect("a composer");
+        // Remove the original sender and move the Reply-All recipient into To, then fold.
+        composer.chips[0] = vec!["bo@example.com".into()];
+        composer.chips[1].clear();
+        n.fold_recipients(cx);
+    });
+    cx.run_until_parked();
+    assert!(folded(&hitechcloudmail, cx));
+    hitechcloudmail.update(cx, |n, cx| n.switch_reply(false, cx));
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+
+    // Invalid un-chipified text in Cc prevents folding.
+    hitechcloudmail.update(cx, |n, cx| {
+        let composer = n.compose.as_mut().expect("a composer");
+        composer.chips[0] = vec!["t1@example.com".into()];
+        composer.show_cc = true;
+        composer.cc.update(cx, |input, cx| {
+            input.set("not-an-address".into(), usize::MAX, cx)
+        });
+        n.fold_recipients(cx);
+    });
+    cx.run_until_parked();
+    assert!(
+        !folded(&hitechcloudmail, cx),
+        "invalid Cc text keeps the fields open"
+    );
+
+    // Always Bcc opens a new reply unfolded so Bcc is visible.
+    hitechcloudmail.update(cx, |n, cx| n.close_compose(cx));
+    cx.run_until_parked();
+    always_bcc(&hitechcloudmail, cx, &["audit@example.com"]);
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(
+        !folded(&hitechcloudmail, cx),
+        "Always Bcc keeps the reply unfolded"
+    );
+    assert_eq!(pills(&hitechcloudmail, cx)[2], ["audit@example.com"]);
+}
+
+#[test]
+fn a_forward_made_a_reply_keeps_its_address_fields_open() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Forward, cx));
+    cx.run_until_parked();
+    // The keyboard is in To: folded, what is typed would go nowhere.
+    hitechcloudmail.update(cx, |n, cx| n.switch_answer(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+    cx.simulate_input("cy@example.com, ");
+    cx.run_until_parked();
+    assert_eq!(
+        pills(&hitechcloudmail, cx)[0],
+        ["t1@example.com", "cy@example.com"]
+    );
+}
+
+#[test]
+fn a_reply_to_nobody_does_not_fold() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    hitechcloudmail.update(cx, |n, cx| {
+        n.focus_field(Field::To, None, cx);
+        n.compose.as_mut().expect("a composer").chips[0].clear();
+        n.fold_recipients(cx);
+    });
+    cx.run_until_parked();
+    assert!(!folded(&hitechcloudmail, cx));
+}
+
+#[test]
+fn a_folded_reply_back_from_its_own_window_has_the_keyboard_in_the_message() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&hitechcloudmail, cx);
+    hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    hitechcloudmail.update(cx, |n, cx| n.toggle_compose_window(cx));
+    cx.run_until_parked();
+    hitechcloudmail.update(cx, |n, cx| {
+        assert!(n.compose_detached, "in its own window");
+        n.toggle_compose_window(cx);
+        let composer = n.compose.as_ref().expect("a composer");
+        let to = composer.to.read(cx).focus_handle(cx);
+        assert!(composer.folded);
+        assert!(n.pending_focus.is_some() && n.pending_focus != Some(to));
+    });
+}
+
 /// Always Bcc for the account shown (Settings › Composing › Addresses).
 fn always_bcc(
     hitechcloudmail: &Entity<HiTechCloudMail>,
@@ -6305,6 +6873,21 @@ fn a_long_address_in_to_never_runs_under_reply_and_cc_bcc() {
     });
     hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
     cx.run_until_parked();
+    // Folded in a narrow pane: the recipients row never runs over the fold arrow or Reply switch.
+    let row = cx.debug_bounds("compose-recipients").expect("folded row");
+    let fold = cx.debug_bounds("compose-fold").expect("fold arrow");
+    let folded_switch = cx.debug_bounds("reply-kind").expect("folded Reply switch");
+    assert!(
+        row.right() <= fold.left(),
+        "folded row ({row:?}) stays clear of fold arrow ({fold:?})"
+    );
+    assert!(
+        row.right() <= folded_switch.left() || row.bottom() <= folded_switch.top(),
+        "folded row ({row:?}) stays clear of Reply switch ({folded_switch:?})"
+    );
+    // Its address fields open folded.
+    hitechcloudmail.update(cx, |n, cx| n.focus_field(Field::To, None, cx));
+    cx.run_until_parked();
     let pill = cx.debug_bounds("recipient-0-0").expect("the To pill");
     let switch = cx.debug_bounds("reply-kind").expect("the Reply switch");
     // Under it, in so narrow a pane.
@@ -6695,6 +7278,40 @@ fn filing_imap<'a>(
     (one, filing, id, hitechcloudmail, cx)
 }
 
+/// The send-later lists are read again with every check of the mail: what is the same draws
+/// nothing, or a window at rest is drawn for no reason.
+#[test]
+fn the_send_later_list_read_again_draws_only_when_it_changed() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in_to(&mut app, &fake.email, fake.clone());
+    let told = std::rc::Rc::new(std::cell::Cell::new(0));
+    let count = told.clone();
+    let _watch =
+        cx.update(|_, cx| cx.observe(&hitechcloudmail, move |_, _| count.set(count.get() + 1)));
+    let mut told_by_reading = |cx: &mut gpui::VisualTestContext| {
+        told.set(0);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.reread_scheduled(cx)
+        });
+        cx.run_until_parked();
+        told.get()
+    };
+    assert_eq!(told_by_reading(cx), 0, "none, as before");
+    let store = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.store.clone().expect("its store")
+    });
+    let item = Scheduled {
+        draft_id: "draft".into(),
+        at_ms: chrono::Utc::now().timestamp_millis() + 3_600_000,
+        subject: "Lunch".into(),
+        account: None,
+    };
+    scheduled::add(&store, item).expect("scheduled");
+    assert!(told_by_reading(cx) > 0, "a new one");
+    assert_eq!(told_by_reading(cx), 0, "the same one");
+}
+
 #[test]
 fn an_imap_account_files_its_kept_copies_after_a_check_and_when_sent_opens() {
     use std::sync::atomic::Ordering;
@@ -7063,11 +7680,20 @@ impl mail::Provider for DedupFake {
             && let Some(last) = messages.last_mut()
         {
             last.message_id = msg_id.clone();
+            last.unread = summary.unread;
         }
         Ok(messages)
     }
     fn download(&self, message_id: &str, attachment_id: &str) -> anyhow::Result<Vec<u8>> {
         self.0.download(message_id, attachment_id)
+    }
+    fn import_message(
+        &self,
+        raw: &[u8],
+        label: &str,
+        state: &mail::Carried,
+    ) -> anyhow::Result<String> {
+        self.0.import_message(raw, label, state)
     }
     fn change(&self, id: &str, change: mail::Change) -> anyhow::Result<()> {
         self.0.change(id, change)
@@ -8488,6 +9114,9 @@ fn a_pills_x_has_the_same_room_on_its_right_as_over_and_under_it() {
         n.open_compose(ComposeKind::Reply, cx)
     });
     cx.run_until_parked();
+    // Its address fields open folded.
+    hitechcloudmail.update(cx, |n, cx| n.focus_field(Field::To, None, cx));
+    cx.run_until_parked();
     even(cx, "recipient-0-0", "recipient-x-0-0");
 }
 
@@ -8498,4 +9127,145 @@ fn gmail_with_all_mail_hidden_says_what_to_turn_on() {
     // What a server said on top of it stays as it is.
     let said = error.context("Gmail said no");
     assert_eq!(error_text(&said), "Gmail said no");
+}
+
+#[test]
+fn all_inboxes_lists_each_category_of_the_accounts_that_have_it() {
+    use hitechcloud_mail_core::settings::CategoryStyle;
+    let server = |email: &str, id: &str| {
+        let fake = Fake::new(email);
+        for (kind, label) in [
+            ("people", "CATEGORY_PERSONAL"),
+            ("news", "CATEGORY_PROMOTIONS"),
+        ] {
+            let id = format!("{id}-{kind}");
+            fake.add(Fake::thread(&id, &["INBOX", "UNREAD", label], 1_000));
+        }
+        fake
+    };
+    let servers = [
+        server("me@work.example", "work"),
+        server("me@home.example", "home"),
+        server("me@club.example", "club"),
+        server("me@plain.example", "plain"),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, hitechcloudmail, cx) =
+        launched_after(&mut app, &servers, |ids| left_on_all_inboxes(&ids[0]));
+    let split = |n: &HiTechCloudMail| n.sidebar_now().section("split");
+    // Off everywhere: nothing under All inboxes.
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(split(n).is_empty() && !n.sidebar_now().titled("split"));
+    });
+    // Two accounts have People and Newsletters, one Important and Other, the last none.
+    hitechcloudmail.update(cx, |n, _| {
+        for (id, style) in [
+            (&ids[0], CategoryStyle::Categories),
+            (&ids[1], CategoryStyle::Categories),
+            (&ids[2], CategoryStyle::ImportantOther),
+        ] {
+            n.settings.inbox_categories.insert(id.clone(), style);
+        }
+    });
+    let people = View::every(View::Primary);
+    hitechcloudmail.read_with(cx, |n, _| {
+        let all = [
+            View::Priority,
+            View::Primary,
+            View::Updates,
+            View::Promotions,
+            View::Other,
+        ];
+        assert_eq!(split(n), all.map(View::every));
+        assert!(n.sidebar_now().titled("split"));
+    });
+    hitechcloudmail.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    let mut listed = rows(&hitechcloudmail, cx);
+    listed.sort();
+    // Both unread (`rows`).
+    assert_eq!(listed, ["home-people*", "work-people*"]);
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert_eq!(n.mailbox, people);
+        assert!(n.every_mode(), "still every account's sidebar");
+        assert_eq!(n.every_count(people).as_deref(), Some("2"));
+    });
+}
+
+/// Something read off the main thread posts an event (`smart_mailboxes::load`), in this
+/// test or another: no app of the tests may be woken by it, on a thread not its own.
+#[gpui::test]
+fn an_event_posted_from_another_thread_wakes_no_app_of_the_tests(app: &mut gpui::TestAppContext) {
+    let server = Fake::new("me@example.com");
+    let (_one, _ids, _hitechcloud_mail, cx) = launched_with(app, &[server]);
+    cx.run_until_parked();
+    std::thread::spawn(|| crate::integration::post(crate::integration::Event::SmartMailboxes))
+        .join()
+        .expect("posted");
+    cx.run_until_parked();
+}
+
+#[test]
+fn a_docked_reply_opens_as_tall_as_the_last_one_was_left() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let fake = Fake::new("me@example.com");
+    fake.add_message("one", "one0", &["INBOX"], now - 1_000);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_the_top(cx);
+    cx.simulate_resize(gpui::size(px(1280.), px(1000.)));
+    cx.run_until_parked();
+    let reply = |cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+        cx.run_until_parked();
+    };
+    // How tall it is drawn, and the size its card would float at.
+    let tall = |cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| {
+            assert!(n.compose_docked());
+            let window = n.compose_window_height();
+            let card = n.compose.as_ref().expect("a reply").size;
+            (n.link_peek_bottom() - 8., card, window)
+        })
+    };
+    reply(cx);
+    let (height, card, window) = tall(cx);
+    assert!((height - window * 0.6).abs() < 1., "{height} of {window}");
+    // Its top edge dragged down by 100.
+    let edge = px(window - height);
+    let (from, to) = (
+        gpui::point(px(900.), edge),
+        gpui::point(px(900.), edge + px(100.)),
+    );
+    cx.simulate_mouse_down(from, gpui::MouseButton::Left, Default::default());
+    cx.simulate_mouse_move(to, gpui::MouseButton::Left, Default::default());
+    cx.simulate_mouse_up(to, gpui::MouseButton::Left, Default::default());
+    let (dragged, after, _) = tall(cx);
+    assert!(
+        (height - dragged - 100.).abs() < 1.,
+        "{height} to {dragged}"
+    );
+    assert_eq!(after, card, "the floating card keeps its size");
+    // Saved, for the next launch to read.
+    assert_eq!(crate::composer_place::load().docked, Some(dragged));
+    // A window too short for it shows less of it, and what was left is kept.
+    cx.simulate_resize(gpui::size(px(1280.), px(560.)));
+    cx.run_until_parked();
+    let (short, _, window) = tall(cx);
+    assert!(short < dragged, "{short} of {window}");
+    assert!((window - short - 120.).abs() < 1., "{short} of {window}");
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert_eq!(n.composer_place.docked, Some(dragged));
+    });
+    cx.simulate_resize(gpui::size(px(1280.), px(1000.)));
+    cx.run_until_parked();
+    assert_eq!(tall(cx).0, dragged);
+    // The next one opens so.
+    hitechcloudmail.update(cx, |n, cx| {
+        n.compose = None;
+        n.composer_gone(cx);
+    });
+    cx.run_until_parked();
+    reply(cx);
+    assert_eq!(tall(cx).0, dragged);
 }

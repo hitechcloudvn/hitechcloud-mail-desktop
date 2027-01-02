@@ -59,6 +59,8 @@ accounts-signed-out = Odhlášeno. Pošta uložená na { $os ->
     } byla odstraněna.
 accounts-picture-not-opened = HiTechCloud Mail nemohla tento soubor otevřít. Vyber jiný obrázek.
 accounts-picture-not-read = HiTechCloud Mail nemohla tento soubor přečíst. Vyber jiný obrázek.
+accounts-site-not-reached = HiTechCloud Mail se nemohla spojit s webem { $site }. Zkus to za chvíli znovu.
+accounts-site-no-icon = Web { $site } nemá ikonu, kterou by HiTechCloud Mail mohla použít. Klikni na obrázek účtu v Nastavení › Účty a vyber jiný.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

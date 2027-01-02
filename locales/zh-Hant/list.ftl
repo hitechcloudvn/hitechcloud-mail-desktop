@@ -25,7 +25,8 @@ list-mark-done = 標示為完成
 list-move-to-inbox = 移到收件匣
 list-read-or-unread = 已讀或未讀
 list-star = 加上星號
-list-label = 標籤
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = 收到時間
 list-move-to = 移到
 list-snooze = 延後
 list-spam = 垃圾郵件
@@ -127,7 +128,7 @@ list-section-rest = 其他所有郵件
 
 ## Dragging threads
 
-list-drag-other-account = 這些對話屬於另一個帳號。
+list-drag-other-account = 這些對話屬於另一個帳號，而此帳號無法接收它們。
 list-drag-already-in-inbox = 已在收件匣中。
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = 我

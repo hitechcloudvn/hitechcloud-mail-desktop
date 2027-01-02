@@ -2,6 +2,143 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-02
+
+<!-- hitechcloud:keep -->
+The release after 0.1.91-hitechcloud.5. From here on HiTechCloud Mail has version numbers of its own. It is built on Nimbra after 0.1.94 (commit 8ada724), with fixes and features from pull requests still open there, and the engine hitechcloud-mail-core 0.1.149-hitechcloud.1. What came with 0.1.92 to 0.1.94, smart mailboxes, moving mail between accounts and layout presets among them, is new here too: see those versions in the [changelog](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/blob/main/CHANGELOG.md). Everything new is in Vietnamese too. The builds are self-signed (bản tự ký), as before: the system may ask before it opens the first time. The app doesn't update itself: install this version over the one you have, and your mail and settings stay.
+<!-- /hitechcloud:keep -->
+
+### New
+
+- **Put mail in Reply later and answer it in a row.** Press `⇧R` (or use the right-click or ⋯ menu) to add conversations to **Reply later**, kept encrypted on this computer without moving them out of your inbox or telling your mail server. Open **Reply later** at the top of the sidebar and click **Answer in a row** to reply to each one in turn, with **Skip** to keep a draft for later and **Stop** to end the run. Thanks, [sb4m](https://github.com/sb4m).
+- **Action icons move briefly as you act.** Starring or flagging pops the icon on the toolbar and the row, Done lands its tick, Delete shakes the bin, Snooze turns the clock as its menu opens, and Send's plane leaves the Undo pill once the message can no longer be stopped. Each move takes under half a second, works from the keyboard as well as buttons, and stays still with Reduce motion on. Thanks, [sb4m](https://github.com/sb4m).
+- **Fold date groups in the message list.** Click a date heading to fold its conversations away and click again to bring them back. The open conversation stays open, unread counts stay unchanged, and each list keeps its own folded dates until the next day or until HiTechCloud Mail quits. Thanks, [sb4m](https://github.com/sb4m).
+- **Give any command palette row a shortcut of its own.** Press `⌘↵` (`Ctrl+↵` on Windows and Linux) on a mailbox, inbox category, label, account, Space, smart mailbox, quick action or command in the command palette to set or change its key, with a prompt before taking a key already in use. Manage or remove them in Settings › Shortcuts › **From the command palette**. Thanks, [pchalasani](https://github.com/pchalasani).
+- **Inbox categories under All inboxes.** People, Notifications, Newsletters, Important and Other now show under All inboxes whenever at least one account in the Space has inbox categories on. Thanks, [pchalasani](https://github.com/pchalasani) and [corentinclichy](https://github.com/corentinclichy).
+- **Each account's folders, labels and tags sit apart under All inboxes.** Under All inboxes, every account has its own section in the sidebar with its own **+** button and drag-and-drop for its own conversations. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Templates can fill in To, Cc and Bcc.** Add recipients to a template in Settings › Composing › Templates, or keep them when saving a message as a template, and inserting the template adds anyone not already on the message. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Replies open with their address fields folded into one row.** Click the row or its arrow, or press Return or Space on either, to open To, Cc and Bcc, and press the arrow again to fold them back up. With two or more accounts or aliases, From stays visible above it, and adding recipients via Reply All, Always Bcc or a template opens the fields automatically. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Your signature stays at the bottom of the writing area.** In a new message or reply, the signature sits at the foot of the message while you write instead of crowding the first line. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Move through menus with `J` / `K` and `Ctrl+N` / `Ctrl+P`.** Menus without a search field answer to `J` and `K`, and menus and the command palette answer to `Ctrl+N` and `Ctrl+P`. Thanks, [janosmiko](https://github.com/janosmiko).
+<!-- hitechcloud:keep -->
+- **Shrink the sidebar to its icons** (Nimbra pull request [#1822](https://github.com/nimbra-mail/desktop/pull/1822)). Drag its right edge in, or press `⌥⌘B` (Ctrl+Alt+B on Windows and Linux): each mailbox keeps its icon and unread count, with its name as a tooltip. Drag the edge out, or press again, for the names. Thanks, Joe Page.
+- **Keep conversations open in tabs** (Nimbra pull request [#1816](https://github.com/nimbra-mail/desktop/pull/1816)). Middle-click one in the list, `⌥`-click it or press `⇧O`, and it waits in a tab over the reading pane, unread until you go to it. `⇧⌘]` and `⇧⌘[` go through the tabs, and `⌘W` closes the one shown. Thanks, [sb4m](https://github.com/sb4m).
+- **Hide folders, labels and tags from the sidebar** (Nimbra pull request [#1828](https://github.com/nimbra-mail/desktop/pull/1828)). Hidden ones stay where they are on the server, and a settings backup carries the choice. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Mark a message as of high importance**, and see the ones that come marked, with a red “!” (Nimbra pull request [#1818](https://github.com/nimbra-mail/desktop/pull/1818)). Thanks, [sb4m](https://github.com/sb4m).
+- **Put labels on with the keys `1` to `9`** (Nimbra pull request [#1820](https://github.com/nimbra-mail/desktop/pull/1820)). Thanks, [sb4m](https://github.com/sb4m).
+- **Save only one type of file, or only the latest message’s**, in a quick action that saves attachments (Nimbra pull request [#1821](https://github.com/nimbra-mail/desktop/pull/1821)). Thanks, [kurrat](https://github.com/kurrat).
+- **Reminders says how many conversations wait in it**, in the sidebar (Nimbra pull request [#1814](https://github.com/nimbra-mail/desktop/pull/1814)). Thanks, [wbonis](https://github.com/wbonis).
+<!-- /hitechcloud:keep -->
+
+### Changed
+
+- **The open conversation follows your list's density.** Tight, Regular and Relaxed in Settings › Appearance › Density now adjust the spacing inside the reading pane too. Thanks, [janosmiko](https://github.com/janosmiko).
+<!-- hitechcloud:keep -->
+- **A reply under its conversation opens taller, and as tall as you last left it** (Nimbra pull request [#1809](https://github.com/nimbra-mail/desktop/pull/1809)). Thanks, [nils-fl](https://github.com/nils-fl).
+- **Unread stays on from one mailbox to the next** (Nimbra pull request [#1848](https://github.com/nimbra-mail/desktop/pull/1848)). Thanks, [sb4m](https://github.com/sb4m).
+<!-- /hitechcloud:keep -->
+
+### Fixed
+
+- **Menus open where you click on GNOME.** In a floating window on Wayland, menus opened slightly below and to the right of the pointer or their button, and a right-click menu near the bottom could be cut off past the window's edge. Thanks, [Snehit70](https://github.com/Snehit70).
+- **The hidden sidebar slides out at the window's left edge on GNOME.** In a floating window on Wayland, moving the pointer to the left edge didn't reveal it unless you went past the window, so it couldn't open when the window sat against the left side of the screen. Thanks, [Snehit70](https://github.com/Snehit70).
+- **A renamed label or tag shows in the sidebar at once.** Renaming a label, folder or tag updates the sidebar right away (rolling back if the server refuses) and keeps renamed tags on their conversations without re-animating. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **The menu that adds and removes labels is named Labels, or Tags.** Opening it with `L` or the tag button now names the menu **Labels** (or **Tags** on accounts that keep tags) instead of **Move to**. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **A mouse wheel no longer pulls the list to refresh.** Trackpad momentum and mouse-wheel scrolling at the top of the list stay put instead of triggering pull-to-refresh. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Smart mailboxes refuse queries too long to open.** Saving a smart mailbox whose search query exceeds what mail servers accept now tells you before saving instead of failing every time you open it. Thanks, [sb4m](https://github.com/sb4m).
+<!-- hitechcloud:keep -->
+- **Mail found by a search leaves its place when you move it** (Nimbra pull request [#1873](https://github.com/nimbra-mail/desktop/pull/1873)). Move to, or a drag onto a folder, from a search, Starred or All Mail only put it in the folder too, and it stayed where it was. One Undo puts everything back. Thanks, [kurrat](https://github.com/kurrat).
+- **A smart mailbox lists all of its mail at once**, and shows what you just did to it (Nimbra pull request [#1832](https://github.com/nimbra-mail/desktop/pull/1832)). Thanks, [sb4m](https://github.com/sb4m).
+- **New mail shows before its account is counted again** (Nimbra pull request [#1842](https://github.com/nimbra-mail/desktop/pull/1842)). Thanks, [sb4m](https://github.com/sb4m).
+- **A selection from several accounts goes to the servers in batches**, and a large one no longer freezes the window (Nimbra pull request [#1844](https://github.com/nimbra-mail/desktop/pull/1844)). Thanks, [sb4m](https://github.com/sb4m).
+- **Picking a folder as Trash or Spam says that nothing is deleted now** (Nimbra pull request [#1838](https://github.com/nimbra-mail/desktop/pull/1838)). Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Activity notices in Subscriptions stay above its footer** (Nimbra pull request [#1865](https://github.com/nimbra-mail/desktop/pull/1865)). Thanks, [ocdi](https://github.com/ocdi).
+- **The send-later list is no longer drawn again when nothing changed** (Nimbra pull request [#1867](https://github.com/nimbra-mail/desktop/pull/1867)). Thanks, [sb4m](https://github.com/sb4m).
+<!-- /hitechcloud:keep -->
+
+## [0.1.94] - 2026-12-31
+
+### New
+
+- **Move or copy mail to Gmail and JMAP accounts too.** **Move to** and **Copy to** now list the folders of every connected account in the same Space, Gmail signed in with Google and Fastmail or other JMAP accounts included, not only those over IMAP. Thanks, [kurrat](https://github.com/kurrat).
+- **Templates fill in names and dates for you.** Write `{{to_first_name}}`, `{{prev_month}}` or `{{my_email}}` in a template and HiTechCloud Mail puts in the value when you insert it, with a backup for a name it doesn't know, as in `{{to_first_name|there}}`. Use any other name, like `{{amount}}`, for what you fill in yourself: HiTechCloud Mail asks before it sends a message that still has one. A template's page in Settings › Composing lists them all. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Start from a layout you know.** Settings › Appearance › **Presets** lays HiTechCloud Mail out in one click, with presets close to Gmail, Apple Mail and Outlook, and your colors stay as they are. There are new options to mix as you like, too: words on the toolbar's buttons, titles over the list's columns, checkboxes that always show, Apple Mail's or Outlook's mailbox names, and a flag in place of the star. They are in the settings file, and an assistant can ask to set them, a whole preset at once. Nothing changes until you pick one. Thanks, [sb4m](https://github.com/sb4m).
+- **Assistants can suggest changes to a draft you wrote.** Ask Claude, Cursor or another assistant to work on your draft, and its changes show in the message, marked, for you to accept or reject. HiTechCloud Mail asks you once for each draft before an assistant can, and nothing it suggests is saved or sent until you accept it. It needs an account at the Drafts level in Settings › Assistants MCP.
+- **Make and edit templates in Settings.** Under Settings › Composing › Templates, **New template** and the pencil open a page for the name, the subject and the text, with formatting and pictures, saved as you type. Variables show as you typed them, so changing one word no longer means writing the template again. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Reply with a template in two keys.** Press `T` on a conversation, then the template's number, `1` to `9`, and the reply is written, ready to read over and send. If you gave `T` to a quick action, it gives way to this: pick another key for either in Settings › Shortcuts. Thanks, [sb4m](https://github.com/sb4m).
+- **Find words in the open conversation.** Press `⌥⌘F` (Ctrl+Alt+F on Windows and Linux), in a conversation's own window too, and every match is lit and counted. `↵` goes to the next and `⇧↵` to the one before. When folded messages or hidden quoted text have the words too, **Show matches in folded text** opens them. Thanks, [sb4m](https://github.com/sb4m).
+- **Read below the list.** Settings › Appearance › Reading pane has **Below list**: the list goes across the window, with the open conversation under it. Drag the line between them to size them, and double-click it to put it back. **Right of list** stays the default. Thanks, [sb4m](https://github.com/sb4m).
+- **See attached pictures before you open them.** An attached image shows a thumbnail in place of its icon, and on a Mac so does the first page of a PDF. Messages with more than 5 MB of files, and any in Spam, keep the icons. Turn it off with **Show thumbnails of attachments** in Settings › Reading. Thanks, [sb4m](https://github.com/sb4m).
+- **HiTechCloud Mail asks before it sends a message with no subject.** **Add a subject** takes you to the field, and **Send anyway** sends it as it is. **Send later** asks too, and a reply never does. Thanks, [sb4m](https://github.com/sb4m).
+- **Use your company's logo as an account's picture.** On the page of an account at a company's own domain, in Settings › Accounts, **Use site icon** takes the icon of its website. HiTechCloud Mail asks the site only when you click, and the site sees your IP address, not your email address. Thanks, [sb4m](https://github.com/sb4m).
+- **Smart mailboxes in Settings.** Settings › Smart mailboxes lists them all with what each takes, to make, edit or delete. A new one from the sidebar now starts with the sender of the conversation you have selected, to keep or change. Thanks, [sb4m](https://github.com/sb4m).
+- **Bring your smart mailboxes over from Apple Mail.** On a Mac, **Import from Apple Mail** in Settings › Smart mailboxes adds those you don't have yet, with Undo. One with a condition HiTechCloud Mail doesn't have is left out and named, and nothing changes in Mail. Thanks, [sb4m](https://github.com/sb4m).
+- **Keep your settings in a file.** Settings › General › Backup › **Settings file** opens `preferences.json`, with your preferences, shortcuts and quick actions, to edit by hand or keep with your other configuration files. What you change there takes effect when you come back to HiTechCloud Mail, and what you change in Settings is written to it. It works with a portable copy on Windows too. Accounts, signatures, templates, smart mailboxes and anyone's address stay out. Thanks, [sb4m](https://github.com/sb4m).
+- **Assistants can change more of your settings, several at once.** Ask one for a theme of your own colors, a tighter list or other keyboard shortcuts. HiTechCloud Mail always asks you first, with what each setting is now and what it would be, and one yes makes all the changes. Accounts, signatures, notifications, AI and what assistants may do stay yours alone. Thanks, [sb4m](https://github.com/sb4m).
+
+### Fixed
+
+- **Turning Group messages into conversations on or off no longer closes HiTechCloud Mail.** It could crash when you had opened several conversations before.
+- **An inbox with mail no longer shows Inbox zero while it's listed as single emails.** Right after turning off **Group messages into conversations**, the empty inbox showed until your accounts had answered. It now shows that it's loading.
+- **A settings backup remembers whether messages are grouped into conversations.** That choice was left out of the backup and the settings file, so a new computer started with it on.
+- **An open sender group picks up again when you're back online.** With **Group mail by sender** on, a group that lost the connection while it looked for older mail kept saying “You're offline” until you scrolled. It now goes on by itself. Thanks, [dvasyliev](https://github.com/dvasyliev).
+- **Moving mail from one folder to another takes it out of the first.** Move to, a drag onto the sidebar or a quick action added the new folder but left the conversation in the open one too, on most IMAP accounts. It now leaves the open folder, or the open label on Gmail and Fastmail as in Gmail itself, and Undo puts it back. Tags stay on. Thanks, [hubertciebiada](https://github.com/hubertciebiada).
+- **A suggested contact never shows someone else's address as its name.** A sender can write any text as their name, an email address too, so a suggestion in To could look like someone you know while the mail went to the sender. Such names are no longer kept or shown. Thanks, [kurrat](https://github.com/kurrat).
+- **Clicking a notification on Omarchy brings HiTechCloud Mail to the front.** The email opened, but HiTechCloud Mail's window stayed where it was, on another workspace or behind other windows.
+- **Discarding one of two drafts in a conversation keeps the other in Drafts.** The other draft, such as one an assistant had saved, was still there, but its conversation was missing from Drafts until you restarted HiTechCloud Mail. Sending one of them did the same. It now stays even when HiTechCloud Mail checks Drafts at that very moment. Thanks, [sb4m](https://github.com/sb4m), for that part.
+- **Another program on your Linux computer can no longer cut HiTechCloud Mail off from the desktop or fill its memory** with a message made for it. Notifications, the tray and your saved sign-ins depend on that connection.
+- **A message's ⋯ menu always fits on the screen.** Low in the window it opened under its button all the same, so its last items, **Delete** among them, could be cut off. It now opens above the button when there is no room below, and so does the conversation's own ⋯ menu. Thanks, [Snehit70](https://github.com/Snehit70).
+- **Text you select in HiTechCloud Mail on Linux can be pasted with a middle click** in other apps, and tools that act on selected text see it. It works in emails, in what you write and in HiTechCloud Mail's own fields, but never for a password.
+- **Tags on iCloud stay on their emails.** Opening a tag's mailbox showed it empty and took the tag off every email on this computer, though iCloud still had it. Its mailbox now lists them, searching for a tag finds them, and renaming or deleting one reaches them all. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Tags on Zoho Mail show, and can be put on and taken off** without moving the email out of its folder. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **What you do as the connection drops waits for it to come back** on IMAP accounts, instead of failing with “You're offline.” Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **The Text size card always fits on the screen.** Opened from a message low in the window, it could run off the bottom, with most of its slider out of reach. It now opens above its button when there is no room below. Thanks, [Snehit70](https://github.com/Snehit70).
+- **Bullets and numbers sit beside their text again.** In some emails, such as those written in Google Docs, each one was a line above its text, with an empty line after it. Printing did the same. Thanks, [dvasyliev](https://github.com/dvasyliev).
+- **Long lists stay quick all the way down.** A mailbox with many thousands of conversations got slower the further you scrolled, and the scroll bar stopped every 50 conversations. Held at the bottom, it now goes on by itself. Thanks, [sb4m](https://github.com/sb4m).
+- **Notices no longer stay on the screen for good.** When the pointer went from a notice straight out of the window, the notice stayed, the one with Undo too. It now goes after its usual time. Thanks, [sb4m](https://github.com/sb4m).
+- **Tags are called tags, and a deleted one goes at once.** On accounts that keep tags, the toolbar, the menus and the notices said “label”, and the question before deleting a tag could call it a folder. A tag, label or folder you delete now leaves the sidebar right away instead of after the server is done, and comes back if the server refuses. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Old conversations with a draft no longer go missing.** A conversation older than the mail HiTechCloud Mail keeps on your computer, with an unsent draft or a later reply from you, could be left out of its mailbox, and the inbox looked empty if there was nothing else in it.
+- **Adding an account on Linux works after the keyring restarts.** When GNOME Keyring or KWallet had started again while HiTechCloud Mail was open, signing in failed with “The session wrapping the secret does not exist” until you restarted HiTechCloud Mail. Thanks, [dg417](https://github.com/dg417).
+- **A tag stays in the sidebar when its last email loses it**, on Zoho Mail too, until you delete it. Thanks, [kwinchester531](https://github.com/kwinchester531).
+
+## [0.1.93] - 2026-12-31
+
+### Fixed
+
+- **A sender's group keeps its full count.** With **Group mail by sender** on and the whole list loaded, the next check for mail could turn "40" back into "40+" until you scrolled again.
+
+## [0.1.92] - 2026-12-31
+
+### New
+
+- **Search says when it is still looking.** Until there is something to list, you see **Searching mail** instead of an empty list, which looked as if nothing had been found. Thanks, [sb4m](https://github.com/sb4m).
+- **Choose where the next email lands in the list.** When `↓` or `J` goes to one that isn't fully in view, Settings › Reading › **Scroll the next message to** can bring it to the middle or the top, so you see what comes after it. Bottom, as before, stays the default. Thanks, [sb4m](https://github.com/sb4m).
+- **Keep mail you just read under Unread.** Turn on **Keep mail you read under Unread** in Settings › Reading, and conversations you open there stay in the list until you leave it or pick Unread again. Thanks, [sb4m](https://github.com/sb4m).
+- **Move or copy a conversation to another account.** **Move to** (`V`) now lists the folders of your other accounts in the same Space, and you can drag a conversation onto an account in the sidebar to pick one of its folders. Every message is put there first, with its date, star and read state, and only then does the original go to Trash. **Copy to** (`Tab` in Move to) leaves the original where it is. It works between accounts connected over IMAP, Microsoft's and Gmail's with an app password included. Thanks, [kurrat](https://github.com/kurrat).
+- **Smart mailboxes.** Keep a search in the sidebar under a name of your own: pick conditions, like who an email is from or to, its subject, date or attachments, and whether all or any of them have to match. The mail stays where it is, in your inbox too. Press **+** beside **Mailbox** in the sidebar to make one, and right-click it to change or delete it. Your settings backup includes them. Thanks, [sb4m](https://github.com/sb4m).
+- **Assistants can help you set HiTechCloud Mail up.** An assistant you connected can make, change or delete a smart mailbox, and change a few settings of how mail looks and reads, like the theme, the text size or when mail is marked read. HiTechCloud Mail shows you each change first, and only your yes makes it. Accounts, sign-ins, signatures and what assistants may do stay yours alone. Thanks, [sb4m](https://github.com/sb4m).
+- **Assistants can move mail out of Spam.** With the Triage level, an assistant can mark a conversation as not spam, which puts it back in the inbox, or report one as spam. Thanks, [jsardev](https://github.com/jsardev), for the idea.
+
+### Changed
+
+- **HiTechCloud Mail's name has a new look.** Settings › About and the top of printed emails show the new logo, in plain bold capitals.
+- **Search finds words close to those you type.** “invoices” also finds “invoice”, “super nova” finds “supernova”, and files are found by their names. When little is found, words that contain yours count too, and when nothing is, those a letter or two away. Put words in quotes to search for them exactly. Thanks, [sb4m](https://github.com/sb4m).
+
+### Fixed
+
+- **Searching offline looks through all the mail kept on your computer.** It could say you're offline before it had looked, and it stopped at the first 30 results. The error now shows only when nothing is found, and more results load as you scroll. Thanks, [sb4m](https://github.com/sb4m).
+- **Search keeps up better as you type.** In a large mailbox, counting the results for the letters before could hold up the search you wanted. That count now stops as soon as you type something else. Thanks, [sb4m](https://github.com/sb4m).
+- **Pasted text takes your theme's color.** Black, white or grey text copied from a web page, a document or an email kept that color: it barely showed on a dark theme, sometimes in a white box, and white text was sent white, unreadable on the reader's white page. It now has no color of its own, on screen or in the email you send. Real colors stay, as does text on a colored background. Thanks, [1RB](https://github.com/1RB), and [janvier-s](https://github.com/janvier-s) for the report.
+- **Buttons with a shortcut show it when you point at them.** Reply, Reply all, Forward, Move to, All and Unread, Send, and the buttons for several picked conversations, in Files and in Subscriptions didn't. They follow the shortcuts you chose in Settings. Thanks, [sb4m](https://github.com/sb4m).
+- **An open tooltip no longer keeps the window redrawing.** On a Mac and on Windows, the window behind it was drawn again about 12 times a second, even with nothing changing. Thanks, [MDrueke](https://github.com/MDrueke), for the report.
+- **Search is much faster in a large mailbox.** Counting the results, or searching with `is:unread` and the like, read every email it found from start to end. Searching by who an email is to is quick from the second time on, and a search no longer waits while mail is downloading. Thanks, [sb4m](https://github.com/sb4m).
+- **Searches with OR look in the mail on your computer too.** `quote lyon OR paris` and `to:ann OR cc:ann` skipped it, so they were slower and found nothing offline. Thanks, [sb4m](https://github.com/sb4m).
+- **Unread counts keep up in an inbox with categories.** Marking done, moving, reading or undoing changed the inbox's count but left its categories' as they were until the next check, and an Undo made offline could leave the count one too low. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Scroll bars show beside emails in their original formatting.** With **Show scroll bars** on, on a Mac and on Windows, the email covered the bar, which showed only in the reader view. Thanks, [theeseuus](https://github.com/theeseuus), for the report.
+- **A conversation snoozed offline comes back and stays.** If its time passed while HiTechCloud Mail was closed, it came back to the inbox at the next launch and left it again a moment later, for good. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
+- **Undo on the Sending pill always stops that message.** With another message open, the pill closed and the first one was sent all the same. It now comes back on screen, and the one you were writing goes to Drafts. Undo after discarding a draft works the same way. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
+- **A draft the server refuses is no longer lost when you open another message.** With a full mailbox, for example, it could not be opened again and was gone after quitting. It now stays in Drafts on this computer, opens again and says why it was not saved. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
+
 ## [0.1.91-hitechcloud.5] - 2026-12-31
 
 <!-- hitechcloud:keep -->

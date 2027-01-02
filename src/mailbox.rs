@@ -50,6 +50,39 @@ pub(crate) fn in_split(view: View) -> bool {
     view == View::Inbox || SPLIT_TABS.contains(&view)
 }
 
+/// Whether every account's `view` has this account's mail: an inbox category only that of
+/// the accounts whose own categories it is one of.
+pub(super) fn takes_part(
+    settings: &crate::settings::Settings,
+    view: View,
+    account: &crate::settings::AccountRef,
+) -> bool {
+    let style = settings.categories(account);
+    match view.base() {
+        base if SPLIT_TABS.contains(&base) => listing::split_mailboxes(style).contains(&base),
+        _ => listing::takes_part(
+            view,
+            account.kind() != AccountKind::Gmail,
+            settings.has_split(account),
+        ),
+    }
+}
+
+/// Whether what is `pending` for the account goes in every account's `view` on screen: it
+/// is in the Space shown and, for an inbox category, has that category.
+pub(super) fn takes_pending(
+    settings: &crate::settings::Settings,
+    view: View,
+    account: &str,
+) -> bool {
+    spaces::in_shown_space(settings, account)
+        && (!SPLIT_TABS.contains(&view.base())
+            || settings
+                .accounts
+                .iter()
+                .any(|a| a.id == account && takes_part(settings, view, a)))
+}
+
 /// Where a notification's thread (of `account`, with these labels) opens from `current`,
 /// with `shown` the account on screen: `None` to stay, when `current` is an inbox that
 /// lists it (All inboxes, a split tab that takes it, its account's Inbox); else its
@@ -242,8 +275,20 @@ impl HiTechCloudMail {
     /// one reads it from there (`load_body`). But for the open thread and those `prefetch`
     /// would otherwise download again on the way back.
     pub(super) fn listed_light(&self) -> Vec<Mail> {
-        let keep: HashSet<usize> = self
-            .own_rows()
+        // Each account's copy on its own, as the changes made to one find it.
+        let mut listed = crate::data::flatten_mails(self.light_from(0));
+        listed.retain(|copy| !copy.beyond);
+        listed
+    }
+
+    /// The rows from `from` on for `listed_light`.
+    fn light_from(&self, from: usize) -> Vec<Mail> {
+        let own = if from == 0 {
+            self.own_rows()
+        } else {
+            Vec::new()
+        };
+        let keep: HashSet<usize> = own
             .into_iter()
             .take(PREFETCH_AHEAD)
             .chain([self.selected])
@@ -253,13 +298,9 @@ impl HiTechCloudMail {
         let listed_there = self.lists_kept(self.mailbox);
         let cutoff = kept::window_of(&self.settings, &self.account_id)
             .cutoff_ms(chrono::Utc::now().timestamp_millis());
-        // Each account's copy on its own, as the changes made to one find it.
-        let mut listed =
-            crate::data::flatten_mails(light(&self.mails, &self.done, &keep, |mail| {
-                listed_there && in_store(mail, cutoff)
-            }));
-        listed.retain(|copy| !copy.beyond);
-        listed
+        light(&self.mails, &self.done, from, &keep, |mail| {
+            listed_there && in_store(mail, cutoff)
+        })
     }
 
     /// Saves the current listing (minus threads cleared from it) for a later return, as the
@@ -284,6 +325,15 @@ impl HiTechCloudMail {
     /// Switches the list to another mailbox.
     pub(super) fn select_mailbox(&mut self, view: View, cx: &mut Context<Self>) {
         self.switch_mailbox(view, false, cx);
+    }
+
+    /// `view`, or All inboxes for every account's category that none of them lists any more.
+    fn unless_gone(&self, view: View) -> View {
+        let gone = view.is_every()
+            && in_split(view.base())
+            && !self.is_demo()
+            && !self.split_of(true).contains(&view.base());
+        if gone { View::ALL_INBOXES } else { view }
     }
 
     /// The same, on screen before this returns (loading while its stored list is read), for
@@ -316,10 +366,12 @@ impl HiTechCloudMail {
     }
 
     fn switch_mailbox(&mut self, view: View, now: bool, cx: &mut Context<Self>) {
+        let view = self.unless_gone(view);
         if view.is_every() {
             self.leave_unconnected(cx);
         }
         self.leave_subscriptions();
+        self.end_later_run();
         self.leave_sidebar(cx);
         self.show_list(true, cx);
         // The mailbox itself, also when a group is open in it.
@@ -334,6 +386,8 @@ impl HiTechCloudMail {
         self.list_cursor = false;
         // Nothing is open in a mailbox just shown: the reader waits to be asked.
         self.reader_idle = true;
+        // Unread, if it is on, is come back to, the mailbox picked again too.
+        self.let_go_read();
         // Its row lit for Space comes into view.
         self.space_revealed.set(false);
         // A mailbox clicked before, whose list is still being read, is not wanted now.
@@ -378,6 +432,10 @@ impl HiTechCloudMail {
         // An empty All inboxes is out of date once mail has been seen in an Inbox.
         if view.is_every() {
             self.refresh_every_labels();
+        }
+        // Opened from an account's own mailboxes: its sidebar lists every account's labels.
+        if view.is_every() && !self.mailbox.is_every() && !self.is_demo() {
+            self.refresh_labels_everywhere(cx);
         }
         if view == View::ALL_INBOXES
             && self.cache.get(&view).is_some_and(Vec::is_empty)
@@ -457,6 +515,9 @@ impl HiTechCloudMail {
         let view = self.mailbox;
         self.mails.clear();
         self.done.clear();
+        // Rows of the list before: none of them is a row of this one.
+        self.back.clear();
+        self.forward.clear();
         self.forget_undo();
         self.selected = 0;
         self.status = Status::Loading;
@@ -504,7 +565,9 @@ impl HiTechCloudMail {
         self.page_failures = 0;
         self.picked.clear();
         self.group_cursor = None;
+        self.let_go_read();
         self.mailbox = view;
+        self.carry_unread();
         // What was done since the groups' mail was read is not in it.
         self.groups_due = true;
         // What is listed from here is this mailbox's, in the Space shown.
@@ -538,7 +601,7 @@ impl HiTechCloudMail {
                 false,
                 |_| false,
                 |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-                |a| spaces::in_shown_space(&self.settings, a),
+                |a| takes_pending(&self.settings, view, a),
             );
             // Discarded drafts, until a listing no longer has them.
             self.leave_out_hidden_drafts(view, &shown, mails);
@@ -597,13 +660,7 @@ impl HiTechCloudMail {
         }
         self.settings
             .space_accounts()
-            .filter(|account| {
-                listing::takes_part(
-                    view,
-                    account.kind() != AccountKind::Gmail,
-                    self.settings.has_split(account),
-                )
-            })
+            .filter(|account| takes_part(&self.settings, view, account))
             .filter_map(|account| {
                 let store = if account.id == self.account_id {
                     self.store.clone()
@@ -709,7 +766,9 @@ impl HiTechCloudMail {
                         }
                     }
                     listing::sort_newest_first(&mut mails);
-                    found.then_some((mails, pages, whole))
+                    // Nothing from the accounts that have a list, and others have none yet:
+                    // not known to be empty, so it loads.
+                    (found && (whole || !mails.is_empty())).then_some((mails, pages, whole))
                 })
                 .await;
             this.update(cx, |this, cx| this.stored_read(serial, mails, cx))
@@ -875,6 +934,72 @@ impl HiTechCloudMail {
         }
     }
 
+    /// The inbox categories of `account` are these from now on.
+    pub(super) fn set_categories(
+        &mut self,
+        account: &str,
+        style: hitechcloud_mail_core::settings::CategoryStyle,
+        cx: &mut Context<Self>,
+    ) {
+        let before = self.settings.clone();
+        let styles = &mut self.settings.inbox_categories;
+        styles.insert(account.to_string(), style);
+        self.save_settings(cx);
+        self.categories_changed(&before, cx);
+    }
+
+    /// The settings were `before`. Every account's categories whose accounts are others now
+    /// were listed by those: All inboxes opens in place of one that an account no longer has,
+    /// and what is kept of them so far goes, so they are listed again when next shown.
+    pub(super) fn categories_changed(
+        &mut self,
+        before: &crate::settings::Settings,
+        cx: &mut Context<Self>,
+    ) {
+        let accounts = &self.settings.accounts;
+        // In whichever Space they are: another's lists are kept too.
+        let moved = |view: &View| {
+            accounts
+                .iter()
+                .any(|a| takes_part(before, *view, a) != takes_part(&self.settings, *view, a))
+        };
+        let every = SPLIT_TABS.map(View::every);
+        let changed: Vec<View> = every.into_iter().filter(moved).collect();
+        let open = self.mailbox;
+        let left = accounts.iter().any(|a| {
+            takes_pending(before, open, &a.id) && !takes_pending(&self.settings, open, &a.id)
+        });
+        if every.contains(&open) && left {
+            self.select_mailbox_now(View::ALL_INBOXES, cx);
+        }
+        if self
+            .opening
+            .as_ref()
+            .is_some_and(|opening| changed.contains(&opening.view))
+        {
+            self.opening = None;
+        }
+        for view in &changed {
+            self.cache.remove(view);
+            self.group_mail.remove(view);
+            // A page on its way is for a place no longer known, and no list is whole.
+            self.set_all_pages(*view, HashMap::new());
+            self.more_failed.remove(view);
+            self.every_reached.remove(view);
+            for messages in [false, true] {
+                self.checked.remove(&record_of(*view, None, messages));
+            }
+        }
+        for kept in self.space_lists.values_mut() {
+            kept.lists.retain(|(view, _)| !changed.contains(view));
+        }
+        self.left_views
+            .retain(|_, left| !changed.contains(&left.mailbox));
+        for rows in self.pruned.values_mut() {
+            rows.retain(|(view, _)| !changed.contains(view));
+        }
+    }
+
     /// The open mailbox is being checked, and says so.
     pub(super) fn shows_checking(&self) -> bool {
         self.checks.shows_for(self.mailbox, &self.query)
@@ -885,7 +1010,14 @@ impl HiTechCloudMail {
     /// being checked, it is checked once more after that (`keep_up`), however many times
     /// it was asked meanwhile.
     pub(super) fn refresh(&mut self, cx: &mut Context<Self>) {
+        // Its last account with this category turned off, removed or moved to another Space.
+        let view = self.unless_gone(self.mailbox);
+        if view != self.mailbox {
+            self.select_mailbox(view, cx);
+            return;
+        }
         self.more_failed.remove(&self.mailbox);
+        self.older_back_online(cx);
         if self.in_scheduled() {
             self.reread_scheduled(cx);
             self.show_scheduled(cx);
@@ -1531,7 +1663,7 @@ impl HiTechCloudMail {
                 false,
                 |_| false,
                 |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-                |a| spaces::in_shown_space(&self.settings, a),
+                |a| takes_pending(&self.settings, view, a),
             );
             if mails.is_empty() {
                 // Known to be empty, so checking it again needs no loading screen.
@@ -1583,18 +1715,12 @@ impl HiTechCloudMail {
             self.refresh_every_labels();
             self.every_labels
                 .iter()
-                .position(|l| l.name.eq_ignore_ascii_case(name))
+                .position(|l| super::sidebar::is_every_label(l, name))
                 .map(|index| View::every(View::Label(index)))
         } else {
             None
         };
-        // Every account's category that none of them lists any more: All inboxes instead.
-        let view = view.map(|view| {
-            let gone = view.is_every()
-                && in_split(view.base())
-                && !self.split_of(true).contains(&view.base());
-            if gone { View::ALL_INBOXES } else { view }
-        });
+        let view = view.map(|view| self.unless_gone(view));
         // An inbox category the account no longer lists (`shown_split`): not opened.
         let listed =
             |view: &View| view.is_every() || !in_split(*view) || self.shown_split().contains(view);
@@ -1928,7 +2054,13 @@ impl HiTechCloudMail {
             self.known_labels(&account, &thread)
                 .unwrap_or_else(|| vec!["INBOX".to_string()])
         };
-        let go = notification_view(self.mailbox, &self.account_id, &account, &labels);
+        let go =
+            notification_view(self.mailbox, &self.account_id, &account, &labels).or_else(|| {
+                // Every account's category on screen, which the account does not have.
+                let there = !self.mailbox.is_every()
+                    || takes_pending(&self.settings, self.mailbox, &account);
+                (!there).then_some(View::ALL_INBOXES)
+            });
         if let Some(view) = go {
             self.select_mailbox_now(view, cx);
         }
@@ -2049,11 +2181,11 @@ impl HiTechCloudMail {
         }
         let shown = self.account_id.clone();
         // Every account's mailboxes list only the Space shown's: another Space's new mail
-        // waits in `pending` for its own (`spaces::in_shown_space`).
+        // waits in `pending` for its own (`takes_pending`).
         let lists = |view: View| {
             inbox_like(view)
                 && if view.is_every() {
-                    spaces::in_shown_space(&self.settings, account)
+                    takes_pending(&self.settings, view, account)
                 } else {
                     account == shown
                 }
@@ -2075,7 +2207,7 @@ impl HiTechCloudMail {
                     false,
                     |_| false,
                     |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-                    |a| spaces::in_shown_space(&self.settings, a),
+                    |a| takes_pending(&self.settings, view, a),
                 );
                 self.cache.insert(view, flat);
             }
@@ -2095,7 +2227,7 @@ impl HiTechCloudMail {
             false,
             |_| false,
             |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-            |a| spaces::in_shown_space(&self.settings, a),
+            |a| takes_pending(&self.settings, self.mailbox, a),
         );
         // Put in as a listing would be, without counting as one: what is kept in `pending`
         // stays until Gmail's own listing agrees, and a notice on screen stays up. A
@@ -2415,6 +2547,7 @@ impl HiTechCloudMail {
                             },
                         };
                         crate::notes::follow(&*client, &noted);
+                        crate::reply_later::follow(&*client, &noted);
                         looked
                     })
                     .await
@@ -2451,6 +2584,9 @@ impl HiTechCloudMail {
                             if changed || expired {
                                 this.feed_changes += 1;
                                 this.sync_owed = true;
+                                if this.mail_brings_labels(&account) {
+                                    this.refresh_labels(true, cx);
+                                }
                             }
                             // First look, just after the account was opened: mail that arrived
                             // while its list was loading is behind this point, and no later look
@@ -2506,7 +2642,7 @@ impl HiTechCloudMail {
                     })
                     .unwrap_or((None, false));
                 // Blocked senders' mail is moved away first, and never notifies.
-                let Ok((rows, alerts)) = within(cx.background_executor(), move || {
+                let Ok((rows, news)) = within(cx.background_executor(), move || {
                     // Sender and subject for the first few; the rest are summed up.
                     let news = news_of(
                         &*client,
@@ -2519,11 +2655,7 @@ impl HiTechCloudMail {
                         dedup,
                     );
                     let rows = arrivals(&*client, &news, &fresh);
-                    let alerts = pictures.map(|pictures| {
-                        let faces = faces_by_thread(&news, pictures.as_ref());
-                        (news, faces)
-                    });
-                    Ok((rows, alerts))
+                    Ok((rows, news))
                 })
                 .await
                 else {
@@ -2535,11 +2667,11 @@ impl HiTechCloudMail {
                     }
                     // In the lists first, so the notification opens a thread that is there.
                     this.arrived(&account, rows, cx);
-                    if let Some((news, faces)) = alerts {
-                        this.tell_new_mail(&account, &news, &faces);
-                    }
                 })
                 .ok();
+                if let Some(pictures) = pictures {
+                    Self::tell_with_faces(&this, cx, &account, news, pictures).await;
+                }
             }
         })
         .detach();
@@ -2655,6 +2787,12 @@ impl HiTechCloudMail {
         })
     }
 
+    /// Whether `account` still has this connection.
+    fn still_with(&self, account: &str, client: &Arc<mail::Client>) -> bool {
+        self.client_for(Some(account))
+            .is_some_and(|now| Arc::ptr_eq(&now, client))
+    }
+
     /// Keep the queue and feed in order for this account, without waiting
     /// on any other account before applying its arrivals.
     async fn check_other_account(
@@ -2692,7 +2830,6 @@ impl HiTechCloudMail {
                     this.other_stores.get(&id).cloned(),
                     this.db_of(&id),
                     this.account_labels.get(&id).cloned(),
-                    this.tally.stamp(),
                     this.settings
                         .notifies_account(&id)
                         .then(|| this.notification_pictures()),
@@ -2710,7 +2847,6 @@ impl HiTechCloudMail {
             store,
             db,
             labels,
-            stamp,
             pictures,
             screen_filed,
             notify_filed,
@@ -2727,7 +2863,10 @@ impl HiTechCloudMail {
         let account = id.clone();
         let current = client.clone();
         let executor = cx.background_executor().clone();
-        let checked = within(&executor, move || {
+        // What is new first, and on screen: the rest takes a while longer.
+        let (feed, news_store, noted) = (client.clone(), store.clone(), account.clone());
+        let looked = within(&executor, move || {
+            let client = feed;
             let mut swept = from.is_none();
             let (at, fresh, filed, changed) = match from {
                 None => (client.profile()?.1, Vec::new(), Vec::new(), false),
@@ -2750,7 +2889,54 @@ impl HiTechCloudMail {
                     Err(error) => return Err(error),
                 },
             };
-            crate::notes::follow(&*client, &account);
+            crate::notes::follow(&*client, &noted);
+            crate::reply_later::follow(&*client, &noted);
+            // Blocked senders: moved away, and no notification.
+            let news = news_of(
+                &*client,
+                news_store.as_deref(),
+                &fresh,
+                filed,
+                notify_filed,
+                only,
+                &muted,
+                dedup,
+            );
+            let rows = arrivals(&*client, &news, &fresh);
+            anyhow::Ok((at, rows, news, changed, swept))
+        })
+        .await;
+        let shown = this.update(cx, |this, cx| {
+            // A switch keeps the client. A sign-out or new connection
+            // invalidates both successful results and late errors.
+            if !this.still_with(&id, &current) {
+                return None;
+            }
+            this.feed_checked(&id, looked.as_ref().err(), cx);
+            let (at, rows, news, changed, swept) = looked.ok()?;
+            // Checked meanwhile from the same place by the shown account's loop (around a
+            // switch): what came in was told there, so it is not told twice, and the place
+            // it reached is not taken back.
+            let told = this.notify_feeds.get(&id) != asked.as_ref();
+            if !told {
+                this.notify_feeds.insert(id.clone(), at);
+                // In All inboxes first, so the notification opens a thread that is there.
+                this.arrived(&id, rows, cx);
+                cx.notify();
+            }
+            let owed = this.feeds_owed.entry(id.clone()).or_default();
+            owed.changed |= changed;
+            owed.swept |= swept;
+            let pictures = pictures.filter(|_| !told);
+            Some((news, pictures, *owed, this.tally.stamp()))
+        });
+        let Ok(Some((news, pictures, Owed { changed, swept }, stamp))) = shown else {
+            return;
+        };
+        if let Some(pictures) = pictures {
+            Self::tell_with_faces(&this, cx, &id, news, pictures).await;
+        }
+        let checked = within(&executor, move || {
             // Its labels as its store last kept them, when not listed this
             // session (`read_labels`).
             let labels = labels.filter(|l| !l.is_empty()).unwrap_or_else(|| {
@@ -2762,22 +2948,11 @@ impl HiTechCloudMail {
             });
             let ids = listing::count_ids(labels.iter().map(|l| l.id.as_str()));
             let counts = catch_up_other(&*client, db.as_deref(), &ids, changed);
-            // Blocked senders: moved away, and no notification. Then the filters.
+            // What blocked senders left in its inbox, then the filters.
             if swept && let Some(store) = &store {
                 crate::blocking::sweep(&*client, store);
                 hitechcloud_mail_core::filters::sweep(&*client, store);
             }
-            let news = news_of(
-                &*client,
-                store.as_deref(),
-                &fresh,
-                filed,
-                notify_filed,
-                only,
-                &muted,
-                dedup,
-            );
-            let rows = arrivals(&*client, &news, &fresh);
             // The inbox's, from the counts when they were just asked (not
             // when blocked mail was just swept out of it).
             let unread = counts
@@ -2785,10 +2960,6 @@ impl HiTechCloudMail {
                 .filter(|_| !swept)
                 .and_then(|counts| counts.get("INBOX"))
                 .map_or_else(|| listing::inbox_unread(&*client), |c| c.0);
-            let alerts = pictures.map(|pictures| {
-                let faces = faces_by_thread(&news, pictures.as_ref());
-                (news, faces)
-            });
             // Snoozes kept with this account. `send_due` sends its scheduled mail: it knows
             // what is being edited.
             let mut woken = Vec::new();
@@ -2805,53 +2976,40 @@ impl HiTechCloudMail {
                     }
                 }
             }
-            anyhow::Ok((at, alerts, changed, unread, woken, rows, counts))
+            anyhow::Ok((unread, woken, counts))
         })
         .await;
         // What its store did (snoozes woken) is done whatever its connection is by now;
-        // only the feed's answer belongs to the one that asked.
+        // only the counts belong to the one that was asked.
         let (checked, kept) = match checked {
-            Ok((at, alerts, changed, unread, kept, rows, counts)) => {
-                (Ok((at, alerts, changed, unread, rows, counts)), Some(kept))
-            }
+            Ok((unread, kept, counts)) => (Ok((unread, counts)), Some(kept)),
             Err(error) => (Err(error), None),
         };
         this.update(cx, |this, cx| {
-            // A switch keeps the client. A sign-out or new connection
-            // invalidates both successful results and late errors.
-            let current_now = this
-                .client_for(Some(&id))
-                .is_some_and(|now| Arc::ptr_eq(&now, &current));
-            let mut feed = None;
-            if current_now {
-                this.feed_checked(&id, checked.as_ref().err(), cx);
-                if let Ok((at, alerts, changed, unread, rows, counts)) = checked {
-                    // Checked meanwhile from the same place by the shown account's loop
-                    // (around a switch): what came in was told there, so it is not told
-                    // twice, and the place it reached is not taken back.
-                    let told = this.notify_feeds.get(&id) != asked.as_ref();
-                    let (alerts, rows) = if told {
-                        (None, Vec::new())
-                    } else {
-                        this.notify_feeds.insert(id.clone(), at);
-                        (alerts, rows)
-                    };
-                    // Not over a change made here since it was asked.
-                    if this.tally.fresh(&id, stamp) {
-                        this.account_unread.insert(id.clone(), unread);
-                        if let Some(counts) = counts {
-                            crate::tally::keep(
-                                &this.account_id,
-                                &id,
-                                counts,
-                                &mut this.counts,
-                                &mut this.account_counts,
-                            );
+            let mut caught_up = false;
+            if this.still_with(&id, &current) {
+                match checked {
+                    Ok((unread, counts)) => {
+                        caught_up = true;
+                        this.feeds_owed.remove(&id);
+                        // Not over a change made here since it was asked.
+                        if this.tally.fresh(&id, stamp) {
+                            this.account_unread.insert(id.clone(), unread);
+                            if let Some(counts) = counts {
+                                crate::tally::keep(
+                                    &this.account_id,
+                                    &id,
+                                    counts,
+                                    &mut this.counts,
+                                    &mut this.account_counts,
+                                );
+                            }
+                            this.keep_tally(&id);
                         }
-                        this.keep_tally(&id);
+                        this.count_elsewhere(Some(&id), cx);
                     }
-                    this.count_elsewhere(Some(&id), cx);
-                    feed = Some((alerts, changed, rows));
+                    // Done at the next look (`feeds_owed`).
+                    Err(error) => this.feed_checked(&id, Some(&error), cx),
                 }
             }
             // Still signed in, whichever connection it has now.
@@ -2885,14 +3043,13 @@ impl HiTechCloudMail {
                     }
                 }
             }
-            if let Some((alerts, changed, rows)) = feed {
+            if caught_up {
                 if changed {
                     this.feed_changes += 1;
                 }
-                // In All inboxes first, so the notification opens a thread that is there.
-                this.arrived(&id, rows, cx);
-                if let Some((news, faces)) = alerts {
-                    this.tell_new_mail(&id, &news, &faces);
+                let now = changed && this.mail_brings_labels(&id);
+                if this.mailbox.is_every() && spaces::in_shown_space(&this.settings, &id) {
+                    this.refresh_labels_of(&id, now, false, cx);
                 }
                 if changed && this.mailbox.is_every() && this.mailbox.base() != View::Search {
                     // Listed again once for the accounts whose answers come in together.
@@ -2901,6 +3058,32 @@ impl HiTechCloudMail {
                 }
             }
             cx.notify();
+        })
+        .ok();
+    }
+
+    /// `tell_new_mail`, once the senders' pictures are found (`FACE_WAIT` at most): the mail
+    /// is listed by then.
+    async fn tell_with_faces(
+        this: &gpui::WeakEntity<Self>,
+        cx: &mut gpui::AsyncApp,
+        account: &str,
+        news: hitechcloud_mail_core::notifying::NewMail,
+        pictures: Option<NotificationPictures>,
+    ) {
+        if news.fresh.is_empty() {
+            return;
+        }
+        let (news, faces) = cx
+            .background_spawn(async move {
+                let faces = faces_by_thread(&news, pictures.as_ref());
+                (news, faces)
+            })
+            .await;
+        this.update(cx, |this, _| {
+            if this.client_for(Some(account)).is_some() {
+                this.tell_new_mail(account, &news, &faces);
+            }
         })
         .ok();
     }
@@ -2957,6 +3140,9 @@ impl HiTechCloudMail {
         }
         if self.in_files() {
             self.load_files(cx);
+            return;
+        }
+        if self.list_later_kept(cx) {
             return;
         }
         if self.mailbox.base() == View::Search && self.search_kept_only(cx) {
@@ -3018,12 +3204,12 @@ impl HiTechCloudMail {
         cx.spawn(async move |this, cx| {
             let result = within_unless(cx.background_executor(), stop, move || {
                 let mut page = crate::checking::interactive_if(interactive, || {
-                    if let Some((account, asks @ crate::notes::Asks::Only(_))) = &notes {
+                    if let Some((account, asks)) = notes.as_ref().filter(|(_, asks)| asks.alone()) {
                         let (email, history_id) = client.profile()?;
                         return anyhow::Ok(listing::FirstPage {
                             email,
                             history_id,
-                            threads: crate::notes::found(&*client, account, asks),
+                            threads: crate::notes::found_alone(&*client, account, asks)?,
                             labels: None,
                             counts: HashMap::new(),
                             next_page: None,
@@ -3045,6 +3231,7 @@ impl HiTechCloudMail {
                     )
                 })?;
                 crate::notes::follow(&*client, &noted);
+                crate::reply_later::follow(&*client, &noted);
                 if let Some((account, asks)) = &notes
                     && matches!(asks, crate::notes::Asks::Also(_))
                 {
@@ -3151,10 +3338,10 @@ impl HiTechCloudMail {
         }
     }
 
-    /// Every account's labels by name (`every_labels`): the one shown's, and the others' as
+    /// Every account's labels (`every_labels`): the one shown's, and the others' as
     /// their stores last kept them, read as each store opened (`read_labels`) or handed over
-    /// when the account stopped being shown. An open label of every account's stays open by
-    /// name when the list moves under it. Nothing is read from disk here: a store's read
+    /// when the account stopped being shown. An open label of theirs stays open when the list
+    /// moves under it. Nothing is read from disk here: a store's read
     /// waits for its queued writes, and this runs on the window's thread.
     pub(super) fn refresh_every_labels(&mut self) {
         let accounts = &self.settings.accounts;
@@ -3190,29 +3377,42 @@ impl HiTechCloudMail {
         true
     }
 
-    /// Every account's labels by name again, from the lists in memory (the account shown's
+    /// Every account's labels again, account by account, from the lists in memory (the account shown's
     /// and `account_labels`), keeping a label of every account's open if it still exists.
     pub(super) fn merge_every_labels(&mut self) {
         let open = match self.mailbox.base() {
-            View::Label(index) if self.mailbox.is_every() => {
-                self.every_labels.get(index).map(|l| l.name.to_lowercase())
-            }
+            View::Label(index) if self.mailbox.is_every() => self.every_labels.get(index).cloned(),
             _ => None,
         };
         let grouped = self.grouped_labels();
         // The Space shown's accounts' (`spaces.rs`).
-        self.every_labels = listing::labels_by_name(
+        let now = labels_by_account(
             self.settings
                 .space_accounts()
                 .map(|account| (account.id.as_str(), self.labels_of(&account.id))),
         );
+        let moved = |index: usize| {
+            now.get(index).map(|l| &l.ids) != self.every_labels.get(index).map(|l| &l.ids)
+        };
+        // Their mailboxes in memory are kept by position, which may have moved.
+        let stale = |view: &View| {
+            view.is_every() && matches!(view.base(), View::Label(index) if moved(index))
+        };
+        self.cache.retain(|view, _| !stale(view));
+        self.all_next.retain(|view, _| !stale(view));
+        self.next_pages.retain(|view, _| !stale(view));
+        self.more_failed.retain(|view| !stale(view));
+        self.every_reached.retain(|view, _| !stale(view));
+        for index in (0..now.len().max(self.every_labels.len())).filter(|index| moved(*index)) {
+            for messages in [false, true] {
+                let view = View::every(View::Label(index));
+                self.checked.remove(&record_of(view, None, messages));
+            }
+        }
+        self.every_labels = now;
         self.forget_moved_groups(grouped);
-        if let Some(name) = open {
-            match self
-                .every_labels
-                .iter()
-                .position(|l| l.name.to_lowercase() == name)
-            {
+        if let Some(open) = open {
+            match self.every_labels.iter().position(|l| l.ids == open.ids) {
                 Some(index) => self.mailbox = View::every(View::Label(index)),
                 None => self.mailbox = View::ALL_INBOXES,
             }
@@ -3229,13 +3429,7 @@ impl HiTechCloudMail {
     ) -> Vec<(String, Arc<mail::Client>, Option<String>)> {
         self.settings
             .space_accounts()
-            .filter(|account| {
-                listing::takes_part(
-                    view,
-                    account.kind() != AccountKind::Gmail,
-                    self.settings.has_split(account),
-                )
-            })
+            .filter(|account| takes_part(&self.settings, view, account))
             // A search of one account (not the one shown) asks only it.
             .filter(|account| {
                 view.base() != View::Search
@@ -3372,15 +3566,16 @@ impl HiTechCloudMail {
                             .as_deref()
                             .filter(|_| view.base() == View::Search)
                             .map_or(crate::notes::Asks::Nothing, crate::notes::Asks::of);
-                        let noted = || {
-                            crate::notes::found(&*client, &account, &asks)
-                                .into_iter()
+                        let own = |found: Vec<mail::Summary>| {
+                            (found.into_iter())
                                 .map(|summary| listing::of_account::<Mail>(summary, &account))
                         };
+                        let noted = || own(crate::notes::found(&*client, &account, &asks));
                         let kept_mail = db.clone();
                         let (mut part, refills) = match db {
-                            _ if matches!(asks, crate::notes::Asks::Only(_)) => {
-                                ((noted().collect(), None, 0), false)
+                            _ if asks.alone() => {
+                                let found = crate::notes::found_alone(&*client, &account, &asks)?;
+                                ((own(found).collect(), None, 0), false)
                             }
                             // Kept: the account's feed applied, then its kept rows.
                             Some(db)
@@ -3812,7 +4007,8 @@ impl HiTechCloudMail {
     /// A search's answer of `check` from the servers (`answer`), with what the kept mail
     /// found for it (`search_found_here`) of the accounts `heard` put in at its dates
     /// (`listing::with_found_here`): an account whose answer has a next page (`more`) takes
-    /// only the hits as new as its last row.
+    /// only the hits as new as its last row. A smart mailbox keeps them all: its next pages
+    /// go in at their dates (`append_page`).
     pub(super) fn with_found_here(
         &self,
         check: u64,
@@ -3826,6 +4022,7 @@ impl HiTechCloudMail {
         if *of != check {
             return;
         }
+        let smart = self.smart_shown().is_some();
         let here: Vec<Mail> = here
             .iter()
             .filter(|m| heard(self.account_of(m)))
@@ -3835,7 +4032,7 @@ impl HiTechCloudMail {
             answer,
             here,
             |m| self.account_of(m).to_string(),
-            |account| more(account),
+            |account| !smart && more(account),
             |m| self.thread_key(m),
             |m| m.timestamp_ms,
         );
@@ -4074,11 +4271,12 @@ impl HiTechCloudMail {
         } else {
             Vec::new()
         };
-        let visible = self.visible();
+        // Those folded away are in the mailbox all the same.
+        let listed = self.all_listed();
         let found: Vec<(String, u32)> = whole
             .into_iter()
             .map(|account| {
-                let rows = visible
+                let rows = listed
                     .iter()
                     .map(|&i| &self.mails[i])
                     .filter(|m| self.account_of(m) == account);
@@ -4754,11 +4952,10 @@ impl HiTechCloudMail {
         if self.store_has(account, &now) {
             without_text(&mut now.row);
         }
+        self.shift_smart_counts(account, mail, change);
         let pending = &mut self.pending;
-        for kept in pending.rows_of(account, &thread) {
-            kept.starred = now.starred;
-            kept.unread = now.unread;
-        }
+        pending.show_as(account, &thread, &now);
+        pending.mark(account, &now);
         let (into, out_of) = reflected(change);
         // A shared mailbox's thread is never in the account's own mailboxes: archived,
         // trashed or marked spam, it goes to that mailbox's folder, listed from the server.
@@ -5444,6 +5641,8 @@ impl HiTechCloudMail {
         } else {
             30
         };
+        // Each account's share of what a page of one mailbox would be.
+        let most = (kept::kept_page(self.mails.len()) / asked.len()).max(count);
         let query = self.query.clone();
         let started = pages.clone();
         let messages = self.messages_in(view);
@@ -5462,26 +5661,28 @@ impl HiTechCloudMail {
                             view.base(),
                             label.as_deref(),
                             count,
+                            most,
                             from.as_deref(),
                             messages,
                         )
                     });
                     async move {
-                        let (listing, refills) = match listing.await {
-                            Ok((listed, refills)) => (Ok(listed), refills),
-                            Err(error) => (Err(error), false),
+                        let (listing, refills, here) = match listing.await {
+                            Ok((listed, refills, here)) => (Ok(listed), refills, here),
+                            Err(error) => (Err(error), false, false),
                         };
-                        ((id, page, listing), refills)
+                        ((id, page, listing), refills, here)
                     }
                 },
             ))
             .await;
             let refilled: Vec<String> = results
                 .iter()
-                .filter(|(_, refills)| *refills)
-                .map(|((id, _, _), _)| id.clone())
+                .filter(|(_, refills, _)| *refills)
+                .map(|((id, _, _), ..)| id.clone())
                 .collect();
-            let results: Vec<kept::MoreOf> = results.into_iter().map(|(more, _)| more).collect();
+            let here = results.iter().all(|(.., here)| *here);
+            let results: Vec<kept::MoreOf> = results.into_iter().map(|(more, ..)| more).collect();
             this.update(cx, |this, cx| {
                 if this.account_gen != generation {
                     return;
@@ -5500,6 +5701,7 @@ impl HiTechCloudMail {
                     return;
                 }
                 let mut pages = this.all_next.get(&view).cloned().unwrap_or_default();
+                this.pages_here = here;
                 let mut list = crate::data::flatten_mails(this.listed());
                 let before = list.len();
                 // A listing made meanwhile has other pages: what is not from them is left.
@@ -5527,24 +5729,73 @@ impl HiTechCloudMail {
         .detach();
     }
 
-    /// The ids of the threads the list has loaded, which a page does not list twice.
-    pub(super) fn loaded_ids(&self) -> HashSet<String> {
+    /// Those of a page's `ids` the list has loaded, which it does not list twice. Looked for
+    /// from the page's side: a long list's every id was copied for each page of it.
+    pub(super) fn loaded_among<'a>(&self, ids: impl Iterator<Item = &'a str>) -> HashSet<String> {
+        let ids: HashSet<&str> = ids.collect();
         let loaded = self.mails.iter().filter(|mail| !mail.beyond);
-        loaded.filter_map(|mail| mail.id.clone()).collect()
+        loaded
+            .filter_map(|mail| mail.id.as_ref())
+            .filter(|id| ids.contains(id.as_str()))
+            .cloned()
+            .collect()
+    }
+
+    /// A search's next page, with what was done here to its rows since (`Pending::search`).
+    /// Any other mailbox's is left as it is.
+    pub(super) fn search_page_now(&self, page: &mut Vec<Mail>) {
+        if self.mailbox.base() == View::Search {
+            let whose = |mail: &Mail| self.account_of(mail).to_string();
+            self.pending.search(page, |_| false, whose);
+        }
     }
 
     /// The next page's rows at the end of the list. With rows further down there for a
     /// group (`Mail::beyond`), the page goes in before them.
-    pub(super) fn append_page(&mut self, fresh: Vec<Mail>, cx: &mut Context<Self>) {
+    pub(super) fn append_page(&mut self, mut fresh: Vec<Mail>, cx: &mut Context<Self>) {
+        self.search_page_now(&mut fresh);
+        // What the kept mail found goes further down than the servers' pages so far.
+        if self.smart_shown().is_some() && !fresh.is_empty() {
+            let mut list = self.listed();
+            crate::listing::insert_by_date(
+                &mut list,
+                fresh,
+                |m| self.thread_key(m),
+                |m| m.timestamp_ms,
+            );
+            self.put_on_screen(list, false, cx);
+            return;
+        }
         if self.mails.iter().any(|mail| mail.beyond) {
             let mut list = self.listed();
             list.extend(fresh);
             self.put_on_screen(list, false, cx);
             return;
         }
+        let from = self.mails.len();
         self.done.extend(std::iter::repeat_n(false, fresh.len()));
         self.mails.extend(fresh);
-        self.cache.insert(self.mailbox, self.listed_light());
+        self.keep_page(from);
+    }
+
+    /// Adds the rows listed from `from` on to the copy kept of the mailbox. The whole list
+    /// was copied for each page, so a page took longer the further down it was. It still is
+    /// when the copy is not of the rows above it: a cleared thread, the copies of one message.
+    pub(super) fn keep_page(&mut self, from: usize) {
+        let above = self.done[..from].iter().filter(|done| !**done).count();
+        let combined = |mail: &Mail| !mail.duplicates.is_empty();
+        let as_listed = self
+            .cache
+            .get(&self.mailbox)
+            .is_some_and(|kept| kept.len() == above);
+        if !as_listed || self.mails[from..].iter().any(combined) {
+            self.cache.insert(self.mailbox, self.listed_light());
+            return;
+        }
+        let page = self.light_from(from);
+        if let Some(kept) = self.cache.get_mut(&self.mailbox) {
+            kept.extend(page);
+        }
     }
 
     /// Waits a moment with the next page: changes are still on their way.
@@ -5574,6 +5825,19 @@ impl HiTechCloudMail {
         let left =
             from_screen(self.list_scroll.max_offset().y) + from_screen(self.list_scroll.offset().y);
         page_due(left, from_screen(self.list_scroll.bounds().size.height))
+    }
+
+    /// As `near_list_end`, for the mailbox's own pages. Read from the mail kept here they
+    /// cost next to nothing, so as much is kept ready below as was scrolled through: a long
+    /// throw, or the scroll bar dragged down, does not stop at the end of a page.
+    pub(super) fn page_near(&self) -> bool {
+        if self.near_list_end() {
+            return true;
+        }
+        let down = -from_screen(self.list_scroll.offset().y);
+        let left = from_screen(self.list_scroll.max_offset().y) - down;
+        let view_h = from_screen(self.list_scroll.bounds().size.height);
+        self.pages_here && self.open_group.is_none() && left < ready_ahead(down, view_h)
     }
 
     /// Whether the list has a height yet (it is laid out once drawn).
@@ -5679,11 +5943,12 @@ impl HiTechCloudMail {
                 match result {
                     Ok((threads, next)) => {
                         this.page_failures = 0;
+                        this.pages_here = false;
                         match next {
                             Some(page) => this.next_pages.insert(view, page),
                             None => this.next_pages.remove(&view),
                         };
-                        let known = this.loaded_ids();
+                        let known = this.loaded_among(threads.iter().map(|s| s.id.as_str()));
                         let fresh: Vec<Mail> = threads
                             .into_iter()
                             .filter(|s| !known.contains(&s.id))
@@ -5738,6 +6003,16 @@ impl HiTechCloudMail {
             self.counted = None;
             self.relisted.clear();
             self.relist_labels(cx);
+            if self.mailbox.is_every() {
+                let shown = self.account_id.clone();
+                let others: Vec<String> = (self.settings.space_accounts())
+                    .map(|a| a.id.clone())
+                    .filter(|id| *id != shown)
+                    .collect();
+                for account in others {
+                    self.refresh_labels_of(&account, true, true, cx);
+                }
+            }
             self.refresh(cx);
             // One that was running quietly is what was asked for now.
             self.checks.show();
@@ -5942,6 +6217,22 @@ fn timed_step<T>(step: &str, work: impl FnOnce() -> T) -> T {
     done
 }
 
+/// Every account's labels under All inboxes, account by account, each in its account's order:
+/// a label is one account's own, so two by one name are two. A shared mailbox's folders are
+/// not the account's own: they are left out.
+pub(super) fn labels_by_account<'a>(
+    accounts: impl IntoIterator<Item = (&'a str, &'a [mail::Label])>,
+) -> Vec<listing::NamedLabel> {
+    let own = |(account, labels): (&'a str, &'a [mail::Label])| {
+        let own = labels.iter().filter(|label| label.shared.is_none());
+        own.map(move |label| listing::NamedLabel {
+            name: label.name.trim().to_string(),
+            ids: vec![(account.to_string(), label.id.clone())],
+        })
+    };
+    accounts.into_iter().flat_map(own).collect()
+}
+
 /// The records (`record_of`) of every account's mailboxes, with `labels` of their labels
 /// (`every_labels`): conversations and messages one by one, as `record_for` names them.
 fn every_records(labels: usize) -> impl Iterator<Item = String> {
@@ -5990,9 +6281,10 @@ fn every_kept(
 }
 
 /// One account's next page in every account's `view`, from `from` (the top when `None`):
-/// from its kept mail when the token is the store's, else from the server. Rows marked with
-/// the account, and whether a list of messages was kept (`kept::refills`). Blocking
-/// (network).
+/// from its kept mail when the token is the store's (`most` rows of it where they are all
+/// kept, `count` elsewhere), else from the server. Rows marked with the account, whether a
+/// list of messages was kept (`kept::refills`), and whether the page is all from the kept
+/// mail. Blocking (network).
 #[allow(clippy::too_many_arguments)]
 fn more_of_account(
     client: &mail::Client,
@@ -6002,14 +6294,23 @@ fn more_of_account(
     view: View,
     label_id: Option<&str>,
     count: usize,
+    most: usize,
     from: Option<&str>,
     messages: bool,
-) -> anyhow::Result<(kept::NextPage, bool)> {
+) -> anyhow::Result<(kept::NextPage, bool, bool)> {
     let kept = from.map_or(Some(None), |from| kept::as_kept(from).map(Some));
     if let (Some(db), Some(cursor)) = (db, kept)
         && hitechcloud_mail_core::mailstore::stored_name(view, label_id).is_some()
     {
-        let mut page = kept::page_of(client, db, view, label_id, cursor, count, messages)?;
+        let (mut page, here) = match cursor {
+            Some(cursor) => {
+                kept::page_after(client, db, view, label_id, cursor, most, count, messages)?
+            }
+            None => {
+                let page = kept::page_of(client, db, view, label_id, None, count, messages)?;
+                (page, false)
+            }
+        };
         screened_new(client, store, view, &mut page.rows, from.is_none());
         let refills = kept::refills(&page, messages);
         let rows = page
@@ -6017,7 +6318,8 @@ fn more_of_account(
             .into_iter()
             .map(|row| kept::kept_mail(row, Some(account)))
             .collect();
-        return Ok(((rows, kept::next_token(page.more, page.cursor)), refills));
+        let next = kept::next_token(page.more, page.cursor);
+        return Ok(((rows, next), refills, here));
     }
     // A cursor of kept mail that is not open any more: never sent to the server.
     if from.is_some_and(|from| kept::as_kept(from).is_some()) {
@@ -6029,7 +6331,7 @@ fn more_of_account(
         .map(|summary| Mail::of_account(summary, account))
         .collect();
     screened(store, view, &mut rows);
-    Ok(((rows, next), false))
+    Ok(((rows, next), false, false))
 }
 
 /// Whether a row is of the conversation `id` names (a thread's id, or one of its messages'
@@ -6249,6 +6551,15 @@ fn code_in(mail: &mail::Summary) -> Option<String> {
     }
     let text = hitechcloud_mail_core::rich::from_text(vec![start.to_string()]);
     hitechcloud_mail_core::codes::offered(&mail.subject, &text, mail.authenticity, None, false)
+}
+
+/// What is left to do for an account not shown, its new mail listed (`feeds_owed`).
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Owed {
+    /// Its kept mail and its counts do not have the last changes.
+    pub(super) changed: bool,
+    /// What blocked senders left in its inbox is to be moved away.
+    pub(super) swept: bool,
 }
 
 /// Where notification pictures are looked up, and the sources to ask.
@@ -6797,6 +7108,7 @@ pub(super) fn loaded(rows: Vec<crate::data::Row>) -> Vec<Mail> {
 fn light(
     mails: &[Mail],
     done: &[bool],
+    from: usize,
     keep: &HashSet<usize>,
     held: impl Fn(&Mail) -> bool,
 ) -> Vec<Mail> {
@@ -6804,6 +7116,7 @@ fn light(
         .iter()
         .enumerate()
         .zip(done)
+        .skip(from)
         .filter(|((_, mail), done)| !**done && !mail.beyond)
         .map(|((i, mail), _)| {
             let mut mail = mail.clone();
@@ -6875,7 +7188,7 @@ mod light_tests {
         let mails = threads();
         let mut done = vec![false; mails.len()];
         done[2] = true;
-        let kept = light(&mails, &done, &HashSet::from([1]), |_| true);
+        let kept = light(&mails, &done, 0, &HashSet::from([1]), |_| true);
         assert_eq!(kept.len(), mails.len() - 1, "a thread done is left out");
         assert!(!kept[0].loaded && kept[0].html.is_none());
         assert!(kept[0].body.is_empty() && !kept[0].has_html());
@@ -6897,7 +7210,13 @@ mod light_tests {
     #[test]
     fn a_cached_list_keeps_every_message_s_headers() {
         let mails = threads();
-        let kept = light(&mails, &vec![false; mails.len()], &HashSet::new(), |_| true);
+        let kept = light(
+            &mails,
+            &vec![false; mails.len()],
+            0,
+            &HashSet::new(),
+            |_| true,
+        );
         let headers = |m: &Mail| -> Vec<crate::data::Header> {
             m.earlier.iter().map(|e| e.header.clone()).collect()
         };
@@ -6938,7 +7257,7 @@ mod light_tests {
         mails[0].id = Some(id.into());
         mails[0].labels = vec!["DRAFT".into()];
         assert!(!in_store(&mails[0], None), "only in memory");
-        let kept = light(&mails, &vec![false; mails.len()], &HashSet::new(), |m| {
+        let kept = light(&mails, &vec![false; mails.len()], 0, &HashSet::new(), |m| {
             in_store(m, None)
         });
         assert!(kept[0].loaded && kept[0].body.len() == mails[0].body.len());
@@ -6960,12 +7279,14 @@ mod light_tests {
         assert!(in_store(&mails[0], None), "a window of everything");
         assert!(!in_store(&mails[3], None));
         let all = vec![false; mails.len()];
-        let kept = light(&mails, &all, &HashSet::new(), |m| in_store(m, Some(cutoff)));
+        let kept = light(&mails, &all, 0, &HashSet::new(), |m| {
+            in_store(m, Some(cutoff))
+        });
         assert!(kept[0].loaded && kept[0].html == mails[0].html);
         assert!(!kept[1].loaded && !kept[2].loaded);
         assert!(kept[3].loaded);
         // A mailbox the store does not list (Snoozed, a label not known yet): all whole.
-        let kept = light(&mails, &all, &HashSet::new(), |_| false);
+        let kept = light(&mails, &all, 0, &HashSet::new(), |_| false);
         assert!(kept.iter().zip(&mails).all(|(k, m)| k.loaded == m.loaded
             && k.body.len() == m.body.len()
             && k.html == m.html));
@@ -6979,6 +7300,9 @@ const PREFETCH_AHEAD: usize = 3;
 /// How many of the list's own heights before its end the next page starts loading: far
 /// enough ahead that a page is there before a steady scroll reaches the end.
 const LOOKAHEAD_SCREENS: f32 = 2.5;
+
+/// The most of its own heights kept ready below a list kept here (`page_near`).
+const READY_SCREENS: f32 = 60.;
 
 /// Drops what an account blocks from a page of an inbox (`crate::blocking::Screen`: the Blocked
 /// label and the blocked senders, from its store), so blocked mail never shows in one, not
@@ -7022,6 +7346,11 @@ pub(super) fn screened_new<T: listing::Listed>(
 /// `view_h` points tall. Not before the list has a height: it would always look due.
 fn page_due(left: f32, view_h: f32) -> bool {
     view_h > 0. && left < view_h * LOOKAHEAD_SCREENS
+}
+
+/// How much of a list kept here is ready below its view, scrolled `down` points.
+fn ready_ahead(down: f32, view_h: f32) -> f32 {
+    down.min(view_h * READY_SCREENS)
 }
 
 /// Whether a page asked for from `asked` still follows the list: a check that listed the
@@ -7522,6 +7851,13 @@ mod paging_tests {
     }
 
     #[test]
+    fn a_list_kept_here_is_ready_as_far_as_it_was_scrolled() {
+        assert_eq!(ready_ahead(0., 800.), 0.);
+        assert_eq!(ready_ahead(9_000., 800.), 9_000.);
+        assert_eq!(ready_ahead(900_000., 800.), 48_000.);
+    }
+
+    #[test]
     fn a_list_not_laid_out_yet_asks_for_nothing() {
         assert!(!page_due(0., 0.));
         assert!(!page_due(-10., 0.));
@@ -7722,21 +8058,29 @@ pub(super) struct Gathered {
 /// requests, few enough that each batch answers quickly and the list moves as they land.
 pub(super) const BATCH: usize = 100;
 
-/// The gathered changes in batches for `Step::run_all`, in order: each a run of one
-/// account's same change, a thread at most once, `BATCH` at most.
+/// The gathered changes in batches for `Step::run_all`: each one account's same change, a
+/// thread at most once, `BATCH` at most. A thread's own changes stay in the order they were
+/// made; between threads it does not matter, so those of accounts listed together (All
+/// inboxes), or a change and the one that goes with it, still go a batch at a time.
 fn batches(gathered: Vec<Gathered>) -> Vec<Vec<Gathered>> {
     let mut batches: Vec<Vec<Gathered>> = Vec::new();
+    // The batch each account's change is being added to, and the last one each thread is in.
+    let mut open = HashMap::new();
+    let mut last: HashMap<(String, String), usize> = HashMap::new();
     for g in gathered {
-        let joins = batches.last().is_some_and(|batch| {
-            batch.len() < BATCH
-                && batch[0].account == g.account
-                && batch[0].change == g.change
-                && !batch.iter().any(|b| b.id == g.id)
-        });
-        match batches.last_mut() {
-            Some(batch) if joins => batch.push(g),
-            _ => batches.push(vec![g]),
+        let change = std::mem::discriminant(&g.change);
+        let of = open
+            .entry((g.account.clone(), change))
+            .or_insert(usize::MAX);
+        let thread = (g.account.clone(), g.id.clone());
+        let joins = batches.get(*of).is_some_and(|batch| batch.len() < BATCH)
+            && last.get(&thread).is_none_or(|last| *last < *of);
+        if !joins {
+            *of = batches.len();
+            batches.push(Vec::new());
         }
+        last.insert(thread, *of);
+        batches[*of].push(g);
     }
     batches
 }
@@ -7760,7 +8104,7 @@ mod batch_tests {
     use hitechcloud_mail_core::testing::Fake;
 
     #[test]
-    fn a_selection_goes_in_batches_of_one_account_and_change_each_thread_once_in_order() {
+    fn a_selection_goes_in_batches_of_one_account_and_change_each_thread_once() {
         let client: Arc<mail::Client> = Fake::new("me@example.com");
         let g = |account: &str, id: &str, change| Gathered {
             client: client.clone(),
@@ -7777,10 +8121,6 @@ mod batch_tests {
         gathered.push(g("b", "t0", Unarchive));
         gathered.push(g("b", "t1", Unarchive));
         gathered.push(g("b", "t1", Unarchive));
-        let order: Vec<(String, String)> = gathered
-            .iter()
-            .map(|g| (g.account.clone(), g.id.clone()))
-            .collect();
         let batches = batches(gathered);
         let shape: Vec<(&str, usize, mail::Change)> = batches
             .iter()
@@ -7796,12 +8136,47 @@ mod batch_tests {
                 ("b", 1, Unarchive)
             ]
         );
-        let after: Vec<(String, String)> = batches
+    }
+
+    #[test]
+    fn mail_of_several_accounts_listed_together_still_goes_in_batches() {
+        let client: Arc<mail::Client> = Fake::new("me@example.com");
+        use mail::Change::{Archive, MarkRead, MarkUnread};
+        let g = |account: &str, id: &str, change| Gathered {
+            client: client.clone(),
+            account: account.to_string(),
+            id: id.to_string(),
+            change,
+            removed: false,
+        };
+        let mut gathered = Vec::new();
+        for n in 0..4 {
+            let account = ["a", "b"][n % 2];
+            gathered.push(g(account, &format!("t{n}"), MarkRead));
+            gathered.push(g(account, &format!("t{n}"), Archive));
+        }
+        // After the others, and not among those it takes back.
+        gathered.push(g("a", "t0", MarkUnread));
+        gathered.push(g("a", "t0", MarkRead));
+        let batches = batches(gathered);
+        let shape: Vec<(&str, mail::Change, Vec<&str>)> = batches
             .iter()
-            .flatten()
-            .map(|g| (g.account.clone(), g.id.clone()))
+            .map(|b| {
+                let ids = b.iter().map(|g| g.id.as_str()).collect();
+                (b[0].account.as_str(), b[0].change, ids)
+            })
             .collect();
-        assert_eq!(after, order, "nothing reordered");
+        assert_eq!(
+            shape,
+            [
+                ("a", MarkRead, vec!["t0", "t2"]),
+                ("a", Archive, vec!["t0", "t2"]),
+                ("b", MarkRead, vec!["t1", "t3"]),
+                ("b", Archive, vec!["t1", "t3"]),
+                ("a", MarkUnread, vec!["t0"]),
+                ("a", MarkRead, vec!["t0"]),
+            ]
+        );
     }
 }
 
@@ -7963,36 +8338,19 @@ mod every_labels_tests {
     }
 
     #[test]
-    fn gmails_labels_and_imap_tags_merge_by_name_beside_the_imap_folders() {
+    fn each_accounts_labels_are_its_own_folders_and_tags_too() {
         let gmail = [mail::Label::new("Label_1", "Work")];
         let imap = [
             mail::Label::new("f576f726b", "Work"),
-            mail::Label::new("f41726368697665", "Archive"),
             mail::Label::tag("k776f726b", "work"),
-            mail::Label::tag("k75726765", "urgent"),
         ];
-        let merged = listing::labels_by_name([("g", &gmail[..]), ("i", &imap[..])]);
+        let listed = labels_by_account([("g", &gmail[..]), ("i", &imap[..])]);
         assert_eq!(
-            names(&merged),
+            names(&listed),
             [
-                ("Archive".into(), vec!["i:f41726368697665".into()]),
-                ("urgent".into(), vec!["i:k75726765".into()]),
-                (
-                    "Work".into(),
-                    vec!["g:Label_1".into(), "i:k776f726b".into()]
-                ),
-            ]
-        );
-        // With no tag of its name, an IMAP folder merges with Gmail's label, as before.
-        let merged = listing::labels_by_name([("g", &gmail[..]), ("i", &imap[..2])]);
-        assert_eq!(
-            names(&merged),
-            [
-                ("Archive".into(), vec!["i:f41726368697665".into()]),
-                (
-                    "Work".into(),
-                    vec!["g:Label_1".into(), "i:f576f726b".into()]
-                ),
+                ("Work".into(), vec!["g:Label_1".into()]),
+                ("Work".into(), vec!["i:f576f726b".into()]),
+                ("work".into(), vec!["i:k776f726b".into()]),
             ]
         );
     }
@@ -8109,6 +8467,7 @@ pub(super) fn rows_print(record: &str, rows: &[listing::Row]) -> RowsPrint {
             thread,
             unread,
             starred,
+            urgent: _,
             participants,
             cast,
             earlier,
@@ -8192,3 +8551,7 @@ fn hash_saved<H: std::hash::Hasher>(hasher: &mut H, value: &impl serde::Serializ
     // Where it ends, so the next value's bytes are not taken for this one's.
     hasher.write_u8(0xff);
 }
+
+#[cfg(test)]
+#[path = "every_category_tests.rs"]
+mod every_category_tests;

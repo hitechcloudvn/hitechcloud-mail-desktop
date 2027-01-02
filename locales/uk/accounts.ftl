@@ -39,6 +39,8 @@ accounts-signed-out-other = Ви вийшли з того облікового �
 accounts-signed-out = Ви вийшли. Пошту, збережену на цьому { -device }, вилучено.
 accounts-picture-not-opened = HiTechCloud Mail не вдалося відкрити цей файл. Виберіть інше зображення.
 accounts-picture-not-read = HiTechCloud Mail не вдалося прочитати цей файл. Виберіть інше зображення.
+accounts-site-not-reached = HiTechCloud Mail не вдалося зв’язатися із сайтом { $site }. Спробуйте ще раз за мить.
+accounts-site-no-icon = Вебсайт { $site } не має іконки, яку HiTechCloud Mail може використати. Щоб вибрати зображення, натисніть зображення облікового запису в розділі «Параметри › Облікові записи».
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

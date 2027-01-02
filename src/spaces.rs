@@ -245,9 +245,9 @@ impl HiTechCloudMail {
 
     /// The switcher with no Spaces to switch between: Home, standing for
     /// every account, and + to make one. Shown unless turned off (`show_space_switcher`);
-    /// nothing else changes (no tint, no keys, no swipe).
+    /// nothing else changes (no tint, no keys, no swipe). The sidebar's icons go without.
     pub(super) fn home_band_shown(&self) -> bool {
-        !self.settings.spaces_on() && self.sidebar_prefs.show_space_switcher
+        !self.settings.spaces_on() && self.sidebar_prefs.show_space_switcher && !self.rail()
     }
 
     /// Whether the sidebar has the switcher's band: always with Spaces, and before there are
@@ -348,7 +348,7 @@ impl HiTechCloudMail {
 
     /// Opens a Space's landing: its account (switched to as a click on its row does), then
     /// its mailbox.
-    fn land(&mut self, landing: Landing, cx: &mut Context<Self>) {
+    pub(super) fn land(&mut self, landing: Landing, cx: &mut Context<Self>) {
         let switching = landing.account != self.account_id;
         if switching {
             self.switch_account(landing.account.clone(), cx);
@@ -714,7 +714,10 @@ impl HiTechCloudMail {
         let label = match self.mailbox {
             View::Label(index) => self.labels.get(index).map(|l| l.id.clone()),
             View::Every(_) => match self.mailbox.base() {
-                View::Label(index) => self.every_labels.get(index).map(|l| l.name.clone()),
+                View::Label(index) => self
+                    .every_labels
+                    .get(index)
+                    .map(super::sidebar::every_label_key),
                 _ => None,
             },
             _ => None,
@@ -834,6 +837,9 @@ const ITEM: f32 = 24.;
 const ITEM_RADIUS: f32 = 7.;
 const ITEM_GLYPH: f32 = 16.;
 const ITEM_GAP: f32 = 4.;
+/// How tall the switcher gets over the footer of the sidebar's icons, where its items are in
+/// a column: six of them, then it scrolls.
+const RAIL_BAND_MOST: f32 = 6. * (ITEM + ITEM_GAP) + 2. * BAND_PAD_Y;
 /// How the band's scrolling row is laid out on the sidebar's `material`: from the sidebar's
 /// edge, its first item at the inset, its last a gap before the +.
 pub(super) fn band_look(material: Hsla) -> crate::side_scroll::Look {
@@ -1086,12 +1092,17 @@ impl HiTechCloudMail {
                     MouseButton::Right,
                     cx.listener({
                         let id = space.id.clone();
-                        move |this, event: &gpui::MouseDownEvent, _, cx| {
-                            let at = (from_screen(event.position.x), from_screen(event.position.y));
+                        move |this, event: &gpui::MouseDownEvent, window, cx| {
+                            let at = event.position - crate::csd::margin(window.window_handle());
+                            let at = (from_screen(at.x), from_screen(at.y));
                             this.open_space_menu(id.clone(), at, cx);
                         }
                     }),
                 );
+            // One over the other in the sidebar's icons, where they don't reorder.
+            if self.rail() {
+                return item.into_any_element();
+            }
             // Dragged sideways, the items between slide aside to open its place; it is
             // dropped by the band (`drop_band`).
             crate::glide::slot_across::<DraggedSpace>(SWITCHER, key, item)
@@ -1101,6 +1112,21 @@ impl HiTechCloudMail {
                 })
                 .into_any_element()
         });
+        if self.rail() {
+            return Some(
+                band()
+                    .flex_col()
+                    .h_auto()
+                    .max_h(dp(RAIL_BAND_MOST))
+                    .overflow_y_scroll()
+                    .gap(dp(ITEM_GAP))
+                    .px(dp(SIDEBAR_INSET))
+                    .py(dp(BAND_PAD_Y))
+                    .children(items)
+                    .child(add)
+                    .into_any_element(),
+            );
+        }
         // The scroll runs from the sidebar's edge to the +, the items resting at the inset;
         // a press between them pans it, as one on an item drags it.
         Some(
@@ -1150,8 +1176,9 @@ impl HiTechCloudMail {
             .tooltip(tip(t.dark, t!("spaces-home"), ""))
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
-                    let at = (from_screen(event.position.x), from_screen(event.position.y));
+                cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
+                    let at = event.position - crate::csd::margin(window.window_handle());
+                    let at = (from_screen(at.x), from_screen(at.y));
                     this.open_home_menu(at, cx);
                 }),
             );

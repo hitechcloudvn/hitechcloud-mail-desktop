@@ -27,7 +27,8 @@ list-mark-done = Mark done
 list-move-to-inbox = Move to inbox
 list-read-or-unread = Read or unread
 list-star = Star
-list-label = Label
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Received
 list-move-to = Move to
 list-snooze = Snooze
 list-spam = Spam
@@ -140,7 +141,7 @@ list-section-rest = EVERYTHING ELSE
 
 ## Dragging conversations
 
-list-drag-other-account = Those conversations belong to another account.
+list-drag-other-account = Those conversations belong to another account, and this one can’t take them.
 list-drag-already-in-inbox = Already in the inbox.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Me
@@ -154,6 +155,8 @@ list-filters-a11y = Filter
 list-row-a11y = { $sender }, { $subject }, { $time }
 list-row-unread-a11y = Unread
 list-row-starred-a11y = Starred
+# On a conversation whose latest message its sender marked as important.
+list-row-urgent-a11y = High importance
 # On a conversation whose latest message was written but never sent.
 list-row-draft = Draft
 # More people than the row names: { $sender } is those it names, { $n } how many more.

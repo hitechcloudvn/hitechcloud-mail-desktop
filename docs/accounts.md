@@ -47,7 +47,7 @@ For developers, or a company that wants its own. A client set up here is used in
 
 3. Start HiTechCloud Mail again. **Microsoft** opens Microsoft's page. For Google, the **Google** card opens the Gmail form, and **Use Google sign-in** under it opens Google's page (`GOOGLE_SIGN_IN_FOR_NEW` in `src/add_account.rs` is `false`; set it to `true` in a build of your own to go there at once).
 
-With your own Google client, HiTechCloud Mail asks for the `gmail.modify` scope only. It covers reading, archiving, labelling and sending; it does not allow permanent deletion (the first permanent delete in Trash asks Google for that permission, and every one asks for confirmation). HiTechCloud Mail sends only when you press Send. Signing in again takes only that same Google account: another one picked in the browser is refused before anything is saved. Your Google profile photo comes from the People API (turn it on in your Cloud project), which tells your own photo from the letter Google draws.
+With your own Google client, HiTechCloud Mail asks for the `gmail.modify` scope only. It covers reading, archiving, labelling, sending, and adding mail you move or copy there from another account; it does not allow permanent deletion (the first permanent delete in Trash asks Google for that permission, and every one asks for confirmation). HiTechCloud Mail sends only when you press Send. Signing in again takes only that same Google account: another one picked in the browser is refused before anything is saved. Your Google profile photo comes from the People API (turn it on in your Cloud project), which tells your own photo from the letter Google draws.
 
 ## Account pictures
 

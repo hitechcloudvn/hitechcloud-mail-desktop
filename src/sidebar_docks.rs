@@ -110,6 +110,11 @@ pub(super) fn note_top(
 }
 
 impl HiTechCloudMail {
+    /// Whether the titles dock: turned on, and there (the sidebar's icons have none).
+    fn titles_dock(&self) -> bool {
+        self.sidebar_prefs.titles_in_view && !self.rail()
+    }
+
     /// The places of `keys`' titles, once all are known.
     fn title_tops(&self, keys: &[&'static str]) -> Option<Vec<f32>> {
         let tops = self.sidebar_tops.borrow();
@@ -131,7 +136,7 @@ impl HiTechCloudMail {
     /// its top or bottom scrolls them (`drag_over_sidebar`).
     pub(super) fn undocked_view(&self) -> gpui::Bounds<gpui::Pixels> {
         let mut view = self.sidebar_scroll.bounds();
-        if !self.sidebar_prefs.titles_in_view {
+        if !self.titles_dock() {
             return view;
         }
         let Some(tops) = self.title_tops(&self.sidebar_now().titles()) else {
@@ -148,7 +153,7 @@ impl HiTechCloudMail {
     /// The room docked titles take at most at the top and bottom with `row` in view: those of
     /// its section and before it, and those after it (`sidebar_margins`).
     pub(super) fn docked_around(&self, row: &SidebarRow) -> (f32, f32) {
-        if !self.sidebar_prefs.titles_in_view {
+        if !self.titles_dock() {
             return (0., 0.);
         }
         let rows = self.sidebar_now().rows();
@@ -172,7 +177,7 @@ impl HiTechCloudMail {
         mut titles: Vec<(&'static str, SharedString)>,
         cx: &mut Context<Self>,
     ) -> Div {
-        if !self.sidebar_prefs.titles_in_view {
+        if !self.titles_dock() {
             titles.clear();
         }
         let keys: Vec<&'static str> = titles.iter().map(|(key, _)| *key).collect();
@@ -311,6 +316,8 @@ impl HiTechCloudMail {
             .cursor_pointer()
             .child(
                 crate::ui::overline(title, t.text3)
+                    .min_w(dp(0.))
+                    .truncate()
                     .group_hover("docked", move |s| s.text_color(bright)),
             )
             .child(
@@ -318,8 +325,8 @@ impl HiTechCloudMail {
                     .group_hover("docked", move |s| s.text_color(bright)),
             )
             // A nested label dropped on the Labels' title goes back to the top here too.
-            .when(key == "labels" && !self.is_demo(), |d| {
-                self.unnest_on(d, "labels", t.hover, cx)
+            .when(crate::keyboard::lists_labels(key) && !self.is_demo(), |d| {
+                self.unnest_on(d, key, t.hover, cx)
             })
             // The wheel over it scrolls the rows, as beside it.
             .on_scroll(cx.listener(|this, event: &gpui::ScrollEvent, window, cx| {

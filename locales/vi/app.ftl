@@ -301,3 +301,39 @@ app-cooldown-body = { $account } đã đạt giới hạn của dịch vụ thư
 app-list-a11y = Cuộc trò chuyện
 # The system's Open or Save window did not appear. { $error } is what the system said.
 app-file-window-failed = Không mở được cửa sổ chọn tệp: { $error }
+
+app-view-junk = Thư rác
+app-view-junk-email = Email rác
+app-view-sent-items = Mục đã gửi
+app-view-deleted-items = Mục đã xoá
+app-assistant-smart-title = Cho phép { $name } thêm hộp thư thông minh?
+app-assistant-smart-body = { $name } muốn thêm hộp thư thông minh này vào thanh bên. Hộp thư chỉ liệt kê thư, không chuyển thư nào.
+app-assistant-smart-add = Thêm hộp thư thông minh
+app-assistant-smart-change-title = Cho phép { $name } sửa hộp thư thông minh?
+app-assistant-smart-change-body = { $name } muốn đổi “{ $mailbox }” thành như sau.
+app-assistant-smart-delete-title = Cho phép { $name } xoá hộp thư thông minh?
+app-assistant-smart-delete-body = { $name } muốn xoá hộp thư thông minh này. Các thư trong đó vẫn ở nguyên chỗ cũ.
+app-assistant-smart-also = Ngoài ra
+app-assistant-change = Thay đổi
+app-assistant-setting-title = Cho phép { $name } đổi một cài đặt?
+app-assistant-setting-body = { $name } muốn đổi cài đặt này. Bạn có thể đổi lại trong Cài đặt.
+app-assistant-setting = Cài đặt
+app-assistant-setting-now = Hiện tại
+app-assistant-setting-then = Đổi thành
+app-assistant-setting-on = Bật
+app-assistant-setting-off = Tắt
+app-assistant-suggest-title = Cho phép { $name } đề xuất sửa thư nháp này?
+app-assistant-suggest-body = { $name } muốn đề xuất sửa “{ $subject }” trong { $account }. Bạn chấp nhận hoặc từ chối từng đề xuất ngay trong thư. Cho tới khi bạn thoát HiTechCloud Mail, trợ lý có thể đọc nội dung bạn gõ trong thư nháp này và đề xuất tiếp.
+app-assistant-settings-title = { $n ->
+        [one] Cho phép { $name } đổi một cài đặt?
+       *[other] Cho phép { $name } đổi { $n } cài đặt?
+    }
+app-assistant-settings-body = { $n ->
+        [one] { $name } muốn đổi cài đặt này. Bạn có thể đổi lại trong Cài đặt.
+       *[other] { $name } muốn đổi cùng lúc các cài đặt này. Bạn có thể đổi lại trong Cài đặt.
+    }
+app-assistant-settings-change = { $from } → { $to }
+app-assistant-settings-none = Không có
+app-assistant-settings-shortcut = Phím tắt: { $action }
+app-assistant-settings-hide-sidebar = Ẩn thanh bên
+app-assistant-settings-hidden-mailboxes = Hộp thư bị ẩn

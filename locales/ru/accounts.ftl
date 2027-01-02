@@ -39,6 +39,8 @@ accounts-signed-out-other = Выход из аккаунта выполнен. �
 accounts-signed-out = Выход выполнен. Почта, хранившаяся на этом { -device }, удалена.
 accounts-picture-not-opened = HiTechCloud Mail не удалось открыть этот файл. Выберите другое изображение.
 accounts-picture-not-read = HiTechCloud Mail не удалось прочитать этот файл. Выберите другое изображение.
+accounts-site-not-reached = HiTechCloud Mail не удалось связаться с сайтом { $site }. Повторите чуть позже.
+accounts-site-no-icon = У сайта { $site } нет значка, который HiTechCloud Mail может использовать. Чтобы выбрать изображение, нажмите на изображение аккаунта в разделе «Настройки › Аккаунты».
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

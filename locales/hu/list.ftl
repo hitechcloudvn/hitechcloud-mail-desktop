@@ -27,7 +27,8 @@ list-mark-done = Késznek jelölés
 list-move-to-inbox = Áthelyezés a Bejövőbe
 list-read-or-unread = Olvasott vagy olvasatlan
 list-star = Csillagozás
-list-label = Címke
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Érkezett
 list-move-to = Áthelyezés
 list-snooze = Halasztás
 list-spam = Spam
@@ -132,7 +133,7 @@ list-section-rest = MINDEN MÁS
 
 ## Dragging threads
 
-list-drag-other-account = Ezek a beszélgetések egy másik fiókhoz tartoznak.
+list-drag-other-account = Ezek a beszélgetések egy másik fiókhoz tartoznak, és ez a fiók nem tudja fogadni őket.
 list-drag-already-in-inbox = Már a Bejövőben van.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Én

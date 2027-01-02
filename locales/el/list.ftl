@@ -27,7 +27,8 @@ list-mark-done = Ολοκλήρωση
 list-move-to-inbox = Μετακίνηση στα Εισερχόμενα
 list-read-or-unread = Αναγνωσμένο ή μη
 list-star = Αστέρι
-list-label = Ετικέτα
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Λήψη
 list-move-to = Μετακίνηση σε
 list-snooze = Αναβολή
 list-spam = Ανεπιθύμητο
@@ -132,7 +133,7 @@ list-section-rest = ΟΛΑ ΤΑ ΥΠΟΛΟΙΠΑ
 
 ## Dragging threads
 
-list-drag-other-account = Αυτές οι συζητήσεις ανήκουν σε άλλον λογαριασμό.
+list-drag-other-account = Αυτές οι συζητήσεις ανήκουν σε άλλον λογαριασμό, και αυτός δεν μπορεί να τις δεχτεί.
 list-drag-already-in-inbox = Βρίσκεται ήδη στα Εισερχόμενα.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Εγώ

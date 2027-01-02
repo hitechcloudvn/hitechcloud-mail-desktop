@@ -1,5 +1,5 @@
   # HiTechCloud Mail: the packages go to the release the macOS workflow makes for the tag
-  # (vX.Y.Z-hitechcloud.N), named after it. No package source, signed index or update feed
+  # (vX.Y.Z), named after it. No package source, signed index or update feed
   # is published (tools/rebrand/patches.py, CHANGES-HITECHCLOUD.md).
   release:
     name: Wait for the macOS release
@@ -38,7 +38,7 @@
           pattern: hitechcloud-mail-linux-*
           merge-multiple: true
           path: packages
-      # Built as Cargo.toml's version (X.Y.Z); the files take the tag's (X.Y.Z-hitechcloud.N).
+      # Built as Cargo.toml's version (X.Y.Z); the files take the tag's, which may have a suffix.
       - name: Name the files after the release
         env:
           TAG: ${{ github.ref_name }}

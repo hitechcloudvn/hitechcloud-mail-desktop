@@ -16,6 +16,7 @@
 //! while a screen reader is on, so a pane kept from the last frame stays in the tree.)
 
 use super::HiTechCloudMail;
+use crate::ui::dp;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
@@ -175,7 +176,22 @@ fn reader(
     } else if hitechcloudmail.picked.len() >= 2 {
         hitechcloudmail.bulk_pane(&t, cx).into_any_element()
     } else if hitechcloudmail.reader_waits() {
-        hitechcloudmail.idle_pane(&t).into_any_element()
+        let idle = hitechcloudmail.idle_pane(&t);
+        match hitechcloudmail.tab_strip(&t, cx) {
+            // Where it is under the toolbar of an open conversation.
+            Some(tabs) => div()
+                .flex_1()
+                .min_w(dp(0.))
+                .h_full()
+                .flex()
+                .flex_col()
+                .bg(t.surface)
+                .child(div().flex_none().h(dp(crate::ui::top_bar())))
+                .child(tabs.border_t_1())
+                .child(idle)
+                .into_any_element(),
+            None => idle.into_any_element(),
+        }
     } else {
         hitechcloudmail
             .with_held(|hitechcloudmail| hitechcloudmail.reading(&t, cx).into_any_element())

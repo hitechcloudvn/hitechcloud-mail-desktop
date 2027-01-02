@@ -18,6 +18,9 @@ compose-body-placeholder = Skriv meldingen din…
 compose-cc-bcc = Kopi/blindkopi
 compose-add-cc-bcc = Legg til kopi og blindkopi
 compose-hide-cc-bcc = Skjul kopi og blindkopi
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Vis adressefeltene
+compose-hide-addresses = Skjul adressefeltene
 compose-moving-attachments = Flytter vedleggene…
 
 # The formatting toolbar (tooltips).
@@ -179,6 +182,8 @@ compose-image-alt-edit = Rediger alternativ tekst
 compose-image-alt-placeholder = Beskriv bildet for dem som ikke kan se det
 compose-image-remove = Fjern
 compose-forgot-attachment = Du skrev «{ $word }», men ingenting er vedlagt. Ville du legge ved filer?
+compose-forgot-subject = Denne meldingen har ikke noe emne.
+compose-add-subject = Legg til et emne
 compose-send-anyway = Send likevel
 compose-attachment-words = vedlagt, vedlegg, vedlegget, legger ved, se vedlagt
 compose-answer-reply = Svar
@@ -207,6 +212,7 @@ compose-suggestion-address-a11y = { $address }, { $position } av { $count }
 compose-templates = Maler
 compose-templates-search = Søk i maler
 compose-templates-none = Ingen lagrede maler
+compose-templates-none-yet = Ingen maler ennå. Lag en med «Ny mal» i Innstillinger › Skriving, eller med «Lagre som mal» mens du skriver en melding.
 compose-templates-save = Lagre som mal …
 compose-templates-manage = Behandle maler …
 compose-templates-save-title = Lagre som mal

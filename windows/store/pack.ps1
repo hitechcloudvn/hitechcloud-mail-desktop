@@ -1,5 +1,5 @@
 # Packs HiTechCloud Mail for the Microsoft Store: <Out>.msix and <Out>.msixupload, the file Partner Center takes.
-#   windows\store\pack.ps1 -Source <folder with the programs> -Release 0.1.91-hitechcloud.4 -Out <path, no extension>
+#   windows\store\pack.ps1 -Source <folder with the programs> -Release 1.1.0 -Out <path, no extension>
 # Not signed: Microsoft signs it once approved. The identity is in identity.json; while that is empty the
 # package is only good for trying out, and this says "ready=false".
 param(
@@ -8,12 +8,8 @@ param(
   [Parameter(Mandatory)][string]$Out
 )
 $ErrorActionPreference = 'Stop'
-# The Store keeps the fourth number for itself and takes no version starting with 0, so
-# 0.1.91-hitechcloud.4 is 1.1.9104.0: always higher for a later release.
-if ($Release -notmatch '^(\d+)\.(\d+)\.(\d+)(?:-hitechcloud\.(\d+))?$') { throw "Not a release: $Release" }
-$major, $minor, $patch, $build = 1..4 | ForEach-Object { [int]$Matches[$_] }
-if ($build -gt 99 -or $patch -gt 654) { throw "No Store version for $Release" }
-$Version = "$($major + 1).$minor.$($patch * 100 + $build).0"
+. "$PSScriptRoot\version.ps1"
+$Version = Get-StoreVersion $Release
 "$Release is $Version in the Store"
 
 $id = Get-Content -Raw -Encoding utf8 "$PSScriptRoot\identity.json" | ConvertFrom-Json

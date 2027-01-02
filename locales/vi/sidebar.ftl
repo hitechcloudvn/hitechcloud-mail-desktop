@@ -3,6 +3,10 @@
 ## The top bar's buttons (tooltips)
 
 sidebar-toggle = Hiện hoặc ẩn thanh bên
+# The same button while the sidebar is shrunk to its icons.
+sidebar-show-names = Hiện tên ở thanh bên
+# The setting, as an assistant asks to change it ("Sidebar as icons: Off → On").
+sidebar-icons-only = Thanh bên chỉ có biểu tượng
 sidebar-back = Quay lại
 sidebar-forward = Tiến tới
 sidebar-check-mail = Kiểm tra thư mới
@@ -111,3 +115,8 @@ sidebar-counting = Đang đếm thư
 sidebar-downloading-percent = { $percent }%
 sidebar-downloading-tip = Đang lưu thư trên máy tính này để mở và tìm kiếm mà không cần máy chủ
 sidebar-downloaded = Đã tải xong thư
+
+sidebar-account-folders-a11y = { $account }, thư mục
+sidebar-account-labels-a11y = { $account }, nhãn
+sidebar-new-folder-in = Thư mục mới trong { $account }
+sidebar-new-label-in = Nhãn mới trong { $account }

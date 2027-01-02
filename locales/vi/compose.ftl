@@ -245,3 +245,11 @@ scam-reply-note = Thư này được gửi từ { $name } <{ $address }>, nhưng
 # In place of `scam-reply-note`, when the message answered has a red scam warning.
 scam-reply-warned = Thư bạn đang trả lời có thể là lừa đảo. Thư trả lời sẽ đến { $reply }, một địa chỉ bạn chưa từng viết thư, chứ không phải { $address }.
 scam-reply-instead = Trả lời { $address }
+
+compose-show-addresses = Hiện các ô địa chỉ
+compose-hide-addresses = Ẩn các ô địa chỉ
+compose-forgot-subject = Thư này chưa có tiêu đề.
+compose-add-subject = Thêm tiêu đề
+compose-templates-none-yet = Chưa có mẫu thư. Tạo mẫu bằng “Mẫu thư mới” trong Cài đặt › Soạn thư, hoặc bằng “Lưu làm mẫu thư” khi đang viết thư.
+
+compose-urgent = Mức quan trọng cao

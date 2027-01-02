@@ -433,6 +433,7 @@ fn facts(row: &Row) -> Row {
         starred: row.starred,
         has_attachments: row.has_attachments,
         has_invite: row.has_invite,
+        urgent: row.urgent,
         labels: row.labels.clone(),
         account: row.account.clone(),
         timestamp_ms: row.timestamp_ms,
@@ -444,7 +445,7 @@ fn facts(row: &Row) -> Row {
 
 /// Each account's labels by name (lowercased), for a named `in:` (`Query::matches`):
 /// `None` for the account shown.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct LabelIds(HashMap<Option<String>, Vec<(String, String)>>);
 
 impl LabelIds {
@@ -809,7 +810,7 @@ impl HiTechCloudMail {
             View::Done => ("in:done".to_string(), "done"),
             View::Spam => ("in:spam".to_string(), "ban"),
             View::Trash => ("in:trash".to_string(), "trash"),
-            View::Starred => ("is:starred".to_string(), "star"),
+            View::Starred => ("is:starred".to_string(), crate::flags::icon("star")),
             // By its whole name, which search finds it by (its title may be without the
             // inbox's or Proton Mail Bridge's part); as the sidebar draws it: a folder on
             // accounts that keep folders.
@@ -818,7 +819,7 @@ impl HiTechCloudMail {
                     View::Every(_) => self.every_labels.get(index).map(|l| l.name.clone()),
                     _ => self.labels.get(index).map(|l| l.name.clone()),
                 }?;
-                let folder = self.shows_folders() && !self.is_tag_view(view);
+                let folder = self.is_folder_view(view);
                 (in_word(&whole), if folder { "folder" } else { "tag" })
             }
             _ => return None,
@@ -917,7 +918,7 @@ impl HiTechCloudMail {
             (View::Sent, "in:sent", "send"),
             (View::Drafts, "in:drafts", "draft"),
             (View::Done, "in:done", "done"),
-            (View::Starred, "is:starred", "star"),
+            (View::Starred, "is:starred", crate::flags::icon("star")),
             (View::Spam, "in:spam", "ban"),
             (View::Trash, "in:trash", "trash"),
         ]
@@ -933,16 +934,19 @@ impl HiTechCloudMail {
                 Scope::Account(id) => self.has_folders(id),
             };
         let label_icon = if folders { "folder" } else { "tag" };
-        // Under All inboxes, every account's labels by their whole names (as the sidebar).
+        // Under All inboxes, every account's labels by their whole names, each name once: a
+        // search for one finds it in every account.
         let every = matches!(scope, Scope::All) && self.several_accounts();
         // Each with the place it has on Proton Mail Bridge (none elsewhere), and whether it
         // is a tag beside the folders (`keyboard::is_tag`).
         let labels: Vec<(String, Option<keyboard::Proton>, bool)> = match scope {
-            Scope::All if self.several_accounts() => self
-                .every_labels
-                .iter()
-                .map(|l| (l.name.clone(), None, false))
-                .collect(),
+            Scope::All if self.several_accounts() => {
+                let accounts = self.settings.space_accounts();
+                let accounts = accounts.map(|a| (a.id.as_str(), self.labels_of(&a.id)));
+                (hitechcloud_mail_core::listing::labels_by_name(accounts).into_iter())
+                    .map(|l| (l.name, None, false))
+                    .collect()
+            }
             Scope::Account(id) if id != self.account_id => self
                 .account_labels
                 .get(&id)
@@ -1039,7 +1043,12 @@ impl HiTechCloudMail {
         self.finder_index = None;
         self.finder_scope = None;
         self.finder_place = self.place_here();
-        let query = self.typed_query();
+        // A smart mailbox's search was never typed, nor Reply later's.
+        let query = if self.named_list() {
+            String::new()
+        } else {
+            self.typed_query()
+        };
         self.finder.update(cx, |input, cx| {
             input.set_label(t!("search-a11y"));
             input.set(query, usize::MAX, cx)
@@ -1158,7 +1167,7 @@ impl HiTechCloudMail {
             return;
         }
         let asked = self.searched_clients();
-        let kept_count = self.kept_count(&query, &asked);
+        let kept_count = self.kept_count(&query, &asked, self.finder_stop.clone());
         let messages = self.messages_in(View::Search);
         let here = self.account_id.clone();
         cx.spawn(async move |this, cx| {
@@ -1183,10 +1192,10 @@ impl HiTechCloudMail {
                         // Conversations found by their notes too, or with has:note only
                         // those (`notes::Asks`).
                         let asks = crate::notes::Asks::of(&q);
-                        let noted = crate::notes::found(&*client, &of, &asks);
-                        if matches!(asks, crate::notes::Asks::Only(_)) {
-                            return Ok((noted, None));
+                        if asks.alone() {
+                            return Ok((crate::notes::found_alone(&*client, &of, &asks)?, None));
                         }
+                        let noted = crate::notes::found(&*client, &of, &asks);
                         let (mut found, next) = crate::checking::searching(View::Search, || {
                             super::mailbox::list_page(
                                 &*client,
@@ -1682,7 +1691,7 @@ impl HiTechCloudMail {
             .filter(|mail| self.note_found(mail, &asks))
             .map(Hit::from_mail)
             .collect();
-        if matches!(asks, crate::notes::Asks::Only(_)) {
+        if asks.alone() {
             return noted;
         }
         let Some(query) = read_query(query) else {
@@ -2345,7 +2354,7 @@ impl HiTechCloudMail {
                 let note = self.note_of(&hit.mail).filter(|note| match &asks {
                     crate::notes::Asks::Only(_) => true,
                     crate::notes::Asks::Also(words) => crate::notes::has_words(&note.text, words),
-                    crate::notes::Asks::Nothing => false,
+                    crate::notes::Asks::Later | crate::notes::Asks::Nothing => false,
                 });
                 let noted = note.is_some();
                 let (q, mail) = (searched.clone(), Some((*hit.mail).clone()));
@@ -2412,11 +2421,14 @@ impl HiTechCloudMail {
                                             let filed = mail.tag.is_some() || first.is_some();
                                             let tint = |index| self.label_tint(t, account, index);
                                             d.children(
-                                                super::list::mailbox_of(&mail.labels, filed).map(
-                                                    |(icon_name, name)| {
-                                                        super::list::place_chip(t, icon_name, &name)
-                                                    },
-                                                ),
+                                                super::list::mailbox_of(
+                                                    &mail.labels,
+                                                    filed,
+                                                    self.look.names,
+                                                )
+                                                .map(|(icon_name, name)| {
+                                                    super::list::place_chip(t, icon_name, &name)
+                                                }),
                                             )
                                             .children(
                                                 super::list::row_tag(
@@ -2457,6 +2469,13 @@ impl HiTechCloudMail {
                                     } else {
                                         0.
                                     };
+                                    let urgent = hit.mail.urgent;
+                                    let room = room
+                                        + if urgent {
+                                            urgent_width(13.) + HIT_PILL_GAP
+                                        } else {
+                                            0.
+                                        };
                                     d.child(
                                         div()
                                             .flex()
@@ -2464,6 +2483,7 @@ impl HiTechCloudMail {
                                             .h(dp(lines.second))
                                             .line_height(dp(lines.line))
                                             .gap(dp(HIT_PILL_GAP))
+                                            .when(urgent, |d| d.child(urgent_mark(t, 13.)))
                                             .child(
                                                 div()
                                                     .min_w(dp(0.))
@@ -2803,6 +2823,7 @@ impl HiTechCloudMail {
             return;
         }
         self.leave_subscriptions();
+        self.end_later_run();
         let query = as_read(&typed);
         if matches!(self.status, Status::SignedOut | Status::SigningIn) || self.in_empty_space() {
             return;
@@ -2835,7 +2856,7 @@ impl HiTechCloudMail {
         self.back.clear();
         self.forward.clear();
         self.palette = false;
-        self.unread_only = false;
+        self.carry_unread();
         self.pending_focus = Some(self.focus.clone());
         if self.is_demo() {
             self.selected = self.visible().first().copied().unwrap_or(0);
@@ -2851,10 +2872,15 @@ impl HiTechCloudMail {
                 self.done.push(false);
             }
             self.fetch_inbox(cx);
+            // Reply later counts its own: no server knows of it.
+            if self.later_shown() {
+                cx.notify();
+                return;
+            }
             // How many there are in all, for the list's header: an IMAP account answers
             // from the search just run, once it is done.
             let query = self.query.clone();
-            let kept_count = self.kept_count(&query, &asked);
+            let kept_count = self.kept_count(&query, &asked, Arc::default());
             cx.spawn(async move |this, cx| {
                 let executor = cx.background_executor().clone();
                 let total = match kept_count {
@@ -3636,6 +3662,7 @@ mod tests {
             message_ids: Vec::new(),
             has_attachments: None,
             has_invite: None,
+            urgent: false,
             people: Vec::new(),
             shapes: Vec::new(),
         };

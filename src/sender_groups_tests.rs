@@ -1691,6 +1691,11 @@ fn a_group_that_may_have_older_mail_says_so() {
     assert!(!row.more);
     assert_eq!(row.counted(), "40");
     assert_eq!(row.count_spoken(), "40 conversations");
+    // A check after that reads as many as are listed, and finds nothing past them. Before:
+    // it said there was more.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.refresh(cx));
+    settle(cx);
+    assert_eq!(said(&hitechcloudmail, cx).counted(), "40");
 }
 
 /// How long a frame of a list of 20,000 conversations takes: plain, grouped, and with a
@@ -1746,6 +1751,76 @@ fn the_time_of_a_frame_of_20_000_conversations() {
         hitechcloudmail.open_group("p0@example.org", false, cx)
     });
     frames("a group open", cx);
+}
+
+/// How a long list holds up: a frame, and a page added at its end, at three lengths.
+/// Run by hand: `cargo test --profile flows long_list_costs -- --ignored --nocapture`
+#[test]
+#[ignore = "a measurement, not a check"]
+fn long_list_costs() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, &[mixed()]);
+    let rows = |first: i64, count: i64| -> Vec<Mail> {
+        (first..first + count)
+            .map(|n| {
+                let address = format!("p{}@example.org", n * 7919 % 4_000);
+                let at = 200_000 * MINUTE - n * MINUTE;
+                let mut row = from(&format!("t{n}"), &address, &["INBOX"], at);
+                (row.has_attachments, row.has_invite) = (Some(false), Some(false));
+                Mail::from(crate::data::Row::from_summary(row))
+            })
+            .collect()
+    };
+    for count in [1_000, 20_000, 100_000] {
+        hitechcloudmail.update(cx, |hitechcloudmail, _| {
+            hitechcloudmail.look.group_by_sender = false;
+            hitechcloudmail.mails = rows(0, count);
+            hitechcloudmail.done = vec![false; hitechcloudmail.mails.len()];
+        });
+        let mut frames: Vec<f64> = (0..40)
+            .map(|_| {
+                let start = std::time::Instant::now();
+                hitechcloudmail.update(cx, |_, cx| cx.notify());
+                start.elapsed().as_secs_f64() * 1000.
+            })
+            .collect();
+        frames.sort_by(f64::total_cmp);
+        // A scroll draws the list alone (`panes.rs`).
+        let list = hitechcloudmail.read_with(cx, |n, _| n.panes.clone().expect("drawn").list);
+        let mut scrolls: Vec<f64> = (0..40)
+            .map(|k| {
+                let start = std::time::Instant::now();
+                hitechcloudmail.read_with(cx, |n, _| {
+                    let down = gpui::px(-40. * (count / 2 + k) as f32);
+                    n.list_scroll.set_offset(gpui::point(gpui::px(0.), down));
+                });
+                list.update(cx, |_, cx| cx.notify());
+                start.elapsed().as_secs_f64() * 1000.
+            })
+            .collect();
+        scrolls.sort_by(f64::total_cmp);
+        let mut pages: Vec<f64> = (0..10)
+            .map(|k| {
+                let fresh = rows(count + k * 50, 50);
+                hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+                    let start = std::time::Instant::now();
+                    let known =
+                        hitechcloudmail.loaded_among(fresh.iter().filter_map(|m| m.id.as_deref()));
+                    let fresh = fresh
+                        .into_iter()
+                        .filter(|m| m.id.as_ref().is_none_or(|id| !known.contains(id)))
+                        .collect();
+                    hitechcloudmail.append_page(fresh, cx);
+                    start.elapsed().as_secs_f64() * 1000.
+                })
+            })
+            .collect();
+        pages.sort_by(f64::total_cmp);
+        println!(
+            "{count} rows: frame {:.2} ms, scroll {:.2} ms (longest {:.2}), page {:.2} ms",
+            frames[20], scrolls[20], scrolls[39], pages[5]
+        );
+    }
 }
 
 /// What was kept for the groups while conversations were on is not added to the messages.

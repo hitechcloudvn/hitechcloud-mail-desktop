@@ -220,6 +220,33 @@ pub(super) fn account_second(f: &mut Flow) {
     f.see("new@example.com");
 }
 
+/// Opens each category under All inboxes, with the mail of both accounts, and an account's own.
+pub(super) fn every_category(f: &mut Flow) {
+    f.servers[1].add({
+        let mut thread = Fake::thread("ferry", &["INBOX", "UNREAD"], 1_710_100_000_000);
+        thread.sender = "Jonas Weber".into();
+        thread.subject = "The ferry on Sunday".into();
+        thread
+    });
+    f.all_sorted();
+    goes_to(f, t!("app-view-all-inboxes"));
+    f.listed(LUNCH, true);
+    f.listed("The ferry on Sunday", true);
+    f.listed("Plan for the spring", true);
+    goes_to(f, t!("app-view-primary"));
+    f.listed(LUNCH, true);
+    f.listed("The ferry on Sunday", true);
+    f.listed("Plan for the spring", false);
+    goes_to(f, t!("app-view-updates"));
+    f.listed(LUNCH, false);
+    f.listed("Plan for the spring", true);
+    // The account's own category has its mail alone.
+    f.click("TreeItem", "me@work.example");
+    goes_to(f, t!("app-view-primary"));
+    f.listed("The ferry on Sunday", true);
+    f.listed(LUNCH, false);
+}
+
 /// Strangers wait until they are let in, or blocked.
 pub(super) fn gatekeeper(f: &mut Flow) {
     f.gatekept();
@@ -338,6 +365,33 @@ pub(super) fn message_window(f: &mut Flow) {
     f.keys("o");
     f.in_new_window();
     f.see("Body of invoice");
+}
+
+/// Gives a label a key in the palette, goes there by it, finds it in Settings and removes it.
+pub(super) fn palette_key(f: &mut Flow) {
+    // A name that no command has, in any language.
+    f.click("ListBoxOption", "Studio Nord");
+    f.keys("l");
+    f.click("MenuItem", &t!("actions-menu-create-new"));
+    f.types("Tax 2024");
+    f.keys("enter");
+    f.waits(Duration::from_secs(5));
+    f.keys("secondary-k");
+    f.types("Tax 2024");
+    f.keys("secondary-enter");
+    // Go to Sent has it: asked about, and taken.
+    f.keys("g t");
+    f.keys("enter");
+    f.keys("escape");
+    f.keys("g t");
+    f.listed(LUNCH, false);
+    f.listed("Invoice 2024-031", true);
+    f.keys("g i");
+    f.listed(LUNCH, true);
+    f.keys("secondary-,");
+    f.in_new_window();
+    f.click("Tab", &t!("settings-tab-shortcuts"));
+    f.click("Button", &t!("palette-hint-remove"));
 }
 
 /// Each page of Settings, down to its end.

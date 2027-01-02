@@ -125,3 +125,10 @@ quick-no-save-folder = không truy cập được thư mục “{ $folder }”
 quick-not-saved = không lưu được “{ $file }” ({ $error })
 quick-not-read = không đọc được tệp đính kèm ({ $error })
 quick-locked = thư đã mã hoá và không mở được ở đây
+
+quick-save-kind = Tệp cần lưu
+quick-save-all-kinds = Tất cả tệp
+quick-save-from = Lưu từ
+quick-save-every = Mọi thư
+quick-save-latest = Thư mới nhất có tệp
+quick-save-latest-detail = Chỉ thư mới nhất có những tệp như vậy.

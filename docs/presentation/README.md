@@ -7,6 +7,9 @@ Material in Vietnamese for presenting HiTechCloud Mail to customers.
 - [HiTechCloud-Mail.pdf](HiTechCloud-Mail.pdf): PDF A4, 6 trang / 6 pages
 - [web/index.html](web/index.html): trang giới thiệu, tải thư mục `presentation` về rồi mở bằng trình duyệt / a web page, download the `presentation` folder and open it in a browser
 
+Các tệp PowerPoint và PDF được làm cho phiên bản 0.1.91, chưa có phần mới của 1.1.0; xem [docs/vi](../vi/README.md) và [CHANGELOG](../../CHANGELOG.md).
+The PowerPoint and PDF files were made for version 0.1.91 and lack what 1.1.0 added; see [docs/vi](../vi/README.md) and the [CHANGELOG](../../CHANGELOG.md).
+
 Riêng bản Mac, Windows và Linux / For the Mac, Windows and Linux app:
 
 - [hitechcloud-mail-desktop-day-du-vi.pptx](hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](hitechcloud-mail-desktop-day-du-vi.pdf): bài trình bày đầy đủ, 102 trang, có ghi chú cho người nói / the full deck, 102 slides with speaker notes

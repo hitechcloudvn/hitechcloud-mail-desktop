@@ -265,3 +265,5 @@ actions-menu-image-a11y = Thao tác với ảnh
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Tháng trước
 actions-snooze-next-month-a11y = Tháng sau
+
+actions-menu-no-tags = Bạn chưa có thẻ nào.

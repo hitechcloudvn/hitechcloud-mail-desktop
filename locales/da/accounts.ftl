@@ -39,6 +39,8 @@ accounts-signed-out-other = Logget ud af den konto. Dens mail blev fjernet fra d
 accounts-signed-out = Logget ud. Mailen på denne { -device } blev fjernet.
 accounts-picture-not-opened = HiTechCloud Mail kunne ikke åbne den fil. Vælg et andet billede.
 accounts-picture-not-read = HiTechCloud Mail kunne ikke læse den fil. Vælg et andet billede.
+accounts-site-not-reached = HiTechCloud Mail kunne ikke nå { $site }. Prøv igen om et øjeblik.
+accounts-site-no-icon = { $site } har intet ikon, HiTechCloud Mail kan bruge. Klik på kontoens billede i Indstillinger › Konti for at vælge et.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

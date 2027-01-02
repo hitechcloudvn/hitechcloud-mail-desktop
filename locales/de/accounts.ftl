@@ -39,6 +39,8 @@ accounts-signed-out-other = Von diesem Konto abgemeldet. Die E-Mails wurden von 
 accounts-signed-out = Abgemeldet. Die E-Mails auf diesem { -device } wurden gelöscht.
 accounts-picture-not-opened = HiTechCloud Mail konnte diese Datei nicht öffnen. Wähle ein anderes Bild.
 accounts-picture-not-read = HiTechCloud Mail konnte diese Datei nicht lesen. Wähle ein anderes Bild.
+accounts-site-not-reached = HiTechCloud Mail konnte { $site } nicht erreichen. Versuch es gleich noch einmal.
+accounts-site-no-icon = { $site } hat kein Symbol, das HiTechCloud Mail verwenden kann. Klick in Einstellungen › Konten auf das Bild des Kontos, um eines auszuwählen.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

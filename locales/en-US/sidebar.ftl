@@ -3,6 +3,10 @@
 ## The top bar's buttons (tooltips)
 
 sidebar-toggle = Show or hide sidebar
+# The same button while the sidebar is shrunk to its icons.
+sidebar-show-names = Show names in the sidebar
+# The setting, as an assistant asks to change it ("Sidebar as icons: Off → On").
+sidebar-icons-only = Sidebar as icons
 sidebar-back = Back
 sidebar-forward = Forward
 sidebar-check-mail = Check for mail
@@ -57,6 +61,10 @@ sidebar-hide-again = Hide them again
 sidebar-new-label = New label
 sidebar-new-folder = New folder
 sidebar-new-tag = New tag
+sidebar-account-folders-a11y = { $account }, folders
+sidebar-account-labels-a11y = { $account }, labels
+sidebar-new-folder-in = New folder in { $account }
+sidebar-new-label-in = New label in { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Show labels inside
 sidebar-show-folders-inside = Show folders inside

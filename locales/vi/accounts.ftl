@@ -200,3 +200,6 @@ accounts-incoming-security-a11y = Bảo mật, Thư đến (IMAP)
 accounts-outgoing-security-a11y = Bảo mật, Thư đi (SMTP)
 accounts-outgoing-user-name-a11y = Tên người dùng, Thư đi (SMTP)
 accounts-outgoing-password-a11y = Mật khẩu, Thư đi (SMTP)
+
+accounts-site-not-reached = HiTechCloud Mail không kết nối được tới { $site }. Hãy thử lại sau ít phút.
+accounts-site-no-icon = { $site } không có biểu tượng nào HiTechCloud Mail dùng được. Nhấp vào ảnh của tài khoản trong Cài đặt › Tài khoản để chọn ảnh.

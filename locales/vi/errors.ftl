@@ -41,3 +41,6 @@ errors-alias-own-address = Đó là địa chỉ của chính tài khoản này.
 errors-alias-already-there = Địa chỉ đó đã có rồi.
 # A background request stopped because what started it was paused.
 errors-held = một yêu cầu chạy nền đã nhường chỗ
+
+errors-no-message-id = Thư này không có Message-ID nên không thể đưa sang tài khoản khác.
+errors-not-kept = Máy chủ đã nhận thư này, nhưng thư không có trong thư mục đó.

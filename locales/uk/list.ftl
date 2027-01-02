@@ -31,7 +31,8 @@ list-mark-done = Позначити як готове
 list-move-to-inbox = Перемістити у «Вхідні»
 list-read-or-unread = Прочитане чи непрочитане
 list-star = Позначити зірочкою
-list-label = Мітка
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Отримано
 list-move-to = Перемістити
 list-snooze = Відкласти
 list-spam = Спам
@@ -142,7 +143,7 @@ list-section-rest = РЕШТА
 
 ## Dragging threads
 
-list-drag-other-account = Ці розмови належать іншому обліковому запису.
+list-drag-other-account = Ці розмови належать іншому обліковому запису, а цей не може їх прийняти.
 list-drag-already-in-inbox = Уже у «Вхідних».
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Я

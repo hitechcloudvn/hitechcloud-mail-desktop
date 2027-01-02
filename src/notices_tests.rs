@@ -80,6 +80,23 @@ fn a_notice_goes_after_its_time_but_not_while_the_pointer_is_over_it() {
 }
 
 #[test]
+fn a_notice_the_pointer_left_the_window_from_goes_after_its_time() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = launched_accessible(&mut app);
+    say(&hitechcloudmail, cx, "Moved to Archive", false);
+    hover(cx, "Moved to Archive", true);
+    wait(cx, Duration::from_secs(60));
+    assert!(showing(&hitechcloudmail, cx), "held under the pointer");
+    // Out of the window at once, as from a pop-up: no move is told outside the notice, and
+    // the window is drawn again since.
+    cx.simulate_event(gpui::MouseExitEvent::default());
+    cx.run_until_parked();
+    redraw(cx);
+    wait(cx, Duration::from_secs(6));
+    assert!(!showing(&hitechcloudmail, cx), "gone after its time");
+}
+
+#[test]
 fn a_failure_stays_until_it_is_put_away_and_esc_puts_it_away() {
     let mut app = gpui::TestAppContext::single();
     let (_one, hitechcloudmail, cx) = launched_accessible(&mut app);
@@ -385,7 +402,7 @@ fn notice_popup(
 ) -> gpui::AnyWindowHandle {
     hitechcloudmail
         .read_with(cx, |n, _| match &n.notice_window {
-            Some(Floating::Window(handle)) => Some(gpui::AnyWindowHandle::from(*handle)),
+            Some(Floating::Window { handle, .. }) => Some(gpui::AnyWindowHandle::from(*handle)),
             _ => None,
         })
         .expect("the notice is a pop-up of its own")
@@ -460,7 +477,7 @@ fn in_pop_ups_the_notice_and_the_undo_pill_are_said_from_the_main_window() {
     say(&hitechcloudmail, cx, "Labelled Work", false);
     assert!(hitechcloudmail.read_with(cx, |n, _| matches!(
         n.notice_window,
-        Some(Floating::Window(_))
+        Some(Floating::Window { .. })
     )));
     redraw(cx);
     let main = A11yTree::of(cx);
@@ -470,7 +487,7 @@ fn in_pop_ups_the_notice_and_the_undo_pill_are_said_from_the_main_window() {
     assert_eq!(said[0].live(), Some("Polite"));
     let handle = hitechcloudmail
         .read_with(cx, |n, _| match &n.notice_window {
-            Some(Floating::Window(handle)) => Some(gpui::AnyWindowHandle::from(*handle)),
+            Some(Floating::Window { handle, .. }) => Some(gpui::AnyWindowHandle::from(*handle)),
             _ => None,
         })
         .expect("the notice is a pop-up of its own");
@@ -487,7 +504,7 @@ fn in_pop_ups_the_notice_and_the_undo_pill_are_said_from_the_main_window() {
     redraw(cx);
     assert!(hitechcloudmail.read_with(cx, |n, _| matches!(
         n.undo_window,
-        Some(Floating::Window(_))
+        Some(Floating::Window { .. })
     )));
     let main = A11yTree::of(cx);
     let said = labelled(&main, "Archived");

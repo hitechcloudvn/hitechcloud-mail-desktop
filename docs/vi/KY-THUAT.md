@@ -1,6 +1,6 @@
 # Tài liệu kỹ thuật HiTechCloud Mail
 
-Tài liệu dành cho lập trình viên và người vận hành bản Mac, Windows và Linux. Nội dung ứng với phiên bản 0.1.91-hitechcloud.4, đọc từ mã nguồn của kho này.
+Tài liệu dành cho lập trình viên và người vận hành bản Mac, Windows và Linux. Nội dung ứng với phiên bản 1.1.0, đọc từ mã nguồn của kho này.
 
 ## Tổng quan kỹ thuật
 
@@ -8,12 +8,12 @@ Tài liệu dành cho lập trình viên và người vận hành bản Mac, Win
 | --- | --- |
 | Ngôn ngữ | Rust, edition 2024, cần Rust 1.100 trở lên |
 | Giao diện | GPUI 0.3.0 (thư viện vẽ giao diện bằng GPU), có bản vá riêng |
-| Lõi thư | `hitechcloud-mail-core`, thẻ `v0.1.143-hitechcloud.1` |
+| Lõi thư | `hitechcloud-mail-core`, thẻ `v0.1.149-hitechcloud.1` |
 | Hiện thư HTML | WKWebView (Mac), WebView2 (Windows), WPE WebKit (Linux) |
 | Mạng | rustls cho TLS, ureq cho HTTPS, tokio cho MCP và REST API |
 | Ngôn ngữ giao diện | 26, dùng định dạng Fluent |
-| Kích thước mã | 351 tệp Rust trong `src/`, 322.251 dòng, tính cả kiểm thử |
-| Kiểm thử | 2.906 hàm có chú thích `#[test]` trong `src/` |
+| Kích thước mã | 392 tệp Rust trong `src/`, 355.022 dòng, tính cả kiểm thử |
+| Kiểm thử | 3.316 hàm có chú thích `#[test]` trong `src/` |
 | Giấy phép | GPL-3.0-or-later, kèm ngoại lệ cho kho ứng dụng |
 
 Cách đếm:
@@ -28,7 +28,7 @@ ls locales | wc -l
 ## Nguồn gốc mã
 
 <!-- hitechcloud:keep -->
-Kho này là phiên bản sửa đổi của [Nimbra desktop](https://github.com/nimbra-mail/desktop), giữ nguyên lịch sử và giấy phép. Phiên bản 0.1.91-hitechcloud.4 dựa trên Nimbra sau 0.1.91, commit 8aeb4e5. Các tác giả của Nimbra không phát hành và không hỗ trợ bản này.
+Kho này là phiên bản sửa đổi của [Nimbra desktop](https://github.com/nimbra-mail/desktop), giữ nguyên lịch sử và giấy phép. Phiên bản 1.1.0 dựa trên Nimbra sau 0.1.94, commit 8ada724, cộng một số yêu cầu gộp còn đang mở ở đó. Các tác giả của Nimbra không phát hành và không hỗ trợ bản này.
 <!-- /hitechcloud:keep -->
 
 Phần HiTechCloud thêm hoặc đổi gồm: tên và biểu tượng, đăng nhập qua HiTechCloud ID, REST API, dấu người gửi đã xác minh theo VMC, bản dịch tiếng Việt và quy trình phát hành. Danh sách đầy đủ ở [CHANGES-HITECHCLOUD.md](../../CHANGES-HITECHCLOUD.md).
@@ -59,6 +59,9 @@ Quy tắc chia mã theo hệ điều hành: mỗi khả năng có một module, 
 | `src/app.rs` | Trạng thái chính, phím, bố cục cửa sổ |
 | `src/accounts.rs`, `src/add_account.rs` | Tài khoản, thêm tài khoản |
 | `src/mailbox.rs`, `src/threads.rs`, `src/labels.rs` | Hộp thư, cuộc trò chuyện, nhãn |
+| `src/sidebar.rs`, `src/sidebar_rail.rs` | Thanh bên, và thanh bên thu gọn còn biểu tượng |
+| `src/tabs.rs` | Cuộc trò chuyện mở trong thẻ |
+| `src/settings_file.rs` | Tệp cài đặt `preferences.json` |
 | `src/finder.rs`, `src/palette.rs` | Tìm kiếm, bảng lệnh |
 | `src/composer.rs`, `src/editor.rs`, `src/editor.html` | Soạn thư |
 | `src/outgoing.rs`, `src/scheduled_box.rs` | Gửi, hoàn tác, gửi sau |
@@ -77,7 +80,7 @@ Quy tắc chia mã theo hệ điều hành: mỗi khả năng có một module, 
 | `patches/`, `scripts/` | Bản vá thư viện, script dựng và phát hành |
 | `tools/rebrand/` | Công cụ đổi thương hiệu sau khi gộp mã gốc |
 
-Các tệp dài nhất là `settings_window.rs` (13.836 dòng), `composer.rs` (10.821) và `reading.rs` (10.698).
+Các tệp dài nhất là `settings_window.rs` (14.625 dòng), `composer.rs` (11.299) và `reading.rs` (11.187).
 
 ### Lõi thư
 
@@ -180,7 +183,7 @@ Báo riêng qua mục Security của kho trên GitHub, theo [SECURITY.md](../../
 
 ## Trợ lý MCP và REST API
 
-Cả hai dùng chung một bộ công cụ trong `src/mcp/tools.rs` và `src/mcp/write.rs`, cùng kiểm tra quyền trong `src/mcp/access.rs`. Tài liệu liệt kê 26 công cụ MCP, cùng một số công cụ phục vụ phần xem thư trong ứng dụng trợ lý. REST API có 17 điểm truy cập và tệp mô tả `/v1/openapi.json`.
+Cả hai dùng chung một bộ công cụ trong `src/mcp/tools.rs` và `src/mcp/write.rs`, cùng kiểm tra quyền trong `src/mcp/access.rs`. Tài liệu liệt kê 42 công cụ MCP, cùng một số công cụ phục vụ phần xem thư trong ứng dụng trợ lý. REST API có 17 điểm truy cập và tệp mô tả `/v1/openapi.json`.
 
 ```sh
 grep -cE '^\| `(GET|POST|PATCH|DELETE) /v1' docs/rest-api.md
@@ -189,7 +192,7 @@ grep -cE '^\| `(GET|POST|PATCH|DELETE) /v1' docs/rest-api.md
 | Mức | MCP | REST API |
 | --- | --- | --- |
 | Đọc | Liệt kê, tìm, đọc, lấy tệp đính kèm | `GET` tài khoản, hộp thư, cuộc trò chuyện, tìm kiếm, bộ lọc |
-| Phân loại | Đổi trạng thái, gắn nhãn, tạm ẩn, ghi chú, bộ lọc | `POST` `threads/change`, `threads/label`, `threads/snooze`, `messages/change` |
+| Phân loại | Đổi trạng thái, gắn nhãn, tạm ẩn, ghi chú, bộ lọc | `POST` `threads/change` (có `spam` và `not_spam`), `threads/label`, `threads/snooze`, `messages/change` |
 | Soạn nháp | Tạo, đọc, sửa, xoá thư nháp của mình | `POST`, `GET`, `PATCH`, `DELETE` ở `drafts` |
 | Gửi | Đề nghị gửi | `POST drafts/{draft_id}/send` |
 
@@ -317,7 +320,7 @@ Kiểm thử với máy chủ IMAP và SMTP thật nằm ở kho lõi. Các lu�
 
 ## CI và phát hành
 
-CI là các bước máy chủ GitHub tự chạy khi có thay đổi. Kho có 8 tệp trong `.github/workflows/`:
+CI là các bước máy chủ GitHub tự chạy khi có thay đổi. Kho có 9 tệp trong `.github/workflows/`:
 
 | Tệp | Việc |
 | --- | --- |
@@ -325,20 +328,23 @@ CI là các bước máy chủ GitHub tự chạy khi có thay đổi. Kho có 8
 | `linux.yml` | Kiểm tra trên Linux; khi có thẻ thì đóng gói deb, rpm, AppImage, tarball |
 | `windows.yml` | Kiểm tra trên Windows; khi có thẻ thì tạo bộ cài và bản mang theo |
 | `macos.yml` | Khi có thẻ thì dựng hai bản dmg và tạo bản phát hành |
+| `store.yml` | Dựng gói Microsoft Store, cài thử trên Windows; khi có thẻ thì thêm vào bản phát hành |
 | `wpe.yml` | Dựng WPE WebKit, chạy bằng tay |
 | `pr-title.yml` | Kiểm tra tiêu đề yêu cầu gộp theo Conventional Commits |
 | `vouch-gate.yml`, `vouch-manage.yml` | Quản lý ai được chạy CI tự động |
 
 ### Đánh số phiên bản
 
-Phiên bản có dạng `X.Y.Z-hitechcloud.N`. `X.Y.Z` là phiên bản của dự án gốc, `N` là lần phát hành của HiTechCloud trên phiên bản đó. `Cargo.toml` chỉ ghi `X.Y.Z`; tên tệp phát hành lấy theo thẻ.
+Từ 1.1.0, HiTechCloud Mail có số phiên bản riêng dạng `X.Y.Z`, thẻ là `vX.Y.Z`. Số này không còn đi theo số của dự án gốc. `Cargo.toml`, thẻ và tên tệp phát hành ghi cùng một số. Các bản trước đó có dạng `0.1.91-hitechcloud.5`.
+
+Microsoft Store cần bốn số, số cuối là 0 và bản sau phải cao hơn bản trước. `windows/store/version.ps1` tính số này: `1.1.0` thành `2.1.0.0`, `1.1.1` thành `2.1.100.0`. `windows/store/version-tests.ps1` kiểm tra công thức, chạy được bằng PowerShell trên mọi hệ điều hành.
 
 ### Các bước phát hành
 
-1. Cập nhật phiên bản trong `Cargo.toml` nếu cần, và thêm mục mới vào `CHANGELOG.md`. Thiếu mục này thì bước tạo bản phát hành báo lỗi.
+1. Cập nhật phiên bản trong `Cargo.toml`, `Cargo.lock` và `linux/vn.hitechcloud.mail.metainfo.xml`, và thêm mục mới vào `CHANGELOG.md`. Thiếu mục này thì bước tạo bản phát hành báo lỗi.
 2. Chạy kiểm thử và công cụ kiểm tra thương hiệu.
-3. Gộp vào `main`, tạo thẻ `vX.Y.Z-hitechcloud.N`.
-4. `macos.yml` tạo bản phát hành cùng ghi chú. `windows.yml` và `linux.yml` chờ rồi thêm tệp của mình.
+3. Gộp vào `main`, tạo thẻ `vX.Y.Z`.
+4. `macos.yml` tạo bản phát hành cùng ghi chú. `windows.yml` và `linux.yml` chờ rồi thêm tệp của mình; `store.yml` thêm gói cho Microsoft Store.
 5. Mỗi bước cập nhật `SHA256SUMS.txt` và tạo chứng thực nguồn gốc cho tệp.
 6. Cập nhật Homebrew cask với phiên bản và mã kiểm mới.
 
@@ -395,6 +401,7 @@ Sửa ở kho lõi trước, phát hành thẻ mới, rồi nâng thẻ trong `C
 
 ## Giới hạn kỹ thuật đã biết
 
+- Chưa có chính sách quản trị tập trung (Group Policy, hồ sơ cấu hình MDM). Xem [Triển khai](TRIEN-KHAI.md).
 - Chưa có kho gói apt hoặc dnf; người dùng tải tệp từ trang phát hành.
 - Phần tự cập nhật có trong mã nhưng không hoạt động ở bản HiTechCloud, vì bản dựng không được cấp địa chỉ nguồn cập nhật.
 - Kiểm thử tự động không thay cho việc thử trên máy thật với từng nhà cung cấp thư.

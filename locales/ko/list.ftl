@@ -25,7 +25,8 @@ list-mark-done = 완료로 표시
 list-move-to-inbox = 받은 편지함으로 이동
 list-read-or-unread = 읽음 또는 읽지 않음
 list-star = 별표
-list-label = 라벨
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = 받은 날짜
 list-move-to = 이동
 list-snooze = 다시 알림
 list-spam = 스팸
@@ -127,7 +128,7 @@ list-section-rest = 그 외 모두
 
 ## Dragging threads
 
-list-drag-other-account = 해당 대화는 다른 계정에 속합니다.
+list-drag-other-account = 해당 대화는 다른 계정에 속하며, 이 계정은 받을 수 없습니다.
 list-drag-already-in-inbox = 이미 받은 편지함에 있습니다.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = 나

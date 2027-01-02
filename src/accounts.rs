@@ -28,7 +28,7 @@ fn no_microsoft() -> SharedString {
 /// was scrolled, its own mailboxes' lists, and what they go on from. Switching back puts it
 /// on screen at once; its store's read and a check bring it up to date after.
 pub(super) struct LeftView {
-    mailbox: View,
+    pub(super) mailbox: View,
     /// The open label's id: label mailboxes go by position, which may move meanwhile.
     label: Option<String>,
     mails: Vec<Mail>,
@@ -326,6 +326,12 @@ impl HiTechCloudMail {
         )
     }
 
+    /// The account can take mail from another account (`Provider::import_message`): every
+    /// kind there is, over IMAP (Microsoft's too), JMAP and Gmail's own sign-in.
+    pub(super) fn takes_mail(&self, id: &str) -> bool {
+        self.kind_of(id).is_some()
+    }
+
     /// The account is listed and is not Gmail's API (IMAP, Microsoft or JMAP): it connects
     /// with what the keychain holds for it, without Google's sign-in.
     pub(super) fn not_gmail(&self, id: &str) -> bool {
@@ -506,6 +512,7 @@ impl HiTechCloudMail {
     /// check brings it up to date.
     fn put_back_every(&mut self, list: EveryList, cx: &mut Context<Self>) {
         self.mailbox = list.mailbox;
+        self.carry_unread();
         self.mails = list.mails;
         self.done = list.done;
         self.selected = list.selected;
@@ -621,7 +628,8 @@ impl HiTechCloudMail {
         let base = mailbox.base();
         if super::mailbox::in_split(base)
             && base != View::Inbox
-            && !self.shown_split().contains(&base)
+            && ((mailbox.is_every() && self.settings.space_accounts().count() < 2)
+                || !self.split_of(mailbox.is_every()).contains(&base))
         {
             return;
         }
@@ -650,7 +658,7 @@ impl HiTechCloudMail {
             false,
             |_| false,
             |m| m.account.clone().unwrap_or_else(|| id.clone()),
-            |a| spaces::in_shown_space(&self.settings, a),
+            |a| super::mailbox::takes_pending(&self.settings, mailbox, a),
         );
         self.leave_out_hidden_drafts(mailbox, &id, &mut mails);
         self.leave_out_gone(&mut mails);
@@ -660,6 +668,7 @@ impl HiTechCloudMail {
             self.duplicate_unread_overlap = overlap;
         }
         self.mailbox = mailbox;
+        self.carry_unread();
         self.mails = mails;
         self.list_whole_groups();
         self.done = vec![false; self.mails.len()];
@@ -670,6 +679,13 @@ impl HiTechCloudMail {
             .open
             .and_then(|(thread, account)| self.row_of(&thread, &account))
             .unwrap_or_else(|| left.selected.min(self.mails.len().saturating_sub(1)));
+        // Come back to under Unread, what was read there is gone, the open one too.
+        if self.look.keep_read
+            && self.unread_only
+            && (self.mails.get(self.selected)).is_some_and(|m| !m.unread)
+        {
+            self.reader_idle = true;
+        }
         self.list_scroll.set_offset(left.scroll);
         self.loaded();
         self.load_selected(cx);
@@ -1170,6 +1186,7 @@ impl HiTechCloudMail {
         if self.account_id != id && self.account_ref(&self.account_id).is_some() {
             self.keep_left_view();
         }
+        self.others_labels_asked.remove(&id);
         let listed = |account: &str| self.settings.accounts.iter().any(|a| a.id == account);
         let every: Vec<(View, Vec<Mail>)> = if listed(&id) {
             self.cache
@@ -1273,6 +1290,7 @@ impl HiTechCloudMail {
         self.body_failed.clear();
         self.body_why.clear();
         self.mailbox = View::Inbox;
+        self.carry_unread();
         self.mails.clear();
         self.done.clear();
         self.forget_undo();
@@ -1308,6 +1326,8 @@ impl HiTechCloudMail {
         self.offline = false;
         self.stop_retrying();
         self.picked.clear();
+        // Unread, if it is on, is come back to.
+        self.let_go_read();
         // Asked about the other account's threads and labels, whose ids mean others here.
         self.confirm = None;
         self.new_label = None;
@@ -1592,6 +1612,11 @@ impl HiTechCloudMail {
             let Some(path) = paths.into_iter().next() else {
                 return;
             };
+            // Newer than an icon still on its way from the account's site.
+            this.update(cx, |this, _| {
+                this.asking_site_icon.remove(&account);
+            })
+            .ok();
             let chosen = cx
                 .background_executor()
                 .spawn(async move {
@@ -1600,27 +1625,98 @@ impl HiTechCloudMail {
                         .map(photo_image)
                 })
                 .await;
+            this.update(cx, |this, cx| this.show_chosen(account, chosen, cx))
+                .ok();
+        })
+        .detach();
+    }
+
+    /// Shows the picture just kept for an account, or says why there is none.
+    fn show_chosen(
+        &mut self,
+        account: String,
+        chosen: anyhow::Result<Option<Arc<gpui::Image>>>,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.keeps(&account) {
+            return;
+        }
+        match chosen {
+            Ok(image) => {
+                self.set_chosen(&account, true);
+                if let Some(image) = image {
+                    self.photos.insert(account.clone(), image);
+                }
+                // The chosen picture answers for the account now.
+                self.photo_answers.insert(account, PhotoAnswer::Theirs);
+                self.picture_error = None;
+            }
+            Err(error) => self.picture_error = Some((account, error_text(&error).into())),
+        }
+        cx.notify();
+    }
+
+    /// Settings › Accounts › an account › Use site icon: the icon of its company's site
+    /// (`site_of`) kept as the picture the user chose. The site is asked by this click alone,
+    /// as Website Icons would (`avatars::Source::Website`), whether that source is on or not:
+    /// it is told nothing of the account. A picture chosen or removed before the site answers
+    /// is the newer choice, and stays.
+    pub(super) fn use_site_icon(&mut self, account: String, cx: &mut Context<Self>) {
+        let Some(email) = self.email_of(&account) else {
+            return;
+        };
+        let Some(site) = site_of(&email) else {
+            return;
+        };
+        let Some(store) = self.store_of(&account) else {
+            self.picture_error = Some((account, t!("accounts-picture-not-yet")));
+            cx.notify();
+            return;
+        };
+        if self.asks_site_icon(&account) {
+            return;
+        }
+        self.picture_error = None;
+        cx.notify();
+        let lookup = self.pictures.lookup();
+        let asking = Arc::new(());
+        let wanted = Arc::downgrade(&asking);
+        self.asking_site_icon.insert(account.clone(), asking);
+        cx.spawn(async move |this, cx| {
+            let still = wanted.clone();
+            let chosen = cx
+                .background_executor()
+                .spawn(async move {
+                    let icon = pictures::site_icon(&*lookup, &email)
+                        .map_err(|_| {
+                            anyhow::anyhow!(t!("accounts-site-not-reached", site = site.as_str()))
+                        })
+                        .and_then(|icon| {
+                            icon.ok_or_else(|| {
+                                anyhow::anyhow!(t!("accounts-site-no-icon", site = site.as_str()))
+                            })
+                        });
+                    // A newer choice while the site was asked: the icon is not kept over it.
+                    still.upgrade()?;
+                    Some(icon.and_then(|bytes| keep_picture(&store, bytes).map(photo_image)))
+                })
+                .await;
             this.update(cx, |this, cx| {
-                if !this.keeps(&account) {
-                    return;
+                if let Some(chosen) = chosen
+                    && wanted.strong_count() > 0
+                {
+                    this.asking_site_icon.remove(&account);
+                    this.show_chosen(account, chosen, cx);
                 }
-                match chosen {
-                    Ok(image) => {
-                        this.set_chosen(&account, true);
-                        if let Some(image) = image {
-                            this.photos.insert(account.clone(), image);
-                        }
-                        // The chosen picture answers for the account now.
-                        this.photo_answers.insert(account, PhotoAnswer::Theirs);
-                        this.picture_error = None;
-                    }
-                    Err(error) => this.picture_error = Some((account, error_text(&error).into())),
-                }
-                cx.notify();
             })
             .ok();
         })
         .detach();
+    }
+
+    /// Whether an account's company site is being asked for its icon.
+    pub(super) fn asks_site_icon(&self, account: &str) -> bool {
+        self.asking_site_icon.contains_key(account)
     }
 
     /// Settings › Accounts › Sign in again, on a Microsoft account that signed in before
@@ -1682,6 +1778,8 @@ impl HiTechCloudMail {
         let Some(store) = self.store_of(&account) else {
             return;
         };
+        // Newer than an icon still on its way from the account's site.
+        self.asking_site_icon.remove(&account);
         cx.spawn(async move |this, cx| {
             cx.background_executor()
                 .spawn(async move { hitechcloud_mail_core::accounts::clear_chosen_photo(&store) })
@@ -1717,6 +1815,7 @@ impl HiTechCloudMail {
         self.chosen_photos.remove(account);
         self.photo_answers.remove(account);
         self.photos_asked.remove(account);
+        self.asking_site_icon.remove(account);
     }
 
     /// The address an account has, to point signing in again at and to check it by.
@@ -1840,7 +1939,7 @@ impl HiTechCloudMail {
             listed,
             |m| key_of(m).is_some_and(|key| cleared.contains(&key)),
             |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-            |a| spaces::in_shown_space(&self.settings, a),
+            |a| super::mailbox::takes_pending(&self.settings, self.mailbox, a),
         );
         // Rows made up for new drafts give way to Gmail's own once it lists them.
         self.drop_made_up_listed(&mut fresh);
@@ -2048,6 +2147,7 @@ impl HiTechCloudMail {
     /// The order is the sidebar's, All inboxes' and From's.
     pub(super) fn move_account(&mut self, id: &str, to: usize, cx: &mut Context<Self>) {
         if self.settings.move_account(id, to) {
+            self.merge_every_labels();
             self.save_settings(cx);
             cx.notify();
         }
@@ -2146,6 +2246,7 @@ impl HiTechCloudMail {
         self.left_views.clear();
         self.synced_to.clear();
         self.notify_feeds.remove(&self.account_id);
+        self.feeds_owed.remove(&self.account_id);
         self.forget_checked();
         self.notice = Some(t!("accounts-cleared"));
         self.fetch_inbox(cx);
@@ -2165,6 +2266,7 @@ impl HiTechCloudMail {
             .collect();
         self.change_lists(cx, move || {
             crate::notes::forget_account(&gone);
+            crate::reply_later::forget_account(&gone);
             // Messages to send later its list still keeps for others go to their own first.
             if !others.is_empty() {
                 let _ = super::scheduled_view::hand_over(&gone, &others);
@@ -2216,6 +2318,7 @@ impl HiTechCloudMail {
         hitechcloud_mail_core::accounts::remove(&mut self.settings, &account);
         crate::gmail_sorting::set(&account, false);
         self.detach_account(&account, cx);
+        self.merge_every_labels();
         self.save_settings(cx);
         // Every account's mailboxes kept so far still have its mail.
         self.forget_every();
@@ -2274,6 +2377,7 @@ impl HiTechCloudMail {
             return;
         }
         self.detach_account(&account, cx);
+        self.merge_every_labels();
         self.save_settings(cx);
         // Every account's mailboxes kept so far still have its mail.
         self.forget_every();
@@ -2297,6 +2401,7 @@ impl HiTechCloudMail {
         }
         self.save_settings(cx);
         self.connect_others(cx);
+        self.merge_every_labels();
         // Every account's mailboxes kept so far lack its mail.
         self.forget_every();
         if self.mailbox.is_every() {
@@ -2314,7 +2419,9 @@ impl HiTechCloudMail {
         self.forget_db(account);
         self.left_views.remove(account);
         self.others.remove(account);
+        self.others_labels_asked.remove(account);
         self.notify_feeds.remove(account);
+        self.feeds_owed.remove(account);
         self.forget_photo(account);
         self.other_stores.remove(account);
         self.snoozed_away.remove(account);
@@ -2626,7 +2733,14 @@ impl HiTechCloudMail {
         self.change_kept_labels(account, move |labels| *labels = kept);
         self.account_labels.insert(account.to_string(), listed);
         self.labels_whole.insert(account.to_string());
+        let before = self.mailbox;
         self.merge_every_labels();
+        // An in-flight check for the old position will be dropped once it answers: restart it
+        // on the new position so the loading screen does not stick.
+        if self.mailbox != before && self.fetching() {
+            self.checks.forget();
+            self.refresh(cx);
+        }
         cx.notify();
     }
 
@@ -2872,6 +2986,16 @@ pub(super) fn stored_connection(
     _: bool,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
     Ok(super::app_tests::sign_in_of(&account.id))
+}
+
+/// The company site of an address, whose icon may stand for its account: its main domain
+/// (`shop.example` for `me@mail.shop.example`), none for a mail provider everyone uses.
+pub(super) fn site_of(email: &str) -> Option<String> {
+    let (_, domain) = email.trim().rsplit_once('@')?;
+    if hitechcloud_mail_core::avatars::is_personal(domain) {
+        return None;
+    }
+    hitechcloud_mail_core::mail::organisation(domain)
 }
 
 /// The file the user picked as a picture, read no further than the largest one taken

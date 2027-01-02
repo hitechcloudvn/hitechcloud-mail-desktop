@@ -1,11 +1,14 @@
 //! The sidebar's labels in a window too short for them all: only those in view are made
 //! (`HiTechCloud Mail::label_in_view`), and nothing shows, scrolls, drags or opens otherwise for it.
 
-use super::super::app_tests::{OneApp, launched_with, server_with};
+use super::super::app_tests::{OneApp, launched_with, rows, server_with};
+use super::super::bulk_tests::both_connected;
 use super::super::spaces_tests::launched_in_spaces;
 use super::*;
 use gpui::{Bounds, Modifiers, Pixels, ScrollDelta, ScrollEvent, VisualTestContext, point};
 use hitechcloud_mail_core::listing::NamedLabel;
+use hitechcloud_mail_core::settings::CategoryStyle;
+use hitechcloud_mail_core::testing::Fake;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -792,4 +795,283 @@ fn the_keys_keep_their_row_clear_of_the_docked_titles(app: &mut gpui::TestAppCon
             }
         }
     }
+}
+
+/// Two accounts with mail in their inbox categories, signed in, with these styles, on All
+/// inboxes.
+fn all_inboxes_with(
+    app: &mut gpui::TestAppContext,
+    styles: [CategoryStyle; 2],
+) -> (
+    OneApp,
+    Vec<String>,
+    Entity<HiTechCloudMail>,
+    &mut VisualTestContext,
+) {
+    let (work, home) = (Fake::new("me@work.example"), Fake::new("me@home.example"));
+    let mail = [
+        (&work, "w-ann", "CATEGORY_PERSONAL", 5_000),
+        (&work, "w-news", "CATEGORY_PROMOTIONS", 4_000),
+        (&home, "h-bob", "CATEGORY_PERSONAL", 3_000),
+        (&home, "h-bill", "CATEGORY_UPDATES", 2_000),
+    ];
+    for (server, id, category, at) in mail {
+        server.add(Fake::thread(id, &["INBOX", "UNREAD", category], at));
+    }
+    let (one, ids, hitechcloudmail, cx) = both_connected(app, &[work, home]);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        for (id, style) in ids.iter().zip(styles) {
+            hitechcloudmail
+                .settings
+                .inbox_categories
+                .insert(id.clone(), style);
+        }
+        hitechcloudmail.select_mailbox(View::ALL_INBOXES, cx);
+    });
+    cx.run_until_parked();
+    (one, ids, hitechcloudmail, cx)
+}
+
+/// The inbox categories the sidebar lists.
+fn categories(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext) -> Vec<View> {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.sidebar_now().section("split")
+    })
+}
+
+#[test]
+fn a_category_under_all_inboxes_lists_every_accounts_mail() {
+    let mut app = gpui::TestAppContext::single();
+    let on = CategoryStyle::Categories;
+    let (_one, _, hitechcloudmail, cx) = all_inboxes_with(&mut app, [on, on]);
+    let [people, notifications, newsletters] =
+        [View::Primary, View::Updates, View::Promotions].map(View::every);
+    // Newest first, `*` for unread.
+    let listed = [
+        (people, vec!["w-ann*", "h-bob*"]),
+        (notifications, vec!["h-bill*"]),
+        (newsletters, vec!["w-news*"]),
+    ];
+    for (view, ids) in listed {
+        hitechcloudmail.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(view), cx));
+        cx.run_until_parked();
+        assert_eq!(rows(&hitechcloudmail, cx), ids, "{view:?}");
+        // Every account's categories still, each with every account's unread.
+        assert_eq!(
+            categories(&hitechcloudmail, cx),
+            [people, notifications, newsletters]
+        );
+        let count = hitechcloudmail.read_with(cx, |n, _| n.every_count(view));
+        assert_eq!(count, Some(ids.len().to_string()), "{view:?}");
+    }
+    // Archiving there takes it out of the category and its count, in its own account.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.go_to_row(SidebarRow::Mailbox(people), cx)
+    });
+    cx.run_until_parked();
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.selected = (0..hitechcloudmail.mails.len())
+            .find(|&i| hitechcloudmail.mails[i].id.as_deref() == Some("h-bob"))
+            .expect("the other account's is listed");
+        hitechcloudmail.remove_selected(mail::Change::Archive, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(rows(&hitechcloudmail, cx), ["w-ann*"]);
+    let count = hitechcloudmail.read_with(cx, |n, _| n.every_count(people));
+    assert_eq!(count, Some("1".to_string()));
+}
+
+#[test]
+fn all_inboxes_lists_only_the_categories_some_account_has() {
+    let mut app = gpui::TestAppContext::single();
+    let (on, off) = (CategoryStyle::Categories, CategoryStyle::Off);
+    let (_one, ids, hitechcloudmail, cx) = all_inboxes_with(&mut app, [on, off]);
+    // One account has them: listed, with its mail alone.
+    let people = View::every(View::Primary);
+    hitechcloudmail.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&hitechcloudmail, cx), ["w-ann*"]);
+    // None has: no section, nor its title.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail
+            .settings
+            .inbox_categories
+            .insert(ids[0].clone(), off);
+        hitechcloudmail.select_mailbox(View::ALL_INBOXES, cx);
+    });
+    cx.run_until_parked();
+    assert!(categories(&hitechcloudmail, cx).is_empty());
+    assert!(!hitechcloudmail.read_with(cx, |n, _| n.sidebar_now().titled("split")));
+}
+
+#[test]
+fn moving_a_category_under_all_inboxes_keeps_the_inbox_first() {
+    let mut app = gpui::TestAppContext::single();
+    let on = CategoryStyle::Categories;
+    let (_one, ids, hitechcloudmail, cx) = all_inboxes_with(&mut app, [on, on]);
+    let people = View::every(View::Primary);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        assert!(hitechcloudmail.move_sidebar_row(people, 1, cx))
+    });
+    assert_eq!(
+        categories(&hitechcloudmail, cx),
+        [View::Updates, View::Primary, View::Promotions].map(View::every)
+    );
+    // An account's own section has the same order, under its Inbox.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.go_to_row(SidebarRow::Account(ids[1].clone()), cx)
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        categories(&hitechcloudmail, cx),
+        [View::Inbox, View::Updates, View::Primary, View::Promotions]
+    );
+}
+
+#[test]
+fn a_category_has_only_the_mail_of_accounts_with_it() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::ImportantOther];
+    let (_one, _, hitechcloudmail, cx) = all_inboxes_with(&mut app, styles);
+    // Work has People and the like, home Important and Other: each its own mail alone.
+    for (view, ids) in [
+        (View::Primary, vec!["w-ann*"]),
+        (View::Updates, vec![]),
+        (View::Priority, vec!["h-bob*", "h-bill*"]),
+        (View::Other, vec![]),
+    ] {
+        let view = View::every(view);
+        hitechcloudmail.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(view), cx));
+        cx.run_until_parked();
+        assert_eq!(rows(&hitechcloudmail, cx), ids, "{view:?}");
+        let count = hitechcloudmail.read_with(cx, |n, _| n.every_count(view));
+        let unread = (!ids.is_empty()).then(|| ids.len().to_string());
+        assert_eq!(count, unread, "{view:?}");
+    }
+}
+
+#[test]
+fn new_mail_of_an_account_without_categories_stays_out_of_them() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::Off];
+    let (_one, ids, hitechcloudmail, cx) = all_inboxes_with(&mut app, styles);
+    let people = View::every(View::Primary);
+    hitechcloudmail.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    let arrive = |cx: &mut VisualTestContext, account: &String, id: &str| {
+        let mut mail = hitechcloudmail.read_with(cx, |n, _| n.mails[0].clone());
+        (mail.id, mail.account) = (Some(id.to_string()), Some(account.clone()));
+        hitechcloudmail.update(cx, |n, cx| n.arrived(account, vec![mail], cx));
+        cx.run_until_parked();
+    };
+    arrive(cx, &ids[1], "h-new");
+    assert_eq!(rows(&hitechcloudmail, cx), ["w-ann*"]);
+    // The other account's does show.
+    arrive(cx, &ids[0], "w-new");
+    let mut listed = rows(&hitechcloudmail, cx);
+    listed.sort();
+    assert_eq!(listed, ["w-ann*", "w-new*"]);
+}
+
+#[test]
+fn a_category_no_account_has_any_more_gives_way_to_all_inboxes() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::Off];
+    let (_one, ids, hitechcloudmail, cx) = all_inboxes_with(&mut app, styles);
+    let people = View::every(View::Primary);
+    let open = |cx: &mut VisualTestContext| hitechcloudmail.read_with(cx, |n, _| n.mailbox);
+    hitechcloudmail.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    assert_eq!(open(cx), people);
+    // As when its account is turned off or leaves the Space: the list is checked again.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        let off = CategoryStyle::Off;
+        hitechcloudmail
+            .settings
+            .inbox_categories
+            .insert(ids[0].clone(), off);
+        hitechcloudmail.refresh(cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(open(cx), View::ALL_INBOXES);
+    // Nor is it gone back to.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(people, cx)
+    });
+    cx.run_until_parked();
+    assert_eq!(open(cx), View::ALL_INBOXES);
+}
+
+#[test]
+fn a_notification_leaves_a_category_its_account_does_not_have() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::Off];
+    let (_one, ids, hitechcloudmail, cx) = all_inboxes_with(&mut app, styles);
+    let people = View::every(View::Primary);
+    for (account, thread, view) in [(0, "w-ann", people), (1, "h-bob", View::ALL_INBOXES)] {
+        hitechcloudmail.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+        cx.run_until_parked();
+        let id = format!("acct:{}:{thread}", ids[account]);
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.open_thread(id, cx)
+        });
+        cx.run_until_parked();
+        let (open, selected) = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            (
+                hitechcloudmail.mailbox,
+                hitechcloudmail.mails[hitechcloudmail.selected].id.clone(),
+            )
+        });
+        assert_eq!((open, selected.as_deref()), (view, Some(thread)));
+    }
+}
+
+#[test]
+fn reset_order_on_a_category_under_all_inboxes_resets_the_categories() {
+    let mut app = gpui::TestAppContext::single();
+    let on = CategoryStyle::Categories;
+    let (_one, _, hitechcloudmail, cx) = all_inboxes_with(&mut app, [on, on]);
+    let before = categories(&hitechcloudmail, cx);
+    let mailboxes = |cx: &mut VisualTestContext| {
+        hitechcloudmail.read_with(cx, |n, _| n.sidebar_now().section("mailbox"))
+    };
+    let first = mailboxes(cx)[0];
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.move_sidebar_row(before[0], 1, cx);
+        hitechcloudmail.set_hidden(before[2], true, cx);
+        hitechcloudmail.move_sidebar_row(first, 1, cx);
+    });
+    let moved = mailboxes(cx);
+    assert_eq!(categories(&hitechcloudmail, cx), [before[1], before[0]]);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        let reset = super::super::keyboard_menus::SideAction::ResetOrder;
+        hitechcloudmail.run_side_action(Menu::Mailbox(before[0]), reset, cx)
+    });
+    assert_eq!(categories(&hitechcloudmail, cx), before);
+    // The mailboxes keep the order they were put in.
+    assert_eq!(mailboxes(cx), moved);
+}
+
+#[test]
+fn reminders_counts_every_accounts_reminders_and_no_plain_snooze() {
+    let mut app = gpui::TestAppContext::single();
+    let style = CategoryStyle::Categories;
+    let (_one, _, hitechcloudmail, cx) = all_inboxes_with(&mut app, [style, style]);
+    let row = |n: &HiTechCloudMail, id: &str| {
+        let found = n.mails.iter().position(|m| m.id.as_deref() == Some(id));
+        found.expect("listed under All inboxes")
+    };
+    let until = crate::app::composer::now_ms() + 3_600_000;
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.reminder_count()), 0);
+    hitechcloudmail.update(cx, |n, _| {
+        let (work, home) = (row(n, "w-ann"), row(n, "h-bob"));
+        n.put_snoozes(&[work], until, true);
+        n.put_snoozes(&[home], until, false);
+    });
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.reminder_count()), 1);
+    hitechcloudmail.update(cx, |n, _| {
+        let home = row(n, "h-bob");
+        n.put_snoozes(&[home], until, true);
+    });
+    assert_eq!(hitechcloudmail.read_with(cx, |n, _| n.reminder_count()), 2);
 }

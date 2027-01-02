@@ -27,7 +27,8 @@ list-mark-done = Merkitse valmiiksi
 list-move-to-inbox = Siirrä saapuneisiin
 list-read-or-unread = Luettu tai lukematon
 list-star = Tähti
-list-label = Tunniste
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Vastaanotettu
 list-move-to = Siirrä
 list-snooze = Torkuta
 list-spam = Roskaposti
@@ -132,7 +133,7 @@ list-section-rest = KAIKKI MUU
 
 ## Dragging threads
 
-list-drag-other-account = Nuo keskustelut kuuluvat toiselle tilille.
+list-drag-other-account = Nuo keskustelut kuuluvat toiselle tilille, eikä tämä tili voi vastaanottaa niitä.
 list-drag-already-in-inbox = Jo saapuneissa.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Minä
