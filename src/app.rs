@@ -208,6 +208,8 @@ mod queue;
 mod sidebar;
 #[path = "sidebar_docks.rs"]
 mod sidebar_docks;
+#[path = "sidebar_rail.rs"]
+mod sidebar_rail;
 use sidebar::*;
 
 #[path = "list.rs"]
@@ -493,6 +495,8 @@ actions!(
         Confirm,
         ToggleTheme,
         ToggleSidebar,
+        /// The sidebar down to its icons, or its names back (`sidebar_rail.rs`).
+        ToggleSidebarIcons,
         ToggleList,
         ToggleStar,
         MarkUnread,
@@ -589,6 +593,7 @@ actions!(
         MenuUndo,
         MenuToggleOriginal,
         MenuToggleSidebar,
+        MenuToggleSidebarIcons,
         MenuSearch,
         MenuFindInMessage,
         MenuShortcuts,
@@ -2704,8 +2709,11 @@ pub struct HiTechCloudMail {
     pub(super) sidebar_prefs: crate::sidebar_prefs::SidebarPrefs,
     swiping: swiping::Swiping,
     list_grab: Option<(f32, f32)>,
-    /// Dragging the sidebar's right edge: where the pointer started, and the width then.
-    sidebar_grab: Option<(f32, f32)>,
+    /// The sidebar's right edge being dragged.
+    sidebar_grab: Option<sidebar_rail::Grab>,
+    /// The sidebar changing between its names and its icons: the width it came from, and
+    /// when (`sidebar_rail`).
+    sidebar_resized: Option<(f32, std::time::Instant)>,
     /// When the list was last shown or hidden, to animate it and restart the animation.
     list_toggled: Option<std::time::Instant>,
     list_gen: usize,
@@ -2964,10 +2972,14 @@ impl HiTechCloudMail {
                     InputEvent::Blur => {}
                 },
             );
-        // As it was left. HITECHCLOUD_MAIL_SIDEBAR=closed or open overrides that (screenshots).
+        // As it was left. HITECHCLOUD_MAIL_SIDEBAR=closed, open or icons overrides that (screenshots).
+        let mut sidebar_prefs = crate::sidebar_prefs::load();
         let sidebar_open = match std::env::var("HITECHCLOUD_MAIL_SIDEBAR").as_deref() {
             Ok("closed") => false,
-            Ok("open") => true,
+            Ok(shown @ ("open" | "icons")) => {
+                sidebar_prefs.icons_only = shown == "icons";
+                true
+            }
             _ => !settings.sidebar_auto_hide,
         };
         // As it was last dragged to; HITECHCLOUD_MAIL_LIST_WIDTH=<px> overrides it (screenshots).
@@ -3607,10 +3619,11 @@ impl HiTechCloudMail {
             pages_here: false,
             composer_place: crate::composer_place::load(),
             swipes: crate::swipe::load(),
-            sidebar_prefs: crate::sidebar_prefs::load(),
+            sidebar_prefs,
             swiping: Default::default(),
             list_grab: None,
             sidebar_grab: None,
+            sidebar_resized: None,
             list_toggled: None,
             list_gen: 0,
             list_scroll: gpui::ScrollHandle::new(),
@@ -4874,7 +4887,11 @@ impl HiTechCloudMail {
                 _ => size * to,
             }
         };
-        let side_now = part(self.sidebar_open, self.sidebar_toggled, self.side_w());
+        let side_now = part(
+            self.sidebar_open,
+            self.sidebar_toggled,
+            self.side_w_at(ahead),
+        );
         // Over the reading pane, the list takes none of its width.
         let list = if self.below() { 0. } else { self.list_shown() };
         let list_now = part(self.list_open, self.list_toggled, list);
@@ -7424,8 +7441,11 @@ impl HiTechCloudMail {
         let afloat = place.map_or(0., |place| place.inset / FLOAT_INSET);
         // The traffic lights travel with the sidebar (the inset is macOS's, the sidebar's
         // place is design points).
-        crate::autohide::place_traffic_lights(window, place.map(|place| 18. + place.x * zoom()));
-        if self.peek.moving() || self.sidebar_sliding() {
+        crate::autohide::place_traffic_lights(
+            window,
+            place.map(|place| self.lights_left() + place.x * zoom()),
+        );
+        if self.peek.moving() || self.sidebar_moving() {
             window.request_animation_frame();
         }
         // Files says itself what it has none of, under its filters, and so does Unread.
@@ -7876,6 +7896,7 @@ impl HiTechCloudMail {
                 }
             }))
             .on_action(cx.listener(|this, _: &MenuToggleSidebar, _, cx| this.toggle_sidebar(cx)))
+            .on_action(cx.listener(|this, _: &MenuToggleSidebarIcons, _, cx| this.toggle_rail(cx)))
             .on_action(cx.listener(|this, _: &MenuSearch, _, cx| this.focus_search(cx)))
             .on_action(cx.listener(|this, _: &MenuFindInMessage, _, cx| this.find_in_mail(cx)))
             .on_action(cx.listener(|this, _: &MenuCommandPalette, _, cx| {
@@ -8008,6 +8029,7 @@ impl HiTechCloudMail {
             }))
             .on_action(cx.listener(|this, _: &CheckForUpdates, _, cx| this.check_for_updates(cx)))
             .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
+            .on_action(cx.listener(|this, _: &ToggleSidebarIcons, _, cx| this.toggle_rail(cx)))
             // Not under a sheet or dialog: what it is about would change beneath it.
             .when(!self.modal_open(), |d| {
                 d.on_action(cx.listener(|this, _: &Back, _, cx| this.go_back(cx)))
@@ -8167,6 +8189,8 @@ impl HiTechCloudMail {
                 let floating = afloat > 0.;
                 let radius = FLOAT_RADIUS * afloat;
                 let height = viewport.1 - 2. * place.inset;
+                // Between its names and its icons while it changes from one to the other.
+                let side_w = self.side_w_at(0.);
                 d.when(floating, |d| {
                     // The panel is the docked sidebar's material, see-through to the blurred
                     // desktop. The window's blur is only of what is behind the window, so
@@ -8177,7 +8201,7 @@ impl HiTechCloudMail {
                             .absolute()
                             .left(dp(place.x))
                             .top(dp(place.inset))
-                            .w(dp(self.side_w()))
+                            .w(dp(side_w))
                             .h(dp(height))
                             .rounded(dp(radius))
                             .shadow(vec![shadow(t.shadow.opacity(afloat), 10., 30., -6.)]),
@@ -8197,7 +8221,7 @@ impl HiTechCloudMail {
                                 .absolute()
                                 .left(dp(place.x))
                                 .top(dp(place.inset))
-                                .w(dp(self.side_w()))
+                                .w(dp(side_w))
                                 .h(dp(height))
                                 .child(crate::erase::sidebar(radius, t.surface)),
                         )
@@ -8208,7 +8232,7 @@ impl HiTechCloudMail {
                         .absolute()
                         .left(dp(place.x))
                         .top(dp(place.inset))
-                        .w(dp(self.side_w()))
+                        .w(dp(side_w))
                         .h(dp(height))
                         .overflow_hidden()
                         .occlude()
@@ -8254,7 +8278,7 @@ impl HiTechCloudMail {
                                 .absolute()
                                 .left_0()
                                 .top(dp(-place.inset))
-                                .w(dp(self.side_w()))
+                                .w(dp(side_w))
                                 .h(dp(viewport.1 - place.inset))
                                 .child(panes::embed(&panes.sidebar)),
                         )
@@ -8270,8 +8294,8 @@ impl HiTechCloudMail {
                             )
                         }),
                 )
-                // Its right edge: drag to resize, docked or floating; double-click for the
-                // usual width. Out here, over the sidebar and the pane beside it, where
+                // Its right edge: drag to resize, docked or floating, down to its icons and back
+                // (`sidebar_rail`); double-click for the usual width, or the names again. Out here, over the sidebar and the pane beside it, where
                 // nothing clips or covers it.
                 // Dragging it follows the pointer over the whole window: the sidebar keeps its
                 // moves from the window's own listeners, so shrinking would stop at once.
@@ -8286,7 +8310,7 @@ impl HiTechCloudMail {
                         // floating sidebar) must not take it as a click.
                         .occlude()
                         .absolute()
-                        .left(dp(place.x + self.side_w() - 4.))
+                        .left(dp(place.x + side_w - 4.))
                         .top(dp(place.inset))
                         .w(dp(8.))
                         .h(dp(height))
@@ -8297,12 +8321,19 @@ impl HiTechCloudMail {
                                 cx.stop_propagation();
                                 if event.click_count == 2 {
                                     this.sidebar_grab = None;
-                                    this.settings.sidebar_width =
-                                        crate::settings::Settings::default().sidebar_width;
-                                    this.save_settings(cx);
+                                    if this.rail() {
+                                        this.set_rail(false, cx);
+                                    } else {
+                                        this.settings.sidebar_width =
+                                            crate::settings::Settings::default().sidebar_width;
+                                        this.save_settings(cx);
+                                    }
                                 } else {
-                                    this.sidebar_grab =
-                                        Some((from_screen(event.position.x), this.side_w()));
+                                    this.sidebar_grab = Some(sidebar_rail::Grab {
+                                        pointer: from_screen(event.position.x),
+                                        width: this.side_w(),
+                                        kept: this.settings.sidebar_width,
+                                    });
                                 }
                                 cx.notify();
                             }),
@@ -8436,16 +8467,14 @@ impl HiTechCloudMail {
                         return;
                     }
                     moved.update(cx, |this, cx| {
-                        let Some((start, width)) = this.sidebar_grab else {
+                        let Some(grab) = this.sidebar_grab else {
                             return;
                         };
                         if event.pressed_button != Some(MouseButton::Left) {
                             this.sidebar_grab = None;
                             this.save_settings(cx);
                         } else {
-                            this.settings.sidebar_width = (width + from_screen(event.position.x)
-                                - start)
-                                .clamp(SIDEBAR_MIN, SIDEBAR_MAX);
+                            this.drag_sidebar(grab, from_screen(event.position.x), cx);
                         }
                         cx.notify();
                     });

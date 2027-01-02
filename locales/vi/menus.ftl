@@ -26,6 +26,7 @@ menu-edit-command-palette = Bảng lệnh…
 
 menu-view = Xem
 menu-view-show-or-hide-sidebar = Hiện hoặc ẩn thanh bên
+menu-view-sidebar-icons = Thu thanh bên còn biểu tượng
 menu-view-show-or-hide-list = Hiện hoặc ẩn danh sách
 menu-view-original-formatting-or-reader = Định dạng gốc hoặc chế độ đọc
 menu-view-default-text-size = Cỡ chữ mặc định

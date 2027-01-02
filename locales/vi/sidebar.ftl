@@ -3,6 +3,10 @@
 ## The top bar's buttons (tooltips)
 
 sidebar-toggle = Hiện hoặc ẩn thanh bên
+# The same button while the sidebar is shrunk to its icons.
+sidebar-show-names = Hiện tên ở thanh bên
+# The setting, as an assistant asks to change it ("Sidebar as icons: Off → On").
+sidebar-icons-only = Thanh bên chỉ có biểu tượng
 sidebar-back = Quay lại
 sidebar-forward = Tiến tới
 sidebar-check-mail = Kiểm tra thư mới

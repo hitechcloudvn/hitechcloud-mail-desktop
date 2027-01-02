@@ -79,6 +79,7 @@ shortcuts-action-focus-search = Tìm kiếm
 shortcuts-action-search-anywhere = Tìm cả trong Thùng rác và Thư rác
 shortcuts-action-reload = Kiểm tra thư mới
 shortcuts-action-toggle-sidebar = Hiện hoặc ẩn thanh bên
+shortcuts-action-toggle-sidebar-icons = Thu thanh bên còn biểu tượng
 shortcuts-action-toggle-list = Hiện hoặc ẩn danh sách thư
 shortcuts-action-toggle-theme = Chuyển giữa sáng và tối
 shortcuts-action-shortcuts = Phím tắt
