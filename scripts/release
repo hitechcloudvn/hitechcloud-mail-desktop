@@ -77,9 +77,10 @@ LAST_TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true
 CURRENT="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 python3 - "$VERSION" "${LAST_TAG#v}" "$CURRENT" <<'PY' || fail "$VERSION is not newer than the last release (${LAST_TAG:-none}) and Cargo.toml ($CURRENT)."
 import sys
-new, last, current = (tuple(int(x) for x in v.split(".")) if v else None for v in sys.argv[1:])
-# A first release may keep the version already in Cargo.toml.
-ok = (last is None or new > last) and (new > current or (last is None and new == current))
+# Releases before 1.1.0 were tagged like v0.1.91-hitechcloud.5: their numbers count.
+new, last, current = (tuple(int(x) for x in v.split("-")[0].split(".")) if v else None for v in sys.argv[1:])
+# Cargo.toml may have the version already, when it came with the pull request.
+ok = (last is None or new > last) and new >= current
 sys.exit(0 if ok else 1)
 PY
 

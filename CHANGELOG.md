@@ -2,10 +2,10 @@
 
 ## [Unreleased]
 
-## [0.1.94-hitechcloud.1] - 2027-01-02
+## [1.1.0] - 2027-01-02
 
 <!-- hitechcloud:keep -->
-HiTechCloud Mail on Nimbra after 0.1.94 (commit 8ada724), with everything of 0.1.92 to 0.1.94 below, with fixes and features from pull requests still open there, and the engine hitechcloud-mail-core 0.1.149-hitechcloud.1. Everything new is in Vietnamese too. The builds are self-signed (bản tự ký), as before; the Microsoft Store signs its own.
+The release after 0.1.91-hitechcloud.5. From here on HiTechCloud Mail has version numbers of its own. It is built on Nimbra after 0.1.94 (commit 8ada724), with fixes and features from pull requests still open there, and the engine hitechcloud-mail-core 0.1.149-hitechcloud.1. What came with 0.1.92 to 0.1.94, smart mailboxes, moving mail between accounts and layout presets among them, is new here too: see those versions in the [changelog](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/blob/main/CHANGELOG.md). Everything new is in Vietnamese too. The builds are self-signed (bản tự ký), as before: the system may ask before it opens the first time. The app doesn't update itself: install this version over the one you have, and your mail and settings stay.
 <!-- /hitechcloud:keep -->
 
 ### New
@@ -21,6 +21,8 @@ HiTechCloud Mail on Nimbra after 0.1.94 (commit 8ada724), with everything of 0.1
 - **Your signature stays at the bottom of the writing area.** In a new message or reply, the signature sits at the foot of the message while you write instead of crowding the first line. Thanks, [janosmiko](https://github.com/janosmiko).
 - **Move through menus with `J` / `K` and `Ctrl+N` / `Ctrl+P`.** Menus without a search field answer to `J` and `K`, and menus and the command palette answer to `Ctrl+N` and `Ctrl+P`. Thanks, [janosmiko](https://github.com/janosmiko).
 <!-- hitechcloud:keep -->
+- **Shrink the sidebar to its icons** (Nimbra pull request [#1822](https://github.com/nimbra-mail/desktop/pull/1822)). Drag its right edge in, or press `⌥⌘B` (Ctrl+Alt+B on Windows and Linux): each mailbox keeps its icon and unread count, with its name as a tooltip. Drag the edge out, or press again, for the names. Thanks, Joe Page.
+- **Keep conversations open in tabs** (Nimbra pull request [#1816](https://github.com/nimbra-mail/desktop/pull/1816)). Middle-click one in the list, `⌥`-click it or press `⇧O`, and it waits in a tab over the reading pane, unread until you go to it. `⇧⌘]` and `⇧⌘[` go through the tabs, and `⌘W` closes the one shown. Thanks, [sb4m](https://github.com/sb4m).
 - **Hide folders, labels and tags from the sidebar** (Nimbra pull request [#1828](https://github.com/nimbra-mail/desktop/pull/1828)). Hidden ones stay where they are on the server, and a settings backup carries the choice. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Mark a message as of high importance**, and see the ones that come marked, with a red “!” (Nimbra pull request [#1818](https://github.com/nimbra-mail/desktop/pull/1818)). Thanks, [sb4m](https://github.com/sb4m).
 - **Put labels on with the keys `1` to `9`** (Nimbra pull request [#1820](https://github.com/nimbra-mail/desktop/pull/1820)). Thanks, [sb4m](https://github.com/sb4m).
@@ -45,6 +47,7 @@ HiTechCloud Mail on Nimbra after 0.1.94 (commit 8ada724), with everything of 0.1
 - **A mouse wheel no longer pulls the list to refresh.** Trackpad momentum and mouse-wheel scrolling at the top of the list stay put instead of triggering pull-to-refresh. Thanks, [janosmiko](https://github.com/janosmiko).
 - **Smart mailboxes refuse queries too long to open.** Saving a smart mailbox whose search query exceeds what mail servers accept now tells you before saving instead of failing every time you open it. Thanks, [sb4m](https://github.com/sb4m).
 <!-- hitechcloud:keep -->
+- **Mail found by a search leaves its place when you move it** (Nimbra pull request [#1873](https://github.com/nimbra-mail/desktop/pull/1873)). Move to, or a drag onto a folder, from a search, Starred or All Mail only put it in the folder too, and it stayed where it was. One Undo puts everything back. Thanks, [kurrat](https://github.com/kurrat).
 - **A smart mailbox lists all of its mail at once**, and shows what you just did to it (Nimbra pull request [#1832](https://github.com/nimbra-mail/desktop/pull/1832)). Thanks, [sb4m](https://github.com/sb4m).
 - **New mail shows before its account is counted again** (Nimbra pull request [#1842](https://github.com/nimbra-mail/desktop/pull/1842)). Thanks, [sb4m](https://github.com/sb4m).
 - **A selection from several accounts goes to the servers in batches**, and a large one no longer freezes the window (Nimbra pull request [#1844](https://github.com/nimbra-mail/desktop/pull/1844)). Thanks, [sb4m](https://github.com/sb4m).

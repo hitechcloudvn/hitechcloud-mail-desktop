@@ -132,7 +132,7 @@ jobs:
           if-no-files-found: error
 
   # HiTechCloud Mail: the installer and the portable zip go to the release the macOS workflow
-  # makes for the tag (vX.Y.Z-hitechcloud.N), named after it. Not signed (Authenticode) until
+  # makes for the tag (vX.Y.Z), named after it. Not signed (Authenticode) until
   # HiTechCloud's signing is set up, and no update feed (latest-windows.json) is published.
   release:
     name: Wait for the macOS release

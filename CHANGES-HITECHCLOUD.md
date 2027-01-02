@@ -85,6 +85,9 @@ Warnings printed by the tool name a patch whose spot upstream changed: fix it in
 
 ## 2027-01-02: merged upstream after 0.1.94
 
-1. Merged upstream desktop up to commit `8ada724` (2027-01-01, after release v0.1.94), with the engine hitechcloud-mail-core 0.1.149-hitechcloud.1 (pinned by commit until its release tag exists).
-2. Took these pull requests, still open upstream: #1809, #1814, #1818, #1820, #1821, #1828, #1830, #1832, #1838, #1842, #1844, #1848, #1865, #1867. When upstream merges them, its version wins.
+1. Merged upstream desktop up to commit `8ada724` (2027-01-01, after release v0.1.94), with the engine hitechcloud-mail-core 0.1.149-hitechcloud.1, pinned by its release tag.
+2. Took these pull requests, still open upstream: #1809, #1814, #1818, #1820, #1821, #1828, #1830, #1832, #1838, #1842, #1844, #1848, #1865, #1867, then #1816 (tabs), #1822 (sidebar as icons) and #1873 (moving mail found by a search). When upstream merges them, its version wins.
 3. Translated everything new into Vietnamese.
+4. Released as v1.1.0. From here on versions are HiTechCloud's own, plain `X.Y.Z` with the tag `vX.Y.Z`, and no longer upstream's with `-hitechcloud.N`. When merging upstream, keep our version in `Cargo.toml` and `Cargo.lock`.
+5. The Microsoft Store's version (`windows/store/version.ps1`) has tests of its own, run by `store.yml`: 1.1.0 is 2.1.0.0 there, above the 1.1.9105.0 it had.
+6. Added [docs/vi/TRIEN-KHAI.md](docs/vi/TRIEN-KHAI.md), how an organisation installs the app on many computers.

@@ -41,6 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: desktop
+      - name: The Store's version goes up with each release
+        run: windows\store\version-tests.ps1
       - name: Make the patched GPUI
         run: scripts/gpui-patch.sh sync
         shell: bash

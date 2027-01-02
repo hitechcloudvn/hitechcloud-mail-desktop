@@ -3628,7 +3628,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hitechcloud-mail"
-version = "0.1.94"
+version = "1.1.0"
 dependencies = [
  "accesskit_unix",
  "anyhow",
@@ -3696,8 +3696,8 @@ dependencies = [
 
 [[package]]
 name = "hitechcloud-mail-core"
-version = "0.1.144-hitechcloud.1"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=8775af99247067fa0eeebd58a4e85ae0c0dc061f#8775af99247067fa0eeebd58a4e85ae0c0dc061f"
+version = "0.1.149-hitechcloud.1"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?tag=v0.1.149-hitechcloud.1#fbdf2f30a1c0e1623ad40836cc84d04f0836d4ba"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -4080,7 +4080,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=8775af99247067fa0eeebd58a4e85ae0c0dc061f#8775af99247067fa0eeebd58a4e85ae0c0dc061f"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=fbdf2f30a1c0e1623ad40836cc84d04f0836d4ba#fbdf2f30a1c0e1623ad40836cc84d04f0836d4ba"
 dependencies = [
  "nom 7.1.3",
 ]

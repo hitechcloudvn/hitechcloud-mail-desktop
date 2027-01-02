@@ -917,6 +917,12 @@ mod tests {
     fn versions_compare_as_numbers() {
         assert!(newer("0.1.10", "0.1.9"));
         assert!(newer("1.0.0", "0.9.9"));
+        // Releases before 1.1.0 were tagged like v0.1.91-hitechcloud.5, and ran
+        // as 0.1.91.
+        assert!(newer("1.1.0", "0.1.91"));
+        assert!(newer("1.1.0", "0.1.94"));
+        assert!(newer("1.1.1", "1.1.0"));
+        assert!(newer(env!("CARGO_PKG_VERSION"), "0.1.94"));
         assert!(!newer("0.1.0", "0.1.0"));
         assert!(!newer("0.1.0", "0.2.0"));
         assert!(!newer("0.1", "0.0.1"));

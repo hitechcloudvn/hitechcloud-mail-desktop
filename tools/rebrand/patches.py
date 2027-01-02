@@ -339,7 +339,7 @@ def desktop(root: Path):
          "%config(noreplace) /etc/yum.repos.d/hitechcloud-mail.repo\n/usr/share/hitechcloud-mail/hitechcloud-mail.asc\n", "")
 
     # 5. The engine: HiTechCloud Mail's core, at its release.
-    core_tag = "v0.1.143-hitechcloud.1"
+    core_tag = "v0.1.149-hitechcloud.1"
     edit(root, "Cargo.toml", r'(hitechcloud-mail-core = \{ git = "https://github\.com/hitechcloudvn/hitechcloud-mail-desktop-core", tag = )"v[^"]+"',
          rf'\1"{core_tag}"', regex=True)
     rev = None
@@ -457,7 +457,7 @@ def desktop(root: Path):
 
 
 def workflows_desktop(root: Path):
-    """Release jobs for HiTechCloud's tags (vX.Y.Z-hitechcloud.N): unsigned builds attached
+    """Release jobs for HiTechCloud's tags (vX.Y.Z): unsigned builds attached
     to one GitHub Release, without upstream's package sources, update feeds, signing with
     upstream's identities, Homebrew push or Discord announcement. The jobs that replace
     upstream's are in tools/rebrand/workflows/."""
@@ -603,7 +603,7 @@ def test_edits(root: Path):
     edit(root, "src/toast.rs", '"HiTechCloud Mail 0.1.78 is ready."', '"Mailer 0.1.78 is ready."')
     edit(root, "src/webview/mod.rs", '"https://HITECHCLOUD_MAILPAGE.localhost/a"',
          '"https://HITECHCLOUDMAILPAGE.localhost/a"')
-    # Release notes: this repository's releases of that version (its tags add "-hitechcloud.N").
+    # Release notes: this repository's releases of that version.
     notes = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases?q="
     edit(root, "src/update.rs", 'const RELEASE_NOTES: &str = "https://hitechcloud.vn/";',
          f'const RELEASE_NOTES: &str = "{notes}";')
