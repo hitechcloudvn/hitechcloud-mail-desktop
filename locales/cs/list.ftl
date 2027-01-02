@@ -31,7 +31,8 @@ list-mark-done = Označit jako hotové
 list-move-to-inbox = Přesunout do doručené pošty
 list-read-or-unread = Přečtené nebo nepřečtené
 list-star = Hvězdička
-list-label = Štítek
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Přijato
 list-move-to = Přesunout do
 list-snooze = Odložit
 list-spam = Spam
@@ -142,7 +143,7 @@ list-section-rest = VŠE OSTATNÍ
 
 ## Dragging threads
 
-list-drag-other-account = Tyto konverzace patří k jinému účtu.
+list-drag-other-account = Tyto konverzace patří k jinému účtu a tento je nemůže přijmout.
 list-drag-already-in-inbox = Už je v doručené poště.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Já

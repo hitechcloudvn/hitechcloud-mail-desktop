@@ -3,6 +3,7 @@
 //! their own, and where the keys go among them. `visible` goes on being every conversation
 //! the mailbox lists.
 
+use super::date_folds::FoldedDates;
 use super::list::Slot;
 use super::*;
 use crate::data::{Row, Shared};
@@ -44,9 +45,21 @@ pub(super) struct KeptGroups {
     checked: bool,
 }
 
+/// What a frame asks of the whole list many times over, worked out once for it: a list of
+/// 100,000 conversations was walked through a dozen times a frame.
+#[derive(Default)]
+pub(super) struct FrameRows {
+    visible: Option<(RowsOf, Rc<[usize]>, FoldedDates)>,
+    unread: Option<(RowsOf, usize)>,
+}
+
+/// What the rows shown depend on that a frame might change as it is drawn: the open
+/// conversation's row, the mailbox, the Unread filter, and how many are listed.
+type RowsOf = (usize, View, bool, usize);
+
 /// How many lists of rows have their groups kept: a frame asks about the rows shown, and
-/// about them with the groups' mail beyond the list.
-const MADE_KEPT: usize = 3;
+/// about them with the groups' mail beyond the list, or with the dates folded away.
+const MADE_KEPT: usize = 4;
 
 /// The rows the keys move along, in the list's order, and the groups among them.
 pub(super) struct Stops {
@@ -141,14 +154,76 @@ impl HiTechCloudMail {
             return;
         }
         (kept.in_frame, kept.checked) = (true, false);
+        self.frame_rows.replace(Some(FrameRows::default()));
         let this = cx.entity().downgrade();
         cx.defer(move |cx| {
             this.update(cx, |this, _| {
+                this.frame_rows.replace(None);
                 let mut kept = this.kept_groups.borrow_mut();
                 (kept.in_frame, kept.checked) = (false, false);
             })
             .ok();
         });
+    }
+
+    fn rows_of_now(&self) -> RowsOf {
+        let listed = self.mails.len();
+        (self.selected, self.mailbox, self.unread_only, listed)
+    }
+
+    /// `visible`, worked out once a frame.
+    pub(super) fn visible(&self) -> Vec<usize> {
+        let of = self.rows_of_now();
+        if let Some(frame) = &*self.frame_rows.borrow()
+            && let Some((kept_of, rows, _)) = &frame.visible
+            && *kept_of == of
+        {
+            return rows.to_vec();
+        }
+        let (rows, folded) = self.work_out_visible();
+        if let Some(frame) = &mut *self.frame_rows.borrow_mut() {
+            frame.visible = Some((of, rows.as_slice().into(), folded));
+        }
+        rows
+    }
+
+    /// The dates folded away among `visible`, worked out with it.
+    pub(super) fn folded_dates(&self) -> FoldedDates {
+        if !self.folds_dates() {
+            return FoldedDates::default();
+        }
+        let of = self.rows_of_now();
+        if let Some(frame) = &*self.frame_rows.borrow()
+            && let Some((kept_of, _, folded)) = &frame.visible
+            && *kept_of == of
+        {
+            return folded.clone();
+        }
+        let (rows, folded) = self.work_out_visible();
+        if let Some(frame) = &mut *self.frame_rows.borrow_mut() {
+            frame.visible = Some((of, rows.as_slice().into(), folded.clone()));
+        }
+        folded
+    }
+
+    /// How many listed threads are unread, a folded section's too. Worked out once a frame.
+    pub(super) fn unread_listed(&self) -> usize {
+        let of = self.rows_of_now();
+        if let Some(frame) = &*self.frame_rows.borrow()
+            && let Some((kept_of, unread)) = frame.unread
+            && kept_of == of
+        {
+            return unread;
+        }
+        let query = self.demo_query();
+        let unread = (0..self.mails.len())
+            .filter(|&i| self.mails[i].unread && !self.mails[i].beyond)
+            .filter(|&i| self.shows(i, &query))
+            .count();
+        if let Some(frame) = &mut *self.frame_rows.borrow_mut() {
+            frame.unread = Some((of, unread));
+        }
+        unread
     }
 
     /// Whom each row is with, as the mail is now. None where mail is not grouped.
@@ -205,10 +280,12 @@ impl HiTechCloudMail {
         }
     }
 
-    /// The conversations with a row of their own: `shown_rows` without those in a group. Only
-    /// these are selected by themselves, picked, or read ahead.
+    /// The conversations with a row of their own: `shown_rows` without those in a group, nor
+    /// an open one hidden inside a folded date. Only these are selected by themselves, picked,
+    /// or read ahead.
     pub(super) fn own_rows(&self) -> Vec<usize> {
         let visible = self.shown_rows();
+        let open = self.folded_dates().open;
         let grouped: HashSet<usize> = self
             .sender_groups_in(&visible)
             .iter()
@@ -216,7 +293,7 @@ impl HiTechCloudMail {
             .collect();
         visible
             .into_iter()
-            .filter(|i| !grouped.contains(i))
+            .filter(|i| open != Some(*i) && !grouped.contains(i))
             .collect()
     }
 
@@ -436,7 +513,7 @@ impl HiTechCloudMail {
             false,
             |_| false,
             |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-            |a| spaces::in_shown_space(&self.settings, a),
+            |a| super::mailbox::takes_pending(&self.settings, view, a),
         );
         self.leave_out_gone(&mut mails);
         let (mails, overlap) = self.deduplicate_rows(view, mails);
@@ -461,7 +538,10 @@ impl HiTechCloudMail {
             return None;
         };
         match view.is_every() {
-            true => Some(self.every_labels.get(index)?.name.to_lowercase()),
+            true => self
+                .every_labels
+                .get(index)
+                .map(super::sidebar::every_label_key),
             false => Some(self.labels.get(index)?.id.clone()),
         }
     }

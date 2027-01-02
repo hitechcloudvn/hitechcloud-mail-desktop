@@ -1486,7 +1486,7 @@ impl HiTechCloudMail {
         let shown = self.account_id.clone();
         let row = (self.mails.iter())
             .position(|m| m.matches_copy(&shown, account, thread))
-            .filter(|row| !self.done[*row] && self.visible().contains(row));
+            .filter(|row| !self.done[*row] && self.all_listed().contains(row));
         if let Some(row) = row {
             if self.mails[row].duplicates.is_empty() {
                 if self.done_change() == Some(ARCHIVE) {
@@ -1513,7 +1513,7 @@ impl HiTechCloudMail {
         let is = |m: &Mail| {
             m.id.as_deref() == Some(thread) && m.account.as_deref().unwrap_or(&shown) == account
         };
-        let arrived = self.pending.rows_of(account, thread).next().cloned();
+        let arrived = self.pending.row_of(account, thread);
         let kept = arrived.or_else(|| self.cache.values().flatten().find(|m| is(m)).cloned());
         match kept {
             Some(mut mail) => {
@@ -1674,6 +1674,35 @@ impl HiTechCloudMail {
         // Read again with no one found, it goes on saying so.
         let loading = shown.is_empty() && page.read_at.is_none();
         let none = shown.is_empty() && !loading;
+        let footer = self.subscriptions_bar(t, cx).map(|bar| {
+            div()
+                .border_t_1()
+                .border_color(t.border)
+                .bg(t.raised)
+                .child(within(div()).child(bar))
+        });
+        let owner = cx.weak_entity();
+        let clearance = self.bottom_notice_clearance;
+        // Measure the footer after its text and buttons have wrapped.
+        let measure = gpui::canvas(
+            move |bounds, window, cx| {
+                let height = from_screen(bounds.size.height);
+                if height > 0. || clearance > 0. {
+                    window.defer(cx, move |_, cx| {
+                        owner
+                            .update(cx, |this, cx| {
+                                if this.subscriptions.is_open() && !this.in_empty_space() {
+                                    this.place_bottom_notices(height, cx);
+                                }
+                            })
+                            .ok();
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .inset_0();
         div()
             .id("subscriptions")
             .role(Role::Main)
@@ -1728,14 +1757,7 @@ impl HiTechCloudMail {
                     })
                     .child(div().flex_none().h(dp(28.))),
             )
-            .children(self.subscriptions_bar(t, cx).map(|bar| {
-                div()
-                    .flex_none()
-                    .border_t_1()
-                    .border_color(t.border)
-                    .bg(t.raised)
-                    .child(within(div()).child(bar))
-            }))
+            .child(div().relative().flex_none().children(footer).child(measure))
             .into_any_element()
     }
 
@@ -2101,6 +2123,11 @@ impl HiTechCloudMail {
             );
         }
         if !page.asking {
+            // The key that does it (`act_on_subscriptions`), when pointed at.
+            let keyed = |d: Stateful<Div>, label: SharedString, shortcut: &str| {
+                let key = crate::shortcuts::label(shortcut);
+                d.when(!key.is_empty(), |d| d.labelled_tip(t.dark, label, key))
+            };
             let words = t!("subscriptions-picked-senders", n = picks.len());
             return Some(
                 bar.child(
@@ -2126,6 +2153,7 @@ impl HiTechCloudMail {
                         ButtonKind::Secondary,
                         t!("subscriptions-keep"),
                     )
+                    .map(|d| keyed(d, t!("subscriptions-keep"), "mark-done"))
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.pressed(None, window);
                         this.keep_picked(cx)
@@ -2137,6 +2165,7 @@ impl HiTechCloudMail {
                         ButtonKind::Primary,
                         t!("reading-unsubscribe"),
                     )
+                    .map(|d| keyed(d, t!("reading-unsubscribe"), "full-view"))
                     .on_click(cx.listener(|this, _, window, cx| {
                         // The keys go on to the question, on what does nothing yet.
                         if this.subscriptions.stops.has_focus(window) {
@@ -2462,6 +2491,16 @@ impl HiTechCloudMail {
         // The same sender can write to two accounts.
         let account = self.account_of_line(line);
         let who = crate::a11y::spoken_join([name.as_str(), &line.sender.address, &account]);
+        // What the keys do to the sender they are on, while none is picked
+        // (`act_on_subscriptions`): only its buttons show them.
+        let answers = lit && self.subscriptions.picks().is_empty();
+        let key_of = |shortcut: &str| {
+            if answers {
+                crate::shortcuts::label(shortcut)
+            } else {
+                SharedString::default()
+            }
+        };
         let act = |id: &'static str, color: Hsla, words: SharedString| {
             let selector = format!("{id} {}", line.sender.address);
             let id_of = SharedString::from(format!("{id} {key}"));
@@ -2480,7 +2519,7 @@ impl HiTechCloudMail {
             let hint = Self::goes_to(way, &line.sender);
             act("subscription-open", color, words)
                 .aria_description(hint.clone())
-                .tooltip(tip(t.dark, hint, ""))
+                .tooltip(tip(t.dark, hint, key_of("full-view")))
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.pressed(Some(key.clone()), window);
                     this.open_way_out(&key, cx)
@@ -2542,7 +2581,7 @@ impl HiTechCloudMail {
                     .labelled_tip(
                         t.dark,
                         t!("subscriptions-stay", name = short(&name, 40)),
-                        "",
+                        key_of("mark-done"),
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.pressed(Some(key.clone()), window);

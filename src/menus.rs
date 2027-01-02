@@ -12,6 +12,8 @@ use notices::{Slot, notice_role, reading_time};
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum MoreAction {
     ToggleOriginal,
+    /// The bar that finds words in the conversation (`find_bar.rs`).
+    Find,
     /// Hide or show the conversation's images in the reader (`flip_open_images`).
     ToggleImages,
     /// The Snooze menu with "Only if nobody replies" on (`open_remind_menu`).
@@ -25,6 +27,8 @@ pub(super) enum MoreAction {
     AiTranslate,
     /// The conversation's note, to write or change (`note_card.rs`).
     Note,
+    /// On the Reply later pile, or off it (`reply_later_run.rs`).
+    ReplyLater,
     /// The inbox categories for the sender of its latest message (`Menu::RowCategory`).
     Category,
 }
@@ -134,11 +138,23 @@ pub(super) enum RowAction {
     /// The thread's note, to write or change (whether it has one), in the reader
     /// (`note_card.rs`).
     Note(bool),
+    /// On the Reply later pile, or off it (whether it is on).
+    ReplyLater(bool),
     OpenInGmail,
     /// The link to the conversation's latest email (`message_links`).
     CopyLink,
     /// Searches for mail related to the thread (`finder::Related`).
     Find(super::finder::Related),
+}
+
+/// What the menu that puts labels on and takes them off is called: tags, where the account keeps
+/// `tags`.
+pub(super) fn label_menu_words(tags: bool) -> SharedString {
+    if tags {
+        t!("reading-tags")
+    } else {
+        t!("reading-labels")
+    }
 }
 
 impl RowAction {
@@ -147,8 +163,8 @@ impl RowAction {
         match self {
             RowAction::MarkRead => ("mail-open", t!("actions-menu-mark-read")),
             RowAction::MarkUnread => ("mail-dot", t!("actions-menu-mark-unread")),
-            RowAction::Star => ("star", t!("actions-menu-star")),
-            RowAction::Unstar => ("star-minus", t!("actions-menu-unstar")),
+            RowAction::Star => (crate::flags::icon("star"), t!("actions-menu-star")),
+            RowAction::Unstar => (crate::flags::icon("star-minus"), t!("actions-menu-unstar")),
             RowAction::Done => ("done", t!("actions-menu-mark-done")),
             RowAction::MoveToInbox => ("inbox", t!("actions-menu-move-to-inbox")),
             RowAction::Trash => ("trash", t!("actions-menu-move-to-trash")),
@@ -156,12 +172,14 @@ impl RowAction {
             RowAction::DiscardDraft => ("trash", t!("reading-discard-draft")),
             RowAction::ReportSpam => ("ban", t!("actions-menu-report-spam")),
             RowAction::MoveTo => ("folder-input", t!("reading-move-to")),
-            RowAction::Label => ("tag", t!("reading-add-label")),
+            RowAction::Label => ("tag", label_menu_words(false)),
             RowAction::Category => ("inbox", t!("reading-person-show-in")),
             RowAction::Quick => ("zap", t!("settings-quick-actions")),
             RowAction::Color => ("palette", t!("shortcuts-action-color-mail")),
             RowAction::Note(false) => ("sticky-note", t!("notes-add")),
             RowAction::Note(true) => ("sticky-note", t!("notes-edit")),
+            RowAction::ReplyLater(false) => ("reply", t!("reply-later-title")),
+            RowAction::ReplyLater(true) => ("reply", t!("reply-later-remove")),
             RowAction::OpenInGmail => ("link", t!("actions-menu-open-in-gmail")),
             RowAction::CopyLink => ("link", t!("actions-menu-copy-hitechcloud-mail-link")),
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
@@ -193,6 +211,7 @@ impl RowAction {
             RowAction::Label => "label",
             RowAction::Color => "color-mail",
             RowAction::Note(_) => "note",
+            RowAction::ReplyLater(_) => "reply-later",
             RowAction::Find(super::finder::Related::From) => "find-from",
             RowAction::Find(super::finder::Related::With) => "find-with",
             RowAction::Find(super::finder::Related::Subject) => "find-subject",
@@ -214,20 +233,22 @@ impl RowAction {
 
 impl Menu {
     /// What a screen reader calls the menu: the words of what opens it, where it has them.
-    pub(super) fn a11y_name(self) -> SharedString {
+    /// `tags`: where it puts tags on, not labels.
+    pub(super) fn a11y_name(self, tags: bool) -> SharedString {
         match self {
-            Menu::Labels => t!("reading-add-label"),
+            Menu::Labels => label_menu_words(tags),
             Menu::More | Menu::Message(_) => t!("reading-more-actions"),
             Menu::From => t!("compose-from"),
             Menu::MoveTo => t!("reading-move-to"),
             Menu::Quick => t!("settings-quick-actions"),
             Menu::Label(_) | Menu::EveryLabel(_) => t!("actions-menu-label-a11y"),
             Menu::Row(_) => t!("actions-menu-conversation-a11y"),
-            Menu::Mailbox(_) | Menu::Subscriptions | Menu::Hidden(_) => {
+            Menu::Mailbox(_) | Menu::Subscriptions | Menu::Hidden(_) | Menu::Smart(_) => {
                 t!("actions-menu-mailbox-a11y")
             }
             Menu::Signature => t!("settings-signatures"),
             Menu::Templates => t!("compose-templates"),
+            Menu::ReplyWith => t!("shortcuts-action-reply-with"),
             Menu::Answer => t!("compose-answer-tip"),
             Menu::Copy | Menu::Email => t!("actions-menu-copy"),
             Menu::Image => t!("actions-menu-image-a11y"),
@@ -268,8 +289,10 @@ pub(super) enum Menu {
     /// Edit a label, make one inside it (Gmail's), or delete it (right-click in the
     /// sidebar), by index.
     Label(usize),
-    /// Delete a label of every account's (under All inboxes), by index in `every_labels`.
+    /// The menu of a label under All inboxes, by index in `every_labels`.
     EveryLabel(usize),
+    /// Edit or delete a smart mailbox (right-click in the sidebar), by index.
+    Smart(usize),
     /// The right-click menu of a row in the list (by index into the loaded threads).
     Row(usize),
     /// The right-click menu of a mailbox in the sidebar: hide it, or reset its section.
@@ -283,6 +306,8 @@ pub(super) enum Menu {
     Signature,
     /// The composer's templates, Save as template and Manage templates (`templates.rs`).
     Templates,
+    /// The templates, to answer the open conversation with one.
+    ReplyWith,
     /// Reply, Reply all or Forward, from the composer's switch on an answer (`switch_answer`).
     Answer,
     /// Right-click on the reader's text: Copy (`copy_from` says which reader).
@@ -350,7 +375,12 @@ pub(super) const NOTICES_IN_WINDOW: bool = !POPUP_OWN_SHADOW;
 /// A notice at the bottom of the main window: in a pop-up window of its own, or drawn in the
 /// main window (`NOTICES_IN_WINDOW`).
 pub(super) enum Floating<V: 'static> {
-    Window(gpui::WindowHandle<V>),
+    Window {
+        handle: gpui::WindowHandle<V>,
+        /// The size and offset for a notice anchored to the main window.
+        main_anchor: Option<((f32, f32), f32)>,
+        origin: gpui::Point<gpui::Pixels>,
+    },
     /// Drawn `size` (design points) at the bottom centre of the window's mail area, `above`
     /// its bottom edge (`HiTechCloud Mail::inline_notices`).
     Inline {
@@ -368,14 +398,16 @@ impl<V: 'static + Render> Floating<V> {
         change: impl FnOnce(&mut V, &mut Context<V>) -> R,
     ) -> Option<R> {
         match self {
-            Floating::Window(handle) => handle.update(cx, |view, _, cx| change(view, cx)).ok(),
+            Floating::Window { handle, .. } => {
+                handle.update(cx, |view, _, cx| change(view, cx)).ok()
+            }
             Floating::Inline { view, .. } => Some(view.update(cx, change)),
         }
     }
 
     pub(super) fn read<'a>(&self, cx: &'a App) -> Option<&'a V> {
         match self {
-            Floating::Window(handle) => handle.read(cx).ok(),
+            Floating::Window { handle, .. } => handle.read(cx).ok(),
             Floating::Inline { view, .. } => Some(view.read(cx)),
         }
     }
@@ -383,8 +415,26 @@ impl<V: 'static + Render> Floating<V> {
     /// Puts it away: a window fades out first (`remove_popup`); one drawn in the main window
     /// goes with the next frame.
     pub(super) fn remove(self, cx: &mut App) {
-        if let Floating::Window(handle) = self {
+        if let Floating::Window { handle, .. } = self {
             remove_popup(handle, cx);
+        }
+    }
+
+    /// Moves a main-window pop-up while keeping its view and actions alive.
+    fn place_above(&mut self, frame: gpui::Bounds<gpui::Pixels>, clearance: f32, cx: &mut App) {
+        if let Floating::Window {
+            handle,
+            main_anchor: Some((size, above)),
+            origin,
+        } = self
+        {
+            let next = bottom_notice_origin(frame, *size, *above + clearance);
+            if next != *origin {
+                *origin = next;
+                handle
+                    .update(cx, |_, window, _| crate::popup::move_to(window, next))
+                    .ok();
+            }
         }
     }
 
@@ -406,13 +456,24 @@ impl<V: 'static + Render> Floating<V> {
     pub(super) fn inline_view(&self) -> Option<gpui::AnyView> {
         match self {
             Floating::Inline { view, .. } => Some(view.clone().into()),
-            Floating::Window(_) => None,
+            Floating::Window { .. } => None,
         }
     }
 }
 
 /// Left, top, width and height, in design points.
 pub(super) type Bounds4 = (f32, f32, f32, f32);
+
+fn bottom_notice_origin(
+    frame: gpui::Bounds<gpui::Pixels>,
+    (width, height): (f32, f32),
+    above: f32,
+) -> gpui::Point<gpui::Pixels> {
+    gpui::point(
+        frame.origin.x + (frame.size.width - to_screen(width)) / 2. - to_screen(MENU_MARGIN),
+        frame.bottom() - to_screen(height + above + MENU_MARGIN),
+    )
+}
 
 /// Shows the view `build` makes as a notice of `size` (design points), `above` the bottom
 /// of the main window's mail area: in the main window on Linux (`NOTICES_IN_WINDOW`), else in
@@ -437,7 +498,11 @@ pub(super) fn open_notice<V: 'static + Render>(
         build(Some(window), cx)
     })
     .ok()
-    .map(Floating::Window)
+    .map(|handle| Floating::Window {
+        handle,
+        main_anchor: inline,
+        origin: bounds.origin,
+    })
 }
 
 /// Closes one of the small pop-up windows (a menu, the Undo or notice pill), once it has
@@ -917,6 +982,9 @@ pub(super) struct MenuPopup {
     pub(super) focus: gpui::FocusHandle,
     pub(super) owner: gpui::WeakEntity<HiTechCloudMail>,
     pub(super) menu: Menu,
+    /// It puts tags on, not labels (`Menu::a11y_name`). Told as it opens: its window may
+    /// draw at once, while the owner is being changed.
+    pub(super) tags: bool,
     pub(super) items: Vec<(&'static str, SharedString, Hsla)>,
     /// The composer's From: the accounts and their aliases, drawn in place of `items`.
     pub(super) from: Vec<FromRow>,
@@ -1511,6 +1579,29 @@ pub(super) struct NoticeToast {
     pub(super) live: bool,
 }
 
+/// Stops the time of the notice in `slot` while the pointer is over `pill`. It stops as the
+/// pointer moves there, never on `on_hover` alone: a window keeps the last place the pointer
+/// had in it, so drawn again once it left (a small pop-up is left between two moves), the
+/// pill counted as under it again, and stayed for good.
+fn held_under_pointer(
+    pill: gpui::Stateful<Div>,
+    slot: Slot,
+    owner: gpui::WeakEntity<HiTechCloudMail>,
+) -> gpui::Stateful<Div> {
+    let left = owner.clone();
+    pill.on_mouse_move(move |_, _, cx| {
+        owner
+            .update(cx, |owner, cx| owner.notice_hovered(slot, true, cx))
+            .ok();
+    })
+    .on_hover(move |over, _, cx| {
+        if !*over {
+            left.update(cx, |owner, cx| owner.notice_hovered(slot, false, cx))
+                .ok();
+        }
+    })
+}
+
 impl Render for NoticeToast {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Every window draws at the interface zoom.
@@ -1518,7 +1609,6 @@ impl Render for NoticeToast {
         use crate::a11y::Accessible as _;
         let t = Theme::of(crate::theme::shown_dark());
         let owner = self.owner.clone();
-        let hover_owner = self.owner.clone();
         let slot = if self.over {
             Slot::OverWindow
         } else {
@@ -1543,14 +1633,8 @@ impl Render for NoticeToast {
                         |d, live| d.aria_live(live),
                     )
                     // Its time stands still while the pointer is over it (`notices`).
-                    .on_hover(move |hovered, _, cx| {
-                        let on = *hovered;
-                        if standing {
-                            return;
-                        }
-                        hover_owner
-                            .update(cx, |owner, cx| owner.notice_hovered(slot, on, cx))
-                            .ok();
+                    .when(!standing, |d| {
+                        held_under_pointer(d, slot, self.owner.clone())
                     })
                     .flex()
                     .items_center()
@@ -1687,7 +1771,6 @@ impl Render for UndoToast {
         let shows_undo = self.job.is_none() || self.can_undo;
         // A thread action's stands still under the pointer (`notices`); a message's bar
         // counts down to its sending, and an action's stays while it runs.
-        let hover_owner = self.owner.clone();
         let holds = self.countdown.is_none() && self.job.is_none();
         // What it says, for a screen reader: politely as it comes, but not each step of
         // an action's progress.
@@ -1720,12 +1803,7 @@ impl Render for UndoToast {
                     .aria_label(said)
                     .when(live, |d| d.aria_live(gpui::Live::Polite))
                     .when(holds, |d| {
-                        d.on_hover(move |hovered, _, cx| {
-                            let on = *hovered;
-                            hover_owner
-                                .update(cx, |owner, cx| owner.notice_hovered(Slot::Undo, on, cx))
-                                .ok();
-                        })
+                        held_under_pointer(d, Slot::Undo, self.owner.clone())
                     })
                     .when(closable, |d| {
                         d.on_click(move |_, _, cx| {
@@ -1823,6 +1901,23 @@ impl Render for UndoToast {
                             // once it is on its way.
                             .when(self.send_now, |d| {
                                 let can_undo = self.can_undo;
+                                if !can_undo {
+                                    // Gone with the message, its room kept.
+                                    let plane = icon("send", 16., t.text2)
+                                        .relative()
+                                        .left(dp(-1.))
+                                        .top(dp(1.));
+                                    return d.child(
+                                        div()
+                                            .flex()
+                                            .flex_none()
+                                            .items_center()
+                                            .justify_center()
+                                            .size(dp(30.))
+                                            .ml(dp(-11.))
+                                            .child(with_motion(plane, Some(Motion::SENT))),
+                                    );
+                                }
                                 let owner = self.owner.clone();
                                 d.child(
                                     // Centred by eye: the plane's tip pulls it up and right.
@@ -1832,22 +1927,17 @@ impl Render for UndoToast {
                                         // at a time (the row's gap is 12).
                                         .ml(dp(-11.))
                                         .press(&t)
-                                        .when(!can_undo, |b| b.invisible())
-                                        .when(can_undo, |b| {
-                                            b.tooltip(tip(t.dark, t!("actions-menu-send-now"), ""))
-                                        })
+                                        .tooltip(tip(t.dark, t!("actions-menu-send-now"), ""))
                                         .on_click(move |_, _, cx| {
                                             cx.stop_propagation();
                                             // After this click: sending changes this pill, whose
                                             // window can't be changed while it handles it.
-                                            if can_undo {
-                                                let owner = owner.clone();
-                                                cx.defer(move |cx| {
-                                                    owner
-                                                        .update(cx, |owner, cx| owner.send_now(cx))
-                                                        .ok();
-                                                });
-                                            }
+                                            let owner = owner.clone();
+                                            cx.defer(move |cx| {
+                                                owner
+                                                    .update(cx, |owner, cx| owner.send_now(cx))
+                                                    .ok();
+                                            });
                                         }),
                                 )
                             }),
@@ -2111,6 +2201,21 @@ impl MenuPopup {
             .is_some_and(|p| !p.search.read(cx).text().trim().is_empty())
     }
 
+    /// Whether 1 to 9 pick a row, as its number says: a menu of templates or labels, nothing
+    /// typed.
+    fn numbered(&self, cx: &App) -> bool {
+        self.numbers() && !self.searching(cx)
+    }
+
+    /// The words at the right of its rows are the numbers that pick them.
+    fn numbers(&self) -> bool {
+        self.templates() || self.menu == Menu::Labels
+    }
+
+    fn templates(&self) -> bool {
+        matches!(self.menu, Menu::Templates | Menu::ReplyWith)
+    }
+
     /// → and ←: shows or folds away the labels inside the lit one; whether it did.
     fn fold_active(&mut self, open: bool, cx: &mut Context<Self>) -> bool {
         let searching = self.searching(cx);
@@ -2327,12 +2432,41 @@ impl MenuPopup {
         if keystroke.key == "c" && held.secondary(cx) && !held.shift && self.copy_person_pick(cx) {
             return true;
         }
-        if keystroke.modifiers.modified() || self.keys_elsewhere(cx) || !self.is_open(window, cx) {
+        // 1 to 9 pick a template or a label, until a search is typed.
+        if self.numbered(cx)
+            && self.is_open(window, cx)
+            && let Some(number) = super::templates::picked_by(keystroke, cx)
+            && let number = (number + 1).to_string()
+            && let Some(index) = self.trail.iter().position(|n| *n == number)
+        {
+            self.choose(index, window, cx);
+            return true;
+        }
+        // Ctrl+N and Ctrl+P move too, also where a letter types in a search.
+        let ctrl_way = if keystroke.modifiers == gpui::Modifiers::control() {
+            match keystroke.key.as_str() {
+                "n" => Some("down"),
+                "p" => Some("up"),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if (ctrl_way.is_none() && keystroke.modifiers.modified())
+            || self.keys_elsewhere(cx)
+            || !self.is_open(window, cx)
+        {
             return false;
         }
         let order = self.order(cx);
         let rows = order.len();
-        match keystroke.key.as_str() {
+        // J and K move too, except where they type in a search.
+        let key = ctrl_way.unwrap_or_else(|| match keystroke.key.as_str() {
+            "j" if self.picker.is_none() => "down",
+            "k" if self.picker.is_none() => "up",
+            key => key,
+        });
+        match key {
             "escape" => self.dismiss(window, cx),
             // A folder's folders open and fold; then back to the row's menu, or into the
             // one beside it.
@@ -2347,19 +2481,21 @@ impl MenuPopup {
                     self.choose(index, window, cx)
                 }
             }
-            "down" | "up" if rows > 0 => {
-                let by = if keystroke.key == "down" { 1 } else { rows - 1 };
-                let next = match self.active.and_then(|a| order.iter().position(|i| *i == a)) {
-                    Some(at) => (at + by) % rows,
-                    None if by == 1 => 0,
-                    None => rows - 1,
-                };
-                crate::ui::set_keyboard_focus(true);
-                self.active = Some(order[next]);
-                if let Some(picker) = &self.picker {
-                    picker.scroll.scroll_to_item(next);
+            "down" | "up" => {
+                if rows > 0 {
+                    let by = if key == "down" { 1 } else { rows - 1 };
+                    let next = match self.active.and_then(|a| order.iter().position(|i| *i == a)) {
+                        Some(at) => (at + by) % rows,
+                        None if by == 1 => 0,
+                        None => rows - 1,
+                    };
+                    crate::ui::set_keyboard_focus(true);
+                    self.active = Some(order[next]);
+                    if let Some(picker) = &self.picker {
+                        picker.scroll.scroll_to_item(next);
+                    }
+                    cx.notify();
                 }
-                cx.notify();
             }
             // Space types in the picker's search, unless it is empty in Label, where it
             // ticks the lit label as Return does (a search starting with a space is none).
@@ -2654,7 +2790,7 @@ impl Render for MenuPopup {
                 .id("menu-popup")
                 .track_focus(&self.focus)
                 .role(gpui::Role::Menu)
-                .aria_label(self.menu.a11y_name())
+                .aria_label(self.menu.a11y_name(self.tags))
                 .into_any_element();
         }
         if self.menu == Menu::Queue {
@@ -2663,7 +2799,7 @@ impl Render for MenuPopup {
                 .id("menu-popup")
                 .track_focus(&self.focus)
                 .role(gpui::Role::Dialog)
-                .aria_label(self.menu.a11y_name())
+                .aria_label(self.menu.a11y_name(self.tags))
                 .into_any_element();
         }
         if let Some(card) = &self.person {
@@ -2708,9 +2844,10 @@ impl Render for MenuPopup {
         };
         div()
             .id("menu-popup")
+            .debug_selector(|| "menu-popup".into())
             .track_focus(&self.focus)
             .role(gpui::Role::Menu)
-            .aria_label(self.menu.a11y_name())
+            .aria_label(self.menu.a11y_name(self.tags))
             .size_full()
             .p(dp(card_margin(self.inline)))
             .font_family(crate::theme::SANS)
@@ -2790,7 +2927,10 @@ impl MenuPopup {
         let label = name.map_or_else(|| label.clone(), SharedString::from);
         let enabled = self.enabled;
         let hover = t.hover;
-        let key = self.keys.get(index).filter(|k| !k.is_empty()).cloned();
+        let numbers_off = self.numbers() && self.searching(cx);
+        let key = (self.keys.get(index))
+            .filter(|k| !k.is_empty() && !numbers_off)
+            .cloned();
         let switch = self
             .switch
             .filter(|(row, _)| *row == index)
@@ -2862,7 +3002,7 @@ impl MenuPopup {
             .children(
                 self.trail
                     .get(index)
-                    .filter(|n| !n.is_empty())
+                    .filter(|n| !n.is_empty() && !numbers_off)
                     .map(|n| mono(n.clone(), t.text3).text_size(dp(12.))),
             )
             .children(
@@ -3182,7 +3322,7 @@ impl HiTechCloudMail {
         }
         if matches!(
             menu,
-            Menu::More | Menu::Message(_) | Menu::Row(_) | Menu::Person(_)
+            Menu::More | Menu::Message(_) | Menu::Row(_) | Menu::Person(_) | Menu::ReplyWith
         ) {
             self.more_from = Some(window.window_handle());
             // A message window shows its own design or the reader on its own: it says
@@ -3196,6 +3336,7 @@ impl HiTechCloudMail {
             Menu::Labels
             | Menu::MoveTo
             | Menu::Quick
+            | Menu::ReplyWith
             | Menu::RowCategory
             | Menu::More
             | Menu::Message(_) => Some(self.meant_for(&self.targets())),
@@ -3218,13 +3359,8 @@ impl HiTechCloudMail {
         // A group's rows are not picked, and the sheet a new one is made in acts on those.
         let new_label = offers_new_label(&account_labels)
             && !self.menu_for.as_ref().is_some_and(|meant| meant.group);
-        // On Proton Mail Bridge, and on an IMAP account that keeps tags, Label lists only
-        // its labels or tags: one of its folders would move the mail, as Move to does.
-        let tags_beside = targets_account
-            .as_deref()
-            .is_some_and(|account| self.keeps_tags(account));
-        if menu == Menu::Labels && (crate::keyboard::on_bridge(&account_labels) || tags_beside) {
-            account_labels.retain(crate::keyboard::is_tag);
+        if menu == Menu::Labels {
+            account_labels = self.labels_to_put();
         }
         // A shared mailbox's Inbox and Spam are Move to's own Inbox and Spam there.
         if menu == Menu::MoveTo {
@@ -3234,6 +3370,10 @@ impl HiTechCloudMail {
             Menu::Labels => account_labels.clone(),
             Menu::Label(index) => self.labels.get(index).cloned().into_iter().collect(),
             _ => Vec::new(),
+        };
+        self.menu_every_label = match menu {
+            Menu::EveryLabel(index) => self.every_labels.get(index).cloned(),
+            _ => None,
         };
         let t = self.theme();
         // Each in its own colour, by where it is among the account's labels (Bridge's
@@ -3288,12 +3428,14 @@ impl HiTechCloudMail {
             Menu::Labels if targets_account.is_none() => {
                 vec![("tag", t!("actions-menu-one-account"), t.text3)]
             }
-            Menu::Labels => account_labels
-                .iter()
-                .enumerate()
-                .map(|(index, label)| label_item("tag", index, &label.name))
-                .chain(new_label.then(|| ("tag", t!("actions-menu-create-new"), t.text2)))
-                .collect(),
+            Menu::Labels => {
+                let numbered = self.numbered(&account_labels, &tree);
+                trail = labels::label_numbers(&tree, &numbered, account_labels.len());
+                (account_labels.iter().enumerate())
+                    .map(|(index, label)| label_item("tag", index, &label.name))
+                    .chain(new_label.then(|| ("tag", t!("actions-menu-create-new"), t.text2)))
+                    .collect()
+            }
             Menu::MoveTo => {
                 let targets = self.move_choices(&account_labels);
                 let mut items = targets
@@ -3311,6 +3453,21 @@ impl HiTechCloudMail {
                 // Into a label made for it (after `move_targets`), as `offers_new_label`.
                 if targets_account.is_some() && !self.is_demo() && new_label {
                     items.push(("folder", t!("actions-menu-create-new"), t.text2));
+                }
+                // Then each other account that can take them: its folders are picked in
+                // the bar (`open_palette_into`).
+                let others = match targets_account.as_deref() {
+                    Some(own) if !self.in_drafts() => self.across_accounts(own),
+                    _ => Vec::new(),
+                };
+                if !others.is_empty() {
+                    breaks.push(items.len());
+                }
+                self.move_accounts = (items.len(), others.clone());
+                for id in others {
+                    let address = self.email_of(&id).unwrap_or(id);
+                    let label = t!("palette-across-menu-account", account = address.as_str());
+                    items.push(("folder-input", label, t.text2));
                 }
                 nowhere = items.is_empty();
                 if nowhere {
@@ -3444,8 +3601,11 @@ impl HiTechCloudMail {
                 self.signature_choices = choices;
                 items
             }
-            Menu::Templates => {
-                let (items, tree) = self.template_items(&t, cx);
+            Menu::Templates | Menu::ReplyWith => {
+                let (items, tree) = self.template_items(menu, &t, cx);
+                trail = (1..=tree.len().min(9))
+                    .map(|n| n.to_string().into())
+                    .collect();
                 template_tree = tree;
                 items
             }
@@ -3455,6 +3615,10 @@ impl HiTechCloudMail {
                 .into_iter()
                 .map(|action| self.side_item(menu, action, &t))
                 .collect(),
+            Menu::Smart(_) => vec![
+                ("pencil", t!("smart-edit"), t.text2),
+                ("trash", t!("smart-delete"), t.rose),
+            ],
             // Each hidden one to show again, then them all, then Settings.
             Menu::Hidden(section) => {
                 let mut items: Vec<_> = self
@@ -3521,11 +3685,16 @@ impl HiTechCloudMail {
                     .collect()
             }
             Menu::Row(index) if self.group_at(index).is_some() => {
-                let actions = self.group_menu(&self.row_menu_rows(index));
+                let rows = self.row_menu_rows(index);
+                let tags = self.rows_keep_tags(&rows);
+                let actions = self.group_menu(&rows);
                 let items = actions
                     .iter()
                     .map(|action| {
-                        let (name, label) = action.label();
+                        let (name, label) = match action {
+                            RowAction::Label => ("tag", label_menu_words(tags)),
+                            _ => action.label(),
+                        };
                         (name, label, t.text2)
                     })
                     .collect();
@@ -3544,6 +3713,7 @@ impl HiTechCloudMail {
                 else {
                     return;
                 };
+                let tags = self.rows_keep_tags(&rows);
                 let many = rows.len() > 1;
                 // In the inbox; elsewhere (not Done, Spam or Trash, which offer Move to inbox)
                 // while the thread is still in its inbox.
@@ -3590,6 +3760,10 @@ impl HiTechCloudMail {
                 }
                 if !many && self.can_color_mail(index) {
                     actions.push(RowAction::Color);
+                }
+                if !self.in_drafts() && !self.in_scheduled() {
+                    let on = mails.iter().all(|m| self.is_later(m));
+                    actions.push(RowAction::ReplyLater(on));
                 }
                 if !many {
                     let noted = self.note_of(&self.mails[index]).is_some();
@@ -3649,6 +3823,7 @@ impl HiTechCloudMail {
                                     address = super::finder::shown_address(address)
                                 ),
                             ),
+                            (RowAction::Label, _) => ("tag", label_menu_words(tags)),
                             _ => action.label(),
                         };
                         (name, label, t.text2)
@@ -3734,11 +3909,12 @@ impl HiTechCloudMail {
             Vec::new()
         };
         let enabled = !(menu == Menu::Labels && self.is_demo()) && !nowhere;
+        let tags = menu == Menu::Labels && self.targets_keep_tags();
         // The labels the menu lists first, as a tree with a search.
         let picking = if let Menu::Ai(super::ai_compose::AiPage::Translate(_)) = menu {
             // Writing help's languages, with the row for a typed one last.
             Some((self.ai_language_tree(), items.len(), Some(items.len() - 1)))
-        } else if menu == Menu::Templates {
+        } else if matches!(menu, Menu::Templates | Menu::ReplyWith) {
             // The templates, searched, then Save as template and Manage templates.
             let rest = template_tree.len();
             (rest > 0).then_some((template_tree, rest, None))
@@ -3759,14 +3935,13 @@ impl HiTechCloudMail {
             Vec::new()
         };
 
-        // Where the menu goes, in window coordinates: under its button.
-        let viewport = window.viewport_size();
-        let pane_left = if self.sidebar_open { self.side_w() } else { 0. }
-            + if self.list_open {
-                self.list_shown()
-            } else {
-                0.
-            };
+        // Where the menu goes, in window coordinates: under its button, and within what the
+        // window draws (`csd::content_area`).
+        let area = crate::csd::content_area(window);
+        let (area_left, area_top) = (from_screen(area.left()), from_screen(area.top()));
+        let (area_right, area_bottom) = (from_screen(area.right()), from_screen(area.bottom()));
+        let (pane_left, pane_top) = self.reader_at();
+        let (pane_left, pane_top) = (area_left + pane_left, area_top + pane_top);
         // Addresses can be longer than the usual menu: From grows to fit its longest one,
         // so it keeps the same space on its right as on its left.
         let mut person = self
@@ -3868,29 +4043,31 @@ impl HiTechCloudMail {
             // Under its button, wherever the toolbar has it: Label and Move to start at the
             // button's left edge, ⋯ (at the far right) ends at its right one.
             // Opened from a row's menu, where that was (below).
-            Menu::Labels | Menu::MoveTo | Menu::Quick if beside.is_none() => match anchored {
-                Some((left, bottom, _)) => (left, bottom + 4.),
-                None => (pane_left + 150., 50.),
-            },
+            Menu::Labels | Menu::MoveTo | Menu::Quick | Menu::ReplyWith if beside.is_none() => {
+                match anchored {
+                    Some((left, bottom, _)) => (left, bottom + 4.),
+                    None => (pane_left + 150., pane_top + 50.),
+                }
+            }
             // Under Files' chips, from their left edge.
             Menu::FileKinds | Menu::FileSenders => match anchored {
                 Some((left, bottom, _)) => (left, bottom + 4.),
-                None => (pane_left, 50.),
+                None => (pane_left, area_top + 50.),
             },
             // Under its button, at the page's right.
             Menu::SubscriptionMailbox => match anchored {
                 Some((_, bottom, right)) => (right - width, bottom + 4.),
-                None => (from_screen(viewport.width) - 20. - width, 50.),
+                None => (area_right - 20. - width, area_top + 50.),
             },
             // Under the list header's pill, from its left edge.
             Menu::Queue => match anchored {
                 Some((left, bottom, _)) => (left, bottom + 6.),
-                None => (pane_left, 50.),
+                None => (pane_left, area_top + 50.),
             },
             // Under the avatar, from its left edge.
             Menu::AvatarColor(_) => match anchored {
                 Some((left, bottom, _)) => (left, bottom + 4.),
-                None => (pane_left + 60., 120.),
+                None => (pane_left + 60., pane_top + 120.),
             },
             // Under the name, their words in line.
             Menu::Person(_) => {
@@ -3898,41 +4075,47 @@ impl HiTechCloudMail {
                     Some((left, ..)) => left - super::person_card::SIDE,
                     None => pane_left + 60.,
                 };
-                let floor = person_card_floor(window, cx);
-                (
-                    left,
-                    self.person_card_top(menu, height, Some(floor), window),
-                )
+                (left, self.person_card_top(menu, height, window, cx))
             }
+            // Over it with no room under it: a message's can be low in the window.
             Menu::More | Menu::Message(_) => match anchored {
-                Some((_, bottom, right)) => (right - width, bottom + 4.),
-                None => (from_screen(viewport.width) - 20. - width, 50.),
+                Some((_, bottom, right)) => (
+                    right - width,
+                    drop_top(bottom, 30., 4., height, menu_room(window, cx)),
+                ),
+                None => (area_right - 20. - width, pane_top + 50.),
             },
             // Above the composer's Templates button, from its left edge.
             Menu::Templates => (
                 self.menu_at
                     .0
-                    .min(from_screen(viewport.width) - width - 8.)
-                    .max(8.),
-                (self.menu_at.1 - height - 6.).max(8.),
+                    .min(area_right - width - 8.)
+                    .max(area_left + 8.),
+                (self.menu_at.1 - height - 6.).max(area_top + 8.),
             ),
             // Under the composer's From button, its photos over the button's.
             Menu::From => {
                 let (left, bottom) = self.from_anchor.get();
                 (left - FROM_ROW_INSET + FROM_PHOTO_INSET, bottom + 4.)
             }
+            // Under the signature chip or handle, flipping above it when near the bottom.
+            Menu::Signature => (
+                self.menu_at.0.min(area_right - width - 8.),
+                drop_top(self.menu_at.1, 24., 4., height, menu_room(window, cx)),
+            ),
             // At the pointer, nudged back inside the window if it would hang over an edge.
             Menu::Row(_)
             | Menu::Labels
             | Menu::MoveTo
             | Menu::Quick
+            | Menu::ReplyWith
             | Menu::Label(_)
             | Menu::EveryLabel(_)
+            | Menu::Smart(_)
             | Menu::Mailbox(_)
             | Menu::Subscriptions
             | Menu::Account
             | Menu::Hidden(_)
-            | Menu::Signature
             | Menu::Answer
             | Menu::Category(_)
             | Menu::RowCategory
@@ -3940,24 +4123,22 @@ impl HiTechCloudMail {
             | Menu::Email
             | Menu::Image
             | Menu::Ai(_) => (
-                self.menu_at.0.min(from_screen(viewport.width) - width - 8.),
-                self.menu_at
-                    .1
-                    .min(from_screen(viewport.height) - height - 8.),
+                self.menu_at.0.min(area_right - width - 8.),
+                self.menu_at.1.min(area_bottom - height - 8.),
             ),
         };
         // Beside the row's menu, its search level with the row: on its right, or on its
         // left where the window has no room.
         let (left, top) = match beside {
             Some((menu_left, menu_right, row_top)) => (
-                if menu_right + 2. + width <= from_screen(viewport.width) - 8. {
+                if menu_right + 2. + width <= area_right - 8. {
                     menu_right + 2.
                 } else {
-                    (menu_left - 2. - width).max(8.)
+                    (menu_left - 2. - width).max(area_left + 8.)
                 },
                 (row_top - 7.)
-                    .min(from_screen(viewport.height) - height - 8.)
-                    .max(8.),
+                    .min(area_bottom - height - 8.)
+                    .max(area_top + 8.),
             ),
             None => (left, top),
         };
@@ -3970,6 +4151,7 @@ impl HiTechCloudMail {
             Menu::Labels
                 | Menu::MoveTo
                 | Menu::Quick
+                | Menu::ReplyWith
                 | Menu::More
                 | Menu::Message(_)
                 | Menu::Queue
@@ -3980,7 +4162,7 @@ impl HiTechCloudMail {
                 | Menu::Person(_)
         ) && beside.is_none()
         {
-            left.min(from_screen(viewport.width) - width - 8.).max(8.)
+            left.min(area_right - width - 8.).max(area_left + 8.)
         } else {
             left
         };
@@ -4013,6 +4195,8 @@ impl HiTechCloudMail {
                     .unwrap_or_default()
             });
             keys.collect()
+        } else if matches!(menu, Menu::Templates | Menu::ReplyWith) {
+            trail.clone()
         } else {
             Vec::new()
         };
@@ -4070,7 +4254,7 @@ impl HiTechCloudMail {
                     let t = Theme::of(dark);
                     let placeholder = if free.is_some() {
                         t!("ai-language-search")
-                    } else if menu == Menu::Templates {
+                    } else if matches!(menu, Menu::Templates | Menu::ReplyWith) {
                         t!("compose-templates-search")
                     } else {
                         t!("actions-menu-search")
@@ -4123,6 +4307,7 @@ impl HiTechCloudMail {
                     person_turns: 0,
                     owner,
                     menu,
+                    tags,
                     items,
                     from: from_rows,
                     enabled,
@@ -4347,16 +4532,17 @@ impl HiTechCloudMail {
     }
 
     /// How tall a person's card can be under the name it is of (`menu`), down to its floor
-    /// (`person_card_floor`): then it lists fewer. Where not even its `least` fits there, up
-    /// to the window's top over the name, when that is more (`person_card_top`).
+    /// (`menu_room`): then it lists fewer. Where not even its `least` fits there, up to the
+    /// room's top over the name, when that is more (`person_card_top`).
     fn person_card_room(&self, menu: Menu, least: f32, window: &Window, cx: &App) -> f32 {
         let bottom = self
             .menu_anchors
             .borrow()
             .get(&(window.window_handle().window_id(), menu))
             .map_or(120., |(_, bottom, _)| *bottom);
-        let under = person_card_floor(window, cx) - 8. - (bottom + 6.);
-        let over = bottom - super::reading::HEADER_LINE - 6. - 8.;
+        let (start, end) = menu_room(window, cx);
+        let under = end - 8. - (bottom + 6.);
+        let over = bottom - super::reading::HEADER_LINE - 6. - (start + 8.);
         if under < least {
             under.max(over)
         } else {
@@ -4365,23 +4551,16 @@ impl HiTechCloudMail {
     }
 
     /// Where a person's card this tall starts in `window`: under the name it is of (`menu`),
-    /// over it where the window ends too soon, and as low as it goes where it has room for
-    /// neither. `floor`: where it may end, past the window's own end (by default).
-    fn person_card_top(&self, menu: Menu, height: f32, floor: Option<f32>, window: &Window) -> f32 {
+    /// over it where its room (`menu_room`) ends too soon, and as low as it goes where it has
+    /// room for neither.
+    fn person_card_top(&self, menu: Menu, height: f32, window: &Window, cx: &App) -> f32 {
         let bottom = self
             .menu_anchors
             .borrow()
             .get(&(window.window_handle().window_id(), menu))
             .map_or(120., |(_, bottom, _)| *bottom);
-        let end = floor.unwrap_or_else(|| from_screen(window.viewport_size().height));
-        let last = end - 8. - height;
-        let over = bottom - super::reading::HEADER_LINE - 6. - height;
-        let top = match bottom + 6. {
-            under if under <= last => under,
-            _ if over >= 8. => over,
-            _ => last,
-        };
-        top.max(8.)
+        let room = menu_room(window, cx);
+        drop_top(bottom, super::reading::HEADER_LINE, 6., height, room)
     }
 
     /// Closes the menu drawn in the main window on a press anywhere outside it, as a pop-up
@@ -4422,7 +4601,7 @@ impl HiTechCloudMail {
                         h = now;
                         // The card may no longer fit where it opened.
                         if matches!(menu, Menu::Person(_)) {
-                            y = this.person_card_top(menu, h, None, window);
+                            y = this.person_card_top(menu, h, window, cx);
                         }
                         if let Some((_, bounds, _)) = &mut this.menu_inline {
                             (bounds.1, bounds.3) = (y, h);
@@ -4483,11 +4662,14 @@ impl HiTechCloudMail {
             .clone()
             .filter(|(.., opened_in)| *opened_in == window);
         let sub_bounds = sub.as_ref().map(|(_, _, bounds, _)| *bounds);
+        // Drawn from the content's corner, in from the window's where the app draws its frame.
+        let margin = crate::csd::margin(window);
+        let (margin_x, margin_y) = (from_screen(margin.x), from_screen(margin.y));
         let card = |(x, y, w, h): Bounds4| {
             div()
                 .absolute()
-                .left(dp(x))
-                .top(dp(y))
+                .left(dp(x - margin_x))
+                .top(dp(y - margin_y))
                 .w(dp(w))
                 .h(dp(h))
                 .occlude()
@@ -4525,8 +4707,18 @@ impl HiTechCloudMail {
         // Several picked: what is done to all of them at once (`toggle_unread`'s way).
         if self.picked.len() >= 2 {
             let mut items = Vec::new();
-            if !self.in_drafts() && self.targets().iter().all(|i| self.sent_last(*i)) {
+            let targets = self.targets();
+            if !self.in_drafts() && targets.iter().all(|i| self.sent_last(*i)) {
                 items.push(remind_item());
+            }
+            if !self.in_drafts() && !self.in_scheduled() && !targets.is_empty() {
+                let on = targets.iter().all(|&i| self.is_later(&self.mails[i]));
+                let label = if on {
+                    t!("reply-later-remove")
+                } else {
+                    t!("reply-later-title")
+                };
+                items.push((MoreAction::ReplyLater, "reply", label));
             }
             if !demo && !self.in_drafts() && self.mailbox.base() != View::Spam {
                 items.push((MoreAction::Spam, "ban", t!("actions-menu-report-spam")));
@@ -4546,6 +4738,11 @@ impl HiTechCloudMail {
             };
             items.push((MoreAction::ToggleOriginal, "eye", label));
         }
+        items.push((
+            MoreAction::Find,
+            "search",
+            t!("shortcuts-action-find-in-message"),
+        ));
         // In the reader, where the conversation has images: hiding or showing them there.
         if let Some(mail) = self.open_mail()
             && !self.original_on()
@@ -4575,6 +4772,17 @@ impl HiTechCloudMail {
         // answer to your own message (not a draft's).
         if !draft && self.sent_last(self.selected) {
             items.push(remind_item());
+        }
+        if !self.in_drafts()
+            && !self.in_scheduled()
+            && let Some(mail) = self.mails.get(self.selected)
+        {
+            let label = if self.is_later(mail) {
+                t!("reply-later-remove")
+            } else {
+                t!("reply-later-title")
+            };
+            items.push((MoreAction::ReplyLater, "reply", label));
         }
         // Its note, in a card under the subject (`note_card.rs`).
         if let Some(mail) = self.mails.get(self.selected) {
@@ -4911,15 +5119,19 @@ impl HiTechCloudMail {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let width = from_screen(crate::csd::content_size(window).width);
+        let area = crate::csd::content_area(window);
+        let least = from_screen(area.left()) + 8.;
         let anchored = self
             .menu_anchors
             .borrow()
             .get(&(window.window_handle().window_id(), from))
             .copied();
         self.menu_at = match anchored {
-            Some((_, bottom, right)) => ((right - MENU_WIDTH).max(8.), bottom + 4.),
-            None => ((width - MENU_WIDTH - 24.).max(8.), 56.),
+            Some((_, bottom, right)) => ((right - MENU_WIDTH).max(least), bottom + 4.),
+            None => (
+                (from_screen(area.right()) - MENU_WIDTH - 24.).max(least),
+                from_screen(area.top()) + 56.,
+            ),
         };
         self.toggle_menu(menu, window, cx);
     }
@@ -5113,7 +5325,8 @@ impl HiTechCloudMail {
             }
             let new_label = match menu {
                 Menu::Labels => index == self.menu_labels.len(),
-                Menu::MoveTo => index == self.move_targets.len(),
+                // And another account's row: its folder is picked next, for the open one.
+                Menu::MoveTo => index >= self.move_targets.len(),
                 _ => false,
             };
             let group = meant.as_ref().is_some_and(|m| m.group);
@@ -5137,7 +5350,12 @@ impl HiTechCloudMail {
     ) {
         if matches!(
             menu,
-            Menu::Labels | Menu::MoveTo | Menu::Quick | Menu::More | Menu::Message(_)
+            Menu::Labels
+                | Menu::MoveTo
+                | Menu::Quick
+                | Menu::ReplyWith
+                | Menu::More
+                | Menu::Message(_)
         ) && !self.still_meant(&meant, cx)
         {
             return;
@@ -5171,7 +5389,31 @@ impl HiTechCloudMail {
                     self.run_side_action(menu, action, cx);
                 }
             }
+            (Menu::Smart(at), index) => {
+                if let Some(mailbox) = crate::smart_mailboxes::all().into_iter().nth(at) {
+                    match index {
+                        0 => self.open_smart_sheet(Some(mailbox.id), cx),
+                        _ => self.delete_smart(&mailbox.id, cx),
+                    }
+                }
+            }
             (Menu::Account, 1) => self.open_account_page(self.menu_account.clone(), cx),
+            (Menu::MoveTo, index)
+                if index >= self.move_accounts.0 && !self.move_accounts.1.is_empty() =>
+            {
+                let account = self
+                    .move_accounts
+                    .1
+                    .get(index - self.move_accounts.0)
+                    .cloned();
+                if let Some(account) = account
+                    && !self.open_palette_into(&account, cx)
+                    && !self.takes_across(&account)
+                {
+                    self.notice = Some(t!("list-drag-other-account"));
+                    cx.notify();
+                }
+            }
             (Menu::MoveTo, index) if index == self.move_targets.len() => {
                 self.open_new_label(true, "", cx)
             }
@@ -5207,6 +5449,15 @@ impl HiTechCloudMail {
                         None => self.toggle_original(cx),
                     }
                 }
+                Some(MoreAction::Find) => {
+                    match self.more_from.and_then(|h| h.downcast::<MessageWindow>()) {
+                        Some(host) => cx.defer(move |cx| {
+                            host.update(cx, |host, window, cx| host.find_in_mail(window, cx))
+                                .ok();
+                        }),
+                        None => self.find_in_mail(cx),
+                    }
+                }
                 Some(MoreAction::ToggleImages) => self.flip_open_images(cx),
                 Some(MoreAction::Note) => {
                     match self.more_from.and_then(|h| h.downcast::<MessageWindow>()) {
@@ -5217,6 +5468,7 @@ impl HiTechCloudMail {
                     }
                 }
                 Some(MoreAction::Remind) => self.open_remind_menu(cx),
+                Some(MoreAction::ReplyLater) => self.toggle_later(cx),
                 Some(MoreAction::Category) => {
                     self.row_category = self.row_category_of(self.selected);
                     if self.row_category.is_some() {
@@ -5383,6 +5635,7 @@ impl HiTechCloudMail {
                 }
             }
             (Menu::Templates, index) => self.template_chosen(index, cx),
+            (Menu::ReplyWith, index) => self.reply_with(index, cx),
             (Menu::Signature, index) => match self.signature_choices.get(index).cloned() {
                 Some(SignatureChoice::Use(id) | SignatureChoice::Reset(id)) => {
                     self.set_compose_signature(Some(id), cx)
@@ -5564,6 +5817,7 @@ impl HiTechCloudMail {
             RowAction::Done | RowAction::MoveToInbox => self.mark_done(cx),
             RowAction::Trash | RowAction::DeleteForever | RowAction::DiscardDraft => self.trash(cx),
             RowAction::ReportSpam => self.remove_selected(mail::Change::Spam, cx),
+            RowAction::ReplyLater(_) => self.toggle_later(cx),
             // Offered for one thread only; the pickers open from `menu_choice`.
             RowAction::OpenInGmail
             | RowAction::CopyLink
@@ -5585,6 +5839,7 @@ impl HiTechCloudMail {
             RowAction::Star | RowAction::Unstar => {
                 let starred = action == RowAction::Star;
                 self.set_row_starred(row, starred, cx);
+                self.move_icons(Act::Star, &[row], cx);
             }
             RowAction::Done
             | RowAction::MoveToInbox
@@ -5597,11 +5852,16 @@ impl HiTechCloudMail {
                 let open = row == self.selected && self.picked.len() < 2;
                 match action {
                     RowAction::Trash | RowAction::DeleteForever | RowAction::DiscardDraft => {
-                        self.trash_thread(row, cx);
+                        if self.trash_thread(row, cx) && open && self.mailbox.base() != View::Trash
+                        {
+                            self.move_icons(Act::Trash, &[row], cx);
+                        }
                     }
                     RowAction::ReportSpam => self.remove_thread(row, mail::Change::Spam, cx),
                     _ => {
-                        self.done_thread(row, cx);
+                        if self.done_thread(row, cx) && open {
+                            self.move_icons(Act::Done, &[row], cx);
+                        }
                     }
                 }
                 if open && self.done[row] {
@@ -5618,6 +5878,7 @@ impl HiTechCloudMail {
             RowAction::Find(related) => self.find_related(row, related, cx),
             RowAction::Color => self.color_mail(row, Some(self.menu_at), cx),
             RowAction::Note(_) => self.edit_note(row, cx),
+            RowAction::ReplyLater(_) => self.toggle_later_of(&[row], cx),
             // Opened from `menu_choice`.
             RowAction::MoveTo | RowAction::Label | RowAction::Category | RowAction::Quick => {}
         }
@@ -5734,17 +5995,12 @@ impl HiTechCloudMail {
         else {
             return;
         };
-        let lift = if over.is_some() {
-            0.
+        let (above, clearance) = if over.is_some() {
+            (24., 0.)
         } else {
-            self.update_lift()
+            (24. + self.update_lift(), self.bottom_notice_clearance)
         };
-        let origin = gpui::point(
-            frame.origin.x + (frame.size.width - to_screen(size.0)) / 2. - to_screen(MENU_MARGIN),
-            frame.origin.y + frame.size.height
-                - to_screen(size.1 + 24. + lift)
-                - to_screen(MENU_MARGIN),
-        );
+        let origin = bottom_notice_origin(frame, size, above + clearance);
         let owner = cx.weak_entity();
         let toast = job
             .and_then(|job| self.jobs.get(job))
@@ -5753,7 +6009,7 @@ impl HiTechCloudMail {
         // window it is a pop-up still: only the main window draws notices itself.
         let opened = open_notice(
             cx,
-            over.is_none().then_some((size, 24. + lift)),
+            over.is_none().then_some((size, above)),
             gpui::Bounds::new(
                 origin,
                 gpui::size(
@@ -5826,6 +6082,7 @@ impl HiTechCloudMail {
         }
         cx.notify();
         self.undo_sending = sending.map(|(serial, _)| serial);
+        self.undo_discarded = None;
         self.undo_gen += 1;
         self.undo_clock = NoticeClock::default();
         if countdown.is_none() && job.is_none() {
@@ -5949,17 +6206,13 @@ impl HiTechCloudMail {
         // Above the Undo pill when that is showing too.
         let pill = self.undo_window.as_ref();
         let pill = pill.map_or(0., |_| undo_height(self.undo_sending.is_some()) + 10.);
-        let lift = pill + self.update_lift() + under;
-        let origin = gpui::point(
-            frame.origin.x + (frame.size.width - to_screen(width)) / 2. - to_screen(MENU_MARGIN),
-            frame.origin.y + frame.size.height
-                - to_screen(height + 24. + lift)
-                - to_screen(MENU_MARGIN),
-        );
+        let above = 24. + pill + self.update_lift() + under;
+        let origin =
+            bottom_notice_origin(frame, (width, height), above + self.bottom_notice_clearance);
         let owner = cx.weak_entity();
         open_notice(
             cx,
-            Some(((width, height), 24. + lift)),
+            Some(((width, height), above)),
             gpui::Bounds::new(
                 origin,
                 gpui::size(
@@ -6058,10 +6311,7 @@ impl HiTechCloudMail {
             .map_or_else(|| toast.text.clone(), |(_, text)| text.clone());
         let failed = self.is_failure(&said);
         let shown_for = reading_time(&said);
-        let origin = gpui::point(
-            frame.origin.x + (frame.size.width - to_screen(width)) / 2. - to_screen(MENU_MARGIN),
-            frame.origin.y + frame.size.height - to_screen(height + 24.) - to_screen(MENU_MARGIN),
-        );
+        let origin = bottom_notice_origin(frame, (width, height), 24.);
         let owner = cx.weak_entity();
         let opened = open_notice(
             cx,
@@ -6111,13 +6361,43 @@ impl HiTechCloudMail {
         cx.notify();
     }
 
+    /// Anchors the notice stack above the fixed controls at the bottom of the main window.
+    pub(super) fn place_bottom_notices(&mut self, clearance: f32, cx: &mut Context<Self>) {
+        let previous = std::mem::replace(&mut self.bottom_notice_clearance, clearance);
+        if previous == 0. && clearance == 0. {
+            return;
+        }
+        if let Some(frame) = self.frame.map(|frame| self.popup_frame(frame, cx)) {
+            for notice in self
+                .standing
+                .iter_mut()
+                .map(|(_, notice)| notice)
+                .chain(self.notice_window.iter_mut())
+            {
+                notice.place_above(frame, clearance, cx);
+            }
+            if let Some(pill) = &mut self.undo_window {
+                pill.place_above(frame, clearance, cx);
+            }
+            if let Some(pill) = &mut self.update_window {
+                pill.place_above(frame, clearance, cx);
+            }
+        }
+        if clearance != previous {
+            cx.notify();
+        }
+    }
+
     /// The notices drawn in the main window (`NOTICES_IN_WINDOW`), each with where it sits in
     /// a window of `viewport` (design points): the bottom centre of the mail area, as their
     /// windows are placed elsewhere (`popup_frame`).
     pub(super) fn inline_notices(&self, viewport: (f32, f32)) -> Vec<(Bounds4, gpui::AnyView)> {
         let left = if self.sidebar_open { self.side_w() } else { 0. };
         // Not over the Ask panel, whose field is at the bottom.
-        let viewport = (viewport.0 - self.ask_room(), viewport.1);
+        let viewport = (
+            viewport.0 - self.ask_room(),
+            viewport.1 - self.bottom_notice_clearance,
+        );
         let place = |floating: &dyn Fn(&Self) -> Option<(Bounds4, gpui::AnyView)>| floating(self);
         let standing = self
             .standing
@@ -6256,10 +6536,8 @@ impl HiTechCloudMail {
             dark,
             size: (width, height),
         } = place;
-        let origin = gpui::point(
-            frame.origin.x + (frame.size.width - to_screen(width)) / 2. - to_screen(MENU_MARGIN),
-            frame.origin.y + frame.size.height - to_screen(height + 24.) - to_screen(MENU_MARGIN),
-        );
+        let origin =
+            bottom_notice_origin(frame, (width, height), 24. + self.bottom_notice_clearance);
         // Keyboard focus stays in the main window.
         let opened = open_notice(
             cx,
@@ -6299,6 +6577,7 @@ impl HiTechCloudMail {
 
     pub(super) fn close_undo(&mut self, cx: &mut Context<Self>) {
         self.undo_sending = None;
+        self.undo_discarded = None;
         if let Some(floating) = self.undo_window.take() {
             floating.remove(cx);
             cx.notify();
@@ -6383,7 +6662,7 @@ impl HiTechCloudMail {
         let panel = div()
             .id("menu")
             .role(gpui::Role::Menu)
-            .aria_label(menu.a11y_name())
+            .aria_label(menu.a11y_name(self.targets_keep_tags()))
             .absolute()
             .top(dp(50.))
             .flex()
@@ -6409,9 +6688,11 @@ impl HiTechCloudMail {
             | Menu::Quick
             | Menu::Label(_)
             | Menu::EveryLabel(_)
+            | Menu::Smart(_)
             | Menu::From
             | Menu::Signature
             | Menu::Templates
+            | Menu::ReplyWith
             | Menu::Answer
             | Menu::Category(_)
             | Menu::RowCategory
@@ -6437,6 +6718,8 @@ impl HiTechCloudMail {
                     d.child(div().px(dp(10.)).py(dp(7.)).text_color(t.text3).child(
                         if self.is_demo() {
                             t!("actions-menu-labels-need-account")
+                        } else if self.targets_keep_tags() {
+                            t!("actions-menu-no-tags")
                         } else {
                             t!("actions-menu-no-labels")
                         },
@@ -6562,15 +6845,44 @@ pub(super) fn signature_name(name: &str) -> SharedString {
     }
 }
 
-/// Where a person's card may end in `window`: its end, or the screen's for a window of its
-/// own, which can reach past the main one.
-fn person_card_floor(window: &Window, cx: &App) -> f32 {
-    let own = (!drawn_in_window())
-        .then(|| window.display(cx))
+/// Where what drops from a button ending at `bottom` starts, `height` tall and `gap` from
+/// it, in the room from `start` to `end`: under it, over it with no room there, and as low
+/// as it goes where there is room for neither.
+pub(super) fn drop_top(
+    bottom: f32,
+    button_height: f32,
+    gap: f32,
+    height: f32,
+    (start, end): (f32, f32),
+) -> f32 {
+    let (first, last) = (start + 8., end - 8. - height);
+    let over = bottom - button_height - gap - height;
+    let top = match bottom + gap {
+        under if under <= last => under,
+        // The button itself can be past the end.
+        _ if over >= first => over.min(last),
+        _ => last,
+    };
+    top.max(first)
+}
+
+/// From where to where a menu or a person's card may be in `window`, down it: all of it, or
+/// for one in a window of its own the screen, which the main window can hang below. On Linux
+/// the Text size card, always a window of its own, keeps to `window` as the menus do.
+pub(super) fn menu_room(window: &Window, cx: &App) -> (f32, f32) {
+    let screen = (!drawn_in_window())
+        .then(|| crate::popup::display_of(window, cx))
         .flatten()
-        .map(|display| display.visible_bounds().bottom() - window.bounds().origin.y);
-    let end = from_screen(window.viewport_size().height);
-    own.map_or(end, |own| from_screen(own).max(end))
+        .and_then(|id| cx.find_display(id));
+    let Some(screen) = screen.map(|display| display.visible_bounds()) else {
+        let area = crate::csd::content_area(window);
+        return (from_screen(area.top()), from_screen(area.bottom()));
+    };
+    let top = window.bounds().origin.y;
+    (
+        from_screen(screen.top() - top),
+        from_screen(screen.bottom() - top),
+    )
 }
 
 /// The categories "Always show in…" offers after Automatic in an account's `style`, each

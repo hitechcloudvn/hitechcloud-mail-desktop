@@ -39,6 +39,8 @@ accounts-signed-out-other = Kijelentkezett abból a fiókból. A levelei törlő
 accounts-signed-out = Kijelentkezett. Az ezen a { -device } tárolt levelek törlődtek.
 accounts-picture-not-opened = A HiTechCloud Mail nem tudta megnyitni ezt a fájlt. Válasszon másik képet.
 accounts-picture-not-read = A HiTechCloud Mail nem tudta beolvasni ezt a fájlt. Válasszon másik képet.
+accounts-site-not-reached = A HiTechCloud Mail nem tudta elérni ezt a weboldalt: { $site }. Próbálja újra egy pillanat múlva.
+accounts-site-no-icon = Ennek a weboldalnak nincs olyan ikonja, amelyet a HiTechCloud Mail használni tud: { $site }. Kép választásához kattintson a fiók képére a Beállítások › Fiókok részben.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

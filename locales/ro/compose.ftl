@@ -18,6 +18,9 @@ compose-body-placeholder = Scrieți mesajul…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Adaugă Cc și Bcc
 compose-hide-cc-bcc = Ascunde Cc și Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Afișează câmpurile de adrese
+compose-hide-addresses = Ascunde câmpurile de adrese
 compose-moving-attachments = Se mută atașamentele…
 
 # The formatting toolbar (tooltips).
@@ -185,6 +188,8 @@ compose-image-alt-edit = Editează textul alternativ
 compose-image-alt-placeholder = Descrieți imaginea pentru cei care nu o pot vedea
 compose-image-remove = Elimină
 compose-forgot-attachment = Ați scris „{ $word }”, dar nu este nimic atașat. Doreați să atașați fișiere?
+compose-forgot-subject = Acest mesaj nu are subiect.
+compose-add-subject = Adăugați un subiect
 compose-send-anyway = Trimite oricum
 compose-attachment-words = atașat, atașată, atașez, atașament, atașamentul, în atașament
 compose-answer-reply = Răspunde
@@ -213,6 +218,7 @@ compose-suggestion-address-a11y = { $address }, { $position } din { $count }
 compose-templates = Șabloane
 compose-templates-search = Căutați șabloane
 compose-templates-none = Niciun șablon salvat
+compose-templates-none-yet = Niciun șablon deocamdată. Creați unul cu „Șablon nou” din Setări › Compunere sau cu „Salvați ca șablon” când scrieți un mesaj.
 compose-templates-save = Salvați ca șablon…
 compose-templates-manage = Gestionați șabloanele…
 compose-templates-save-title = Salvați ca șablon

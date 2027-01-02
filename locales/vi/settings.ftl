@@ -883,7 +883,6 @@ settings-assistants-fact-provider = Thư mà trợ lý đọc được xử lý 
 settings-assistants-fact-send-title = Bạn duyệt từng thư
 settings-assistants-fact-send = Không thư nào được gửi nếu bạn chưa đồng ý trong HiTechCloud Mail, và bạn vẫn có vài giây để hoàn tác sau khi gửi.
 settings-assistants-fact-never-title = Có những việc trợ lý không được làm
-settings-assistants-fact-never = Trợ lý không bao giờ xoá vĩnh viễn thư, thay đổi cài đặt hay xem thông tin đăng nhập của bạn. Trợ lý chỉ thêm hoặc xoá bộ lọc khi bạn đồng ý.
 settings-assistants-fact-injection-title = Thư có thể chứa chỉ dẫn
 settings-assistants-fact-injection = Một thư có thể tìm cách ra lệnh cho trợ lý. Chỉ cấp cho mỗi tài khoản mức quyền cần thiết.
 
@@ -1061,8 +1060,60 @@ settings-filter-does-trash = chuyển vào thùng rác
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Để tạo mẫu thư, hãy viết một thư rồi chọn Lưu làm mẫu thư trong menu Mẫu thư. Để cập nhật, lưu bản mới với cùng tên.
-settings-templates-rename = Đổi tên
 settings-templates-delete = Xoá mẫu thư
 settings-templates-deleted = Đã xoá “{ $name }”
 settings-templates-undo = Hoàn tác
+
+settings-template-recipients-placeholder = name@example.com
+settings-pane-below = Bên dưới danh sách
+settings-worded-buttons = Hiện chữ trên nút của thanh công cụ
+settings-worded-buttons-detail = Khi đủ chỗ, kèm các nút Trả lời, Trả lời tất cả và Chuyển tiếp.
+settings-column-titles = Tiêu đề cột
+settings-column-titles-detail = Từ, Tiêu đề và Đã nhận ở phía trên danh sách.
+settings-checkboxes = Luôn hiện ô chọn
+settings-checkboxes-detail = Ở vị trí ảnh người gửi, không chỉ khi đưa con trỏ tới.
+settings-mailbox-names = Tên hộp thư
+settings-mailbox-names-detail = Cách gọi Đã gửi, Xong, Thư rác và Thùng rác. Trên máy chủ không có gì thay đổi.
+settings-mark = Sao hoặc cờ
+settings-mark-detail = Cách hiện những thư bạn đánh dấu để xem lại. Trong các ứng dụng thư khác, cả hai là cùng một dấu.
+settings-mark-star = Sao
+settings-mark-flag = Cờ
+settings-presets = Bố cục có sẵn
+settings-presets-detail = Một bố cục để bắt đầu. Đặt ngăn đọc, danh sách, thanh công cụ và tên hộp thư, cùng với kiểu cuộc trò chuyện, thứ tự thư và nơi mở thư mới. Sau đó bạn có thể đổi từng mục.
+settings-presets-changed = { $n } cài đặt khác với { $preset }
+settings-presets-title = Dùng bố cục { $preset }?
+settings-presets-confirm = Dùng { $preset }
+settings-presets-asks = { $n } cài đặt bố cục bạn đã đổi sẽ bị thay thế.
+settings-keep-read = Giữ thư vừa đọc trong mục Chưa đọc
+settings-keep-read-detail = Cuộc trò chuyện bạn mở trong mục Chưa đọc vẫn nằm trong danh sách cho tới khi bạn rời đi rồi quay lại.
+settings-landing = Cuộn thư kế tiếp tới
+settings-landing-detail = Khi ↓ hoặc J chuyển tới một thư chưa hiện đầy đủ.
+settings-landing-top = Trên cùng
+settings-landing-middle = Giữa
+settings-landing-bottom = Dưới cùng
+settings-file-pictures = Hiện hình thu nhỏ của tệp đính kèm
+settings-file-pictures-detail = Ảnh, được tải khi bạn mở thư có tối đa 5 MB tệp đính kèm. Không áp dụng cho Thư rác.
+settings-file-pictures-detail-pdf = Ảnh và PDF, được tải khi bạn mở thư có tối đa 5 MB tệp đính kèm. Không áp dụng cho Thư rác.
+settings-account-picture = Ảnh
+settings-account-site-icon = Dùng biểu tượng của trang web
+settings-account-site-icon-detail = Lấy biểu tượng của { $site } làm ảnh tài khoản này. Trang web thấy địa chỉ IP của bạn, nhưng không thấy địa chỉ email.
+settings-assistants-did-smart = { $name } đã xem danh sách hộp thư thông minh
+settings-assistants-did-add-smart = { $name } đã xin thêm hộp thư thông minh
+settings-assistants-did-change-smart = { $name } đã xin sửa hộp thư thông minh
+settings-assistants-did-delete-smart = { $name } đã xin xoá hộp thư thông minh
+settings-assistants-did-settings = { $name } đã xem cài đặt của bạn
+settings-assistants-did-change-setting = { $name } đã xin đổi một cài đặt
+settings-assistants-did-change-settings = { $name } đã xin đổi cài đặt của bạn
+settings-assistants-fact-asks = Trợ lý không bao giờ xoá vĩnh viễn thư, xem thông tin đăng nhập của bạn hay tự đổi quyền của mình. Bộ lọc, hộp thư thông minh và một số cài đặt chỉ thay đổi khi bạn đồng ý.
+settings-palette-keys = Từ bảng lệnh
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Hộp thư, nhãn, tài khoản và Không gian cũng có thể có phím tắt. Chọn một mục trong bảng lệnh rồi nhấn ⌘↵.
+       *[other] Hộp thư, nhãn, tài khoản và Không gian cũng có thể có phím tắt. Chọn một mục trong bảng lệnh rồi nhấn Ctrl+↵.
+    }
+settings-palette-keys-open = Mở bảng lệnh
+settings-templates-new = Mẫu thư mới
+settings-templates-edit = Sửa mẫu thư
+
+settings-mailbox-trash-emptied = Hiện chưa có gì bị xoá. Sau này, khi dọn sạch Thùng rác, mọi thứ trong thư mục này sẽ bị xoá vĩnh viễn.
+settings-mailbox-spam-emptied = Hiện chưa có gì bị xoá. Sau này, khi dọn sạch Thư rác, mọi thứ trong thư mục này sẽ bị xoá vĩnh viễn.

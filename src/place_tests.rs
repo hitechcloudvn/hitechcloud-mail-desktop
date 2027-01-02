@@ -56,6 +56,142 @@ fn check(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut gpui::VisualTestCon
     cx.run_until_parked();
 }
 
+/// Steps down a long list until it moves: how far it moved, its height and a row's, and how
+/// many more steps leave it still.
+fn stepped_past_the_bottom(landing: crate::list_look::Landing) -> (f32, f32, f32, usize) {
+    let fake = inbox_of("me@example.com", "t", 60);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.update(cx, |hitechcloudmail, _| {
+        hitechcloudmail.look.landing = landing
+    });
+    let step = |cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.step(1, cx));
+        cx.run_until_parked();
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            -from_screen(hitechcloudmail.list_scroll.offset().y)
+        })
+    };
+    let moved = (0..40).map(|_| step(cx)).find(|to| *to > 0.);
+    let moved = moved.expect("the list moves");
+    let still = (0..40).take_while(|_| step(cx) == moved).count();
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let view = from_screen(hitechcloudmail.list_scroll.bounds().size.height);
+        (moved, view, hitechcloudmail.row_height(), still)
+    })
+}
+
+#[test]
+fn stepping_past_the_bottom_lands_where_it_is_set_to() {
+    use crate::list_look::Landing;
+    // By a row each time.
+    let (moved, _, row, still) = stepped_past_the_bottom(Landing::Bottom);
+    assert!(moved < row + 20., "{moved}");
+    assert_eq!(still, 0);
+    // Then the rows of the half below are gone through with the list still.
+    let (moved, view, row, half) = stepped_past_the_bottom(Landing::Middle);
+    assert!(moved > view / 3. && moved < view * 0.6, "{moved} of {view}");
+    assert!(half >= ((view / 2. - row) / (row + 10.)) as usize, "{half}");
+    // And nearly all of them from the top.
+    let (moved, view, _, whole) = stepped_past_the_bottom(Landing::Top);
+    assert!(moved > view * 0.7, "{moved} of {view}");
+    assert!(whole > half, "{whole}, not more than {half}");
+}
+
+/// The further down a mailbox kept here, the more rows a page has, so its end is a few pages
+/// away; every conversation is listed once, in order, and the copy kept for a later return
+/// has each page as it comes.
+#[test]
+fn the_pages_of_a_long_kept_list_grow_and_its_copy_has_them() {
+    let fake = inbox_of("me@example.com", "t", 900);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    downloaded(&hitechcloudmail, cx);
+    let mut pages = Vec::new();
+    for _ in 0..40 {
+        let before = rows(&hitechcloudmail, cx).len();
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.load_more(cx));
+        cx.run_until_parked();
+        let page = rows(&hitechcloudmail, cx).len() - before;
+        if page == 0 {
+            break;
+        }
+        pages.push(page);
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            let ids = |mails: &[Mail]| mails.iter().map(|m| m.id.clone()).collect::<Vec<_>>();
+            let kept = &hitechcloudmail.cache[&hitechcloudmail.mailbox];
+            assert_eq!(ids(kept), ids(&hitechcloudmail.listed_light()));
+        });
+    }
+    assert_eq!(rows(&hitechcloudmail, cx), named("t", 900));
+    assert!(pages.len() < 12, "{pages:?}");
+    assert!(pages.iter().any(|&page| page >= 200), "{pages:?}");
+}
+
+/// The same under All inboxes: larger pages, each account's mail in its place, none twice.
+#[test]
+fn the_pages_of_all_inboxes_grow_too() {
+    let servers = [
+        inbox_of("me@work.example", "w", 500),
+        inbox_of("me@home.example", "h", 400),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_after(&mut app, &servers, |ids| {
+        left_on_all_inboxes(&ids[0]);
+    });
+    downloaded(&hitechcloudmail, cx);
+    let mut pages = 0;
+    while rows(&hitechcloudmail, cx).len() < 900 {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.load_more(cx));
+        cx.run_until_parked();
+        pages += 1;
+        assert!(pages < 14, "{} listed", rows(&hitechcloudmail, cx).len());
+    }
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        assert!(hitechcloudmail.mailbox.is_every());
+        let newest_first = |two: &[Mail]| two[0].timestamp_ms >= two[1].timestamp_ms;
+        assert!(hitechcloudmail.mails.windows(2).all(newest_first));
+    });
+    let mut listed = rows(&hitechcloudmail, cx);
+    listed.sort();
+    listed.dedup();
+    assert_eq!(listed.len(), 900, "none twice");
+}
+
+/// The scroll bar's thumb held at the bottom goes all the way down a list, each page
+/// followed as it lands, with the pointer still.
+#[test]
+fn the_scroll_bar_held_at_the_bottom_reaches_the_end() {
+    struct Bars;
+    impl Drop for Bars {
+        fn drop(&mut self) {
+            crate::scrollbars::set_shown(false);
+        }
+    }
+    let fake = inbox_of("me@example.com", "t", 900);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    downloaded(&hitechcloudmail, cx);
+    let _bars = Bars;
+    crate::scrollbars::set_shown(true);
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let list = hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        hitechcloudmail.list_scroll.bounds()
+    });
+    let at = |y: gpui::Pixels| gpui::point(list.right() - px(7.), y);
+    let left = gpui::MouseButton::Left;
+    cx.simulate_mouse_down(at(list.top() + px(10.)), left, gpui::Modifiers::none());
+    cx.simulate_mouse_move(at(list.bottom()), left, gpui::Modifiers::none());
+    super::app_tests::frames(cx, 60);
+    assert_eq!(rows(&hitechcloudmail, cx).len(), 900, "all of it listed");
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let scroll = &hitechcloudmail.list_scroll;
+        assert_eq!(scroll.offset().y, -scroll.max_offset().y, "at its end");
+    });
+    cx.simulate_mouse_up(at(list.bottom()), left, gpui::Modifiers::none());
+}
+
 #[test]
 fn a_check_keeps_a_long_list_as_far_as_it_was_scrolled() {
     let fake = inbox_of("me@example.com", "t", 900);
@@ -447,4 +583,325 @@ fn looking_for_unread_mail_ends_back_in_all() {
         cx.run_until_parked();
     }
     in_all(cx);
+}
+
+/// Under Unread, the unread conversations of `opened` opened one after the other, the split
+/// view closed on the last one or not: what is listed there then, and once Unread is picked
+/// again.
+fn read_under_unread(keep_read: bool, opened: &[&str], leave: bool) -> (Vec<String>, Vec<String>) {
+    let fake = Fake::new("me@example.com");
+    let now = chrono::Utc::now().timestamp_millis();
+    for (n, id) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
+        let labels: &[&str] = match id {
+            "d" => &["INBOX"],
+            _ => &["INBOX", "UNREAD"],
+        };
+        fake.add(Fake::thread(id, labels, now - (n as i64 + 1) * 60_000));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let listed = |cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            let rows = hitechcloudmail.visible().into_iter();
+            rows.map(|i| hitechcloudmail.mails[i].id.clone().unwrap_or_default())
+                .collect::<Vec<_>>()
+        })
+    };
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.look.keep_read = keep_read;
+        hitechcloudmail.set_unread_only(true, cx);
+    });
+    cx.run_until_parked();
+    for id in opened {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            let row = hitechcloudmail
+                .mails
+                .iter()
+                .position(|m| m.id.as_deref() == Some(*id));
+            let row = row.expect("listed");
+            hitechcloudmail.click_row(row, Default::default(), 1, cx);
+            hitechcloudmail.set_unread(row, false, cx);
+        });
+        cx.run_until_parked();
+    }
+    if leave {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.reader_idle = true;
+            cx.notify();
+        });
+        cx.run_until_parked();
+    }
+    let read = listed(cx);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.set_unread_only(false, cx);
+        hitechcloudmail.set_unread_only(true, cx);
+    });
+    cx.run_until_parked();
+    (read, listed(cx))
+}
+
+#[test]
+fn mail_read_under_unread_stays_there_until_it_is_come_back_to() {
+    let (read, back) = read_under_unread(true, &["a", "b", "c"], false);
+    assert_eq!(read, ["a", "b", "c", "e"], "never d, read before");
+    assert_eq!(back, ["e"]);
+}
+
+#[test]
+fn all_read_under_unread_and_the_last_one_closed_they_are_still_listed() {
+    let (read, back) = read_under_unread(true, &["a", "b", "c", "e"], true);
+    assert_eq!(read, ["a", "b", "c", "e"]);
+    // Nothing is unread to come back to: Unread stays, with nothing listed.
+    assert!(back.is_empty(), "{back:?}");
+}
+
+#[test]
+fn mail_read_under_unread_goes_with_the_switch_off() {
+    let (read, _) = read_under_unread(false, &["a", "b", "c"], false);
+    assert_eq!(read, ["c", "e"], "the open one, and the one unread");
+}
+
+#[test]
+fn mail_read_under_unread_is_gone_once_another_account_was_shown() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let account = |address: &str, first: &str| {
+        let fake = Fake::new(address);
+        for n in 1..=4 {
+            fake.add(Fake::thread(
+                &format!("{first}{n}"),
+                &["INBOX", "UNREAD"],
+                now - n * 60_000,
+            ));
+        }
+        fake
+    };
+    let mut app = gpui::TestAppContext::single();
+    let accounts = [
+        account("work@example.com", "w"),
+        account("home@example.com", "h"),
+    ];
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &accounts);
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.look.keep_read = true;
+        hitechcloudmail.switch_account(ids[1].clone(), cx);
+    });
+    cx.run_until_parked();
+    let show = |at: usize, cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.switch_account(ids[at].clone(), cx)
+        });
+        cx.run_until_parked();
+    };
+    show(0, cx);
+    let listed = |cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            let rows = hitechcloudmail.visible().into_iter();
+            rows.map(|i| hitechcloudmail.mails[i].id.clone().unwrap_or_default())
+                .collect::<Vec<_>>()
+        })
+    };
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.set_unread_only(true, cx)
+    });
+    cx.run_until_parked();
+    for row in 0..3 {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.click_row(row, Default::default(), 1, cx);
+            hitechcloudmail.set_unread(row, false, cx);
+        });
+        cx.run_until_parked();
+    }
+    assert_eq!(listed(cx), ["w1", "w2", "w3", "w4"]);
+    show(1, cx);
+    show(0, cx);
+    assert_eq!(listed(cx), ["w4"], "not even the last one opened");
+    // The keys go on from what is listed.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| hitechcloudmail.step(1, cx));
+    cx.run_until_parked();
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        assert_eq!(
+            hitechcloudmail.mails[hitechcloudmail.selected]
+                .id
+                .as_deref(),
+            Some("w4")
+        );
+        assert!(!hitechcloudmail.reader_idle, "it opens");
+    });
+}
+
+/// Under Unread with the switch on, the newest conversation opened last, then `away` and back
+/// to the Inbox: what is listed there.
+fn back_under_unread(away: fn(&mut HiTechCloudMail, &mut Context<HiTechCloudMail>)) -> Vec<String> {
+    let fake = Fake::new("me@example.com");
+    let now = chrono::Utc::now().timestamp_millis();
+    for (n, id) in ["a", "b", "c"].into_iter().enumerate() {
+        fake.add(Fake::thread(
+            id,
+            &["INBOX", "UNREAD"],
+            now - (n as i64 + 1) * 60_000,
+        ));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.look.keep_read = true;
+        hitechcloudmail.set_unread_only(true, cx);
+    });
+    cx.run_until_parked();
+    for row in [1, 0] {
+        hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+            hitechcloudmail.click_row(row, Default::default(), 1, cx);
+            hitechcloudmail.set_unread(row, false, cx);
+        });
+        cx.run_until_parked();
+    }
+    let listed = |cx: &mut gpui::VisualTestContext| {
+        hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+            let rows = hitechcloudmail.visible().into_iter();
+            rows.map(|i| hitechcloudmail.mails[i].id.clone().unwrap_or_default())
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(listed(cx), ["a", "b", "c"], "read here, and still listed");
+    hitechcloudmail.update(cx, away);
+    cx.run_until_parked();
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.select_mailbox(View::Inbox, cx)
+    });
+    cx.run_until_parked();
+    listed(cx)
+}
+
+#[test]
+fn mail_read_under_unread_is_gone_once_another_mailbox_was_shown() {
+    let back =
+        back_under_unread(|hitechcloudmail, cx| hitechcloudmail.select_mailbox(View::Starred, cx));
+    assert_eq!(back, ["c"]);
+}
+
+#[test]
+fn mail_read_under_unread_is_gone_once_its_mailbox_is_picked_again() {
+    assert_eq!(back_under_unread(|_, _| {}), ["c"]);
+}
+
+fn listed(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut gpui::VisualTestContext,
+) -> Vec<String> {
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        let rows = hitechcloudmail.visible().into_iter();
+        rows.map(|i| hitechcloudmail.mails[i].id.clone().unwrap_or_default())
+            .collect()
+    })
+}
+
+/// Goes there and waits: whether Unread is on, and what is listed.
+fn gone_to(
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut gpui::VisualTestContext,
+    go: impl FnOnce(&mut HiTechCloudMail, &mut Context<HiTechCloudMail>),
+) -> (bool, Vec<String>) {
+    hitechcloudmail.update(cx, go);
+    cx.run_until_parked();
+    let on = hitechcloudmail.read_with(cx, |hitechcloudmail, _| hitechcloudmail.unread_only);
+    (on, listed(hitechcloudmail, cx))
+}
+
+#[test]
+fn unread_stays_on_from_one_mailbox_to_the_next() {
+    let fake = Fake::new("me@example.com");
+    let now = chrono::Utc::now().timestamp_millis();
+    for (n, (id, labels)) in [
+        ("new", &["INBOX", "UNREAD"][..]),
+        ("read", &["INBOX", "STARRED"]),
+        ("sent", &["SENT"]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        fake.add(Fake::thread(id, labels, now - (n as i64 + 1) * 60_000));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let to = |view: View| {
+        move |n: &mut HiTechCloudMail, cx: &mut Context<HiTechCloudMail>| n.select_mailbox(view, cx)
+    };
+    let row = |id: &str| vec![id.to_string()];
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.set_unread_only(true, cx)
+    });
+    // Nothing is unread there: it says so, and nothing is open.
+    assert_eq!(
+        gone_to(&hitechcloudmail, cx, to(View::Starred)),
+        (true, vec![])
+    );
+    hitechcloudmail.read_with(cx, |hitechcloudmail, _| {
+        assert!(hitechcloudmail.unread_empty() && hitechcloudmail.aimless());
+    });
+    // Sent mail is never unread, and a search is for all it finds: both list everything.
+    assert_eq!(
+        gone_to(&hitechcloudmail, cx, to(View::Sent)),
+        (false, row("sent"))
+    );
+    let search = |n: &mut HiTechCloudMail, cx: &mut Context<HiTechCloudMail>| {
+        n.search_unkept("read", None, cx)
+    };
+    assert!(!gone_to(&hitechcloudmail, cx, search).0);
+    assert_eq!(
+        gone_to(&hitechcloudmail, cx, to(View::Inbox)),
+        (true, row("new"))
+    );
+    // Turned off, it stays off.
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.set_unread_only(false, cx)
+    });
+    assert_eq!(
+        gone_to(&hitechcloudmail, cx, to(View::Starred)),
+        (false, row("read"))
+    );
+    assert!(!gone_to(&hitechcloudmail, cx, to(View::Inbox)).0);
+}
+
+#[test]
+fn unread_or_all_picked_in_sent_counts_everywhere() {
+    let fake = inbox_of("me@example.com", "t", 2);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let to = |view: View| {
+        move |n: &mut HiTechCloudMail, cx: &mut Context<HiTechCloudMail>| n.select_mailbox(view, cx)
+    };
+    gone_to(&hitechcloudmail, cx, to(View::Sent));
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.set_unread_only(true, cx)
+    });
+    assert!(gone_to(&hitechcloudmail, cx, to(View::Inbox)).0);
+    gone_to(&hitechcloudmail, cx, to(View::Sent));
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.set_unread_only(false, cx)
+    });
+    assert!(!gone_to(&hitechcloudmail, cx, to(View::Inbox)).0);
+}
+
+#[test]
+fn unread_stays_on_from_one_account_to_the_other() {
+    let accounts = [
+        inbox_of("work@example.com", "w", 2),
+        inbox_of("home@example.com", "h", 2),
+    ];
+    let now = chrono::Utc::now().timestamp_millis();
+    accounts[0].add(Fake::thread("w-new", &["INBOX", "UNREAD"], now));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &accounts);
+    let to = |at: usize| {
+        let id = ids[at].clone();
+        move |n: &mut HiTechCloudMail, cx: &mut Context<HiTechCloudMail>| n.switch_account(id, cx)
+    };
+    gone_to(&hitechcloudmail, cx, to(1));
+    gone_to(&hitechcloudmail, cx, to(0));
+    hitechcloudmail.update(cx, |hitechcloudmail, cx| {
+        hitechcloudmail.set_unread_only(true, cx)
+    });
+    assert_eq!(gone_to(&hitechcloudmail, cx, to(1)), (true, vec![]));
+    let back = gone_to(&hitechcloudmail, cx, to(0));
+    assert_eq!(back, (true, vec!["w-new".to_string()]));
 }

@@ -51,7 +51,7 @@ Other languages: [Español](docs/readme/README.es.md) · [Deutsch](docs/readme/R
 
 [Everything it does](docs/guide.md#features)
 
-Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane or across the window, at three densities. All in Settings › Appearance.
+Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane, above it or across the window, at three densities. All in Settings › Appearance.
 
 ## Accounts
 

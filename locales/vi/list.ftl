@@ -25,7 +25,6 @@ list-mark-done = Đánh dấu xong
 list-move-to-inbox = Chuyển vào hộp thư đến
 list-read-or-unread = Đã đọc hoặc chưa đọc
 list-star = Gắn sao
-list-label = Gắn nhãn
 list-move-to = Chuyển đến
 list-snooze = Tạm ẩn
 list-spam = Thư rác
@@ -135,7 +134,7 @@ list-section-rest = CÒN LẠI
 
 ## Dragging conversations
 
-list-drag-other-account = Các cuộc trò chuyện đó thuộc tài khoản khác.
+list-drag-other-account = Các cuộc trò chuyện đó thuộc tài khoản khác, và tài khoản này không nhận được.
 list-drag-already-in-inbox = Đã ở trong hộp thư đến.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Tôi
@@ -241,3 +240,7 @@ files-saved =
     { $n ->
        *[other] Đã lưu { $n } tệp vào { $folder }.
     }
+
+list-column-received = Đã nhận
+
+list-row-urgent-a11y = Mức quan trọng cao

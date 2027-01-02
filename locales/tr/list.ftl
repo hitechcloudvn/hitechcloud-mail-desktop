@@ -27,7 +27,8 @@ list-mark-done = Bitti olarak işaretle
 list-move-to-inbox = Gelen kutusuna taşı
 list-read-or-unread = Okundu veya okunmadı
 list-star = Yıldızla
-list-label = Etiketle
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Alındı
 list-move-to = Taşı
 list-snooze = Ertele
 list-spam = Spam
@@ -132,7 +133,7 @@ list-section-rest = DİĞER HER ŞEY
 
 ## Dragging threads
 
-list-drag-other-account = Bu görüşmeler başka bir hesaba ait.
+list-drag-other-account = Bu görüşmeler başka bir hesaba ait ve bu hesap onları alamıyor.
 list-drag-already-in-inbox = Zaten gelen kutusunda.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Ben

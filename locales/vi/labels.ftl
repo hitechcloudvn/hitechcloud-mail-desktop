@@ -26,8 +26,6 @@ labels-new-folder = Thư mục mới
 labels-new-label = Nhãn mới
 labels-edit-tag = Sửa thẻ
 labels-new-tag = Thẻ mới
-# The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Tên được đổi ở mọi tài khoản có nhãn này, kể cả trên máy chủ thư. Các nhãn bên trong cũng chuyển theo.
 labels-sheet-new-every = Nhãn được tạo ở mọi tài khoản chưa có: trên máy chủ thư và trong Gmail.
 labels-sheet-rename-folder = Thư mục cũng được đổi tên và di chuyển trên máy chủ thư. Các thư mục bên trong chuyển theo.
 labels-sheet-rename-server = Nhãn cũng được đổi tên và di chuyển trên máy chủ thư. Các nhãn bên trong chuyển theo.
@@ -76,3 +74,7 @@ labels-unblocked = Đã bỏ chặn { $name }
 labels-blocked = Đã chặn { $name }
 # The Undo pill after moving a conversation out of Blocked, which unblocks its sender too.
 labels-moved-unblocked = Đã chuyển vào hộp thư đến và bỏ chặn người gửi.
+
+labels-tagged = Đã gắn thẻ “{ $name }”.
+
+labels-taken-off = Đã gỡ “{ $name }”.

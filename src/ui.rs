@@ -1,8 +1,11 @@
 //! Small stateless building blocks shared by every pane.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use gpui::{
     AnimationExt, BoxShadow, Div, FontWeight, Hsla, Pixels, Rems, SharedString, Stateful, Svg,
-    Window, div, point, prelude::*, px, rems, svg,
+    Window, WindowId, div, point, prelude::*, px, rems, svg,
 };
 
 // ------------------------------------------------------------------ interface zoom
@@ -310,6 +313,22 @@ pub fn from_screen(p: Pixels) -> f32 {
 /// Draws this window at the interface zoom: called first in each window's `render`.
 pub fn apply_zoom(window: &mut Window) {
     window.set_rem_size(px(16. * zoom()));
+    FRAMES.with_borrow_mut(|frames| {
+        if let Some(drawn) = frames.get_mut(&window.window_handle().window_id()) {
+            *drawn += 1;
+        }
+    });
+}
+
+thread_local! {
+    /// How far each window asked about (`frames`) has been drawn.
+    static FRAMES: RefCell<HashMap<WindowId, u64>> = RefCell::default();
+}
+
+/// A number that goes up each time this window draws (by one or more), from the first time
+/// it is asked for: the same as before means nothing was drawn since.
+pub fn frames(window: WindowId) -> u64 {
+    FRAMES.with_borrow_mut(|frames| *frames.entry(window).or_default())
 }
 
 use crate::theme::{MONO, Theme, Tone, c, gradient};
@@ -709,6 +728,23 @@ pub fn attachment_pill(t: &Theme, what: Attached) -> Div {
         )
 }
 
+/// The red "!" of a conversation whose latest message is of high importance
+/// (`Row::urgent`), right before its subject, for text of `size` points. Its box is as wide
+/// as `urgent_width`: the glyph's own is square, and its empty sides would set the subject in.
+pub fn urgent_mark(t: &Theme, size: f32) -> Div {
+    let glyph = size * 1.1;
+    let side = (urgent_width(size) - glyph) / 2.;
+    div()
+        .flex_none()
+        .w(dp(urgent_width(size)))
+        .child(icon("urgent", glyph, t.rose).ml(dp(side)))
+}
+
+/// How wide `urgent_mark` is, in points, beside text of `size`.
+pub fn urgent_width(size: f32) -> f32 {
+    size * 0.25
+}
+
 /// A square icon button. On hover the background lights up and the icon brightens; give it
 /// an id and `.press(t)` for the pressed state, and a name for screen readers (its glyph
 /// has none): `.id("archive").a11y_button(label)`, or with its tooltip
@@ -723,12 +759,22 @@ pub fn icon_button_nudged(t: &Theme, name: &str, dx: f32, dy: f32) -> Div {
     icon_button_of(
         t,
         icon(name, 16., t.text2).relative().left(dp(dx)).top(dp(dy)),
+        Svg::into_any_element,
     )
+}
+
+/// `icon_button` whose glyph `moved` animates.
+pub fn icon_button_moved(
+    t: &Theme,
+    name: &str,
+    moved: impl FnOnce(Svg) -> gpui::AnyElement,
+) -> Div {
+    icon_button_of(t, icon(name, 16., t.text2), moved)
 }
 
 /// `icon_button` for the end of a line of small text.
 pub fn icon_button_small(t: &Theme, name: &str) -> Div {
-    icon_button_of(t, icon(name, 14., t.text3)).size(dp(26.))
+    icon_button_of(t, icon(name, 14., t.text3), Svg::into_any_element).size(dp(26.))
 }
 
 /// `icon_button` with its glyph turning (`spinning`): while what it started is under way.
@@ -739,11 +785,22 @@ pub fn icon_button_spinning(t: &Theme, name: &str) -> Div {
             icon(name, 16., t.text2),
             std::time::Duration::from_millis(900),
         ),
+        Svg::into_any_element,
     )
 }
 
-/// The button around `glyph`, which brightens with the button's hover.
-fn icon_button_of(t: &Theme, glyph: Svg) -> Div {
+/// `icon_button` for a switch: while `on`, its glyph is `lit`, also under the pointer, on the
+/// colour of what is chosen.
+pub fn icon_button_lit(t: &Theme, name: &str, on: bool, lit: Hsla) -> Div {
+    if !on {
+        return icon_button(t, name);
+    }
+    let lit = Theme { text: lit, ..*t };
+    icon_button_of(&lit, icon(name, 16., lit.text), Svg::into_any_element).bg(t.selected)
+}
+
+/// The button around `glyph`, which brightens with the button's hover, as `moved` has it.
+fn icon_button_of(t: &Theme, glyph: Svg, moved: impl FnOnce(Svg) -> gpui::AnyElement) -> Div {
     let (hover, bright) = (t.hover, t.text);
     div()
         .group("icon-button")
@@ -756,7 +813,9 @@ fn icon_button_of(t: &Theme, glyph: Svg) -> Div {
         .cursor_pointer()
         .own_press()
         .hover(move |s| s.bg(hover))
-        .child(glyph.group_hover("icon-button", move |s| s.text_color(bright)))
+        .child(moved(
+            glyph.group_hover("icon-button", move |s| s.text_color(bright)),
+        ))
 }
 
 /// Whether the keyboard moved the focus last (Tab, the arrows), rather than a click: the

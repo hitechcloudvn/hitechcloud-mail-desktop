@@ -82,3 +82,9 @@ Warnings printed by the tool name a patch whose spot upstream changed: fix it in
 ## 2026-12-31: Microsoft Store
 
 1. Added the Microsoft Store package: `windows/store/`, `.github/workflows/store.yml` and `src/store_windows.rs`, with the places that ask it whether they run packaged (`folders`, `system`, `tray`, `system_events`, `notify_windows`, `mail_app_windows`, `mcp/connect`). Released as v0.1.91-hitechcloud.5.
+
+## 2027-01-02: merged upstream after 0.1.94
+
+1. Merged upstream desktop up to commit `8ada724` (2027-01-01, after release v0.1.94), with the engine hitechcloud-mail-core 0.1.149-hitechcloud.1 (pinned by commit until its release tag exists).
+2. Took these pull requests, still open upstream: #1809, #1814, #1818, #1820, #1821, #1828, #1830, #1832, #1838, #1842, #1844, #1848, #1865, #1867. When upstream merges them, its version wins.
+3. Translated everything new into Vietnamese.

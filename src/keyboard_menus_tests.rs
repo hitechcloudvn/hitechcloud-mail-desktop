@@ -199,6 +199,136 @@ fn a_folders_menu_mutes_its_notifications_and_unmutes_them() {
 }
 
 #[test]
+fn a_folders_menu_hides_it_from_the_sidebar_and_shows_it_again() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = Fake::new("me@example.com");
+    let (_one, hitechcloudmail, cx) =
+        with_folders(&mut app, &fake, &["Bank", "Notes", "Notes/Old"]);
+    let notes = label(&hitechcloudmail, cx, "Notes");
+    let View::Label(index) = notes else {
+        unreachable!()
+    };
+    let menu = Menu::Label(index);
+    let run = |action, cx: &mut VisualTestContext| {
+        hitechcloudmail.update(cx, |n, cx| {
+            assert!(n.side_actions(menu).contains(&action));
+            n.menu_labels = vec![n.labels[index].clone()];
+            n.run_side_action(menu, action, cx);
+        });
+        cx.run_until_parked();
+    };
+    run(SideAction::Hide, cx);
+    // First it shrinks away with the folder inside it, the rows below gliding up.
+    let old = label(&hitechcloudmail, cx, "Notes/Old");
+    let bank = label(&hitechcloudmail, cx, "Bank");
+    let leaving = hitechcloudmail.read_with(cx, |n, _| {
+        let bar = n.sidebar_now();
+        (bar.leaving(notes), bar.leaving(old), bar.leaving(bank))
+    });
+    assert!(leaving.0.is_some() && leaving.0 == leaving.1 && leaving.2.is_none());
+    assert_eq!(order(&hitechcloudmail, cx), ["Bank", "Notes", "Notes/Old"]);
+    hitechcloudmail.update(cx, |n, _| n.labels_leaving.clear());
+    // Then it is gone, and from the keys' rows; only here, nothing changed on the server.
+    assert_eq!(order(&hitechcloudmail, cx), ["Bank"]);
+    let rows = hitechcloudmail.read_with(cx, |n, _| n.sidebar_now().rows());
+    assert!(!rows.contains(&SidebarRow::Mailbox(notes)));
+    assert_eq!(folder_names(&fake), ["Bank", "Notes", "Notes/Old"]);
+    let hidden = hitechcloudmail.read_with(cx, |n, _| n.sidebar_now().hidden_rows("labels"));
+    assert_eq!(hidden, [notes.into()]);
+    // "1 hidden" shows it for now, with Show in sidebar on its menu.
+    hitechcloudmail.update(cx, |n, cx| {
+        n.revealing.push("labels");
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert_eq!(order(&hitechcloudmail, cx), ["Bank", "Notes", "Notes/Old"]);
+    run(SideAction::Show, cx);
+    let saved = hitechcloudmail.read_with(cx, |n, _| n.settings.sidebar_order.clone());
+    assert!(!saved.keys().any(|key| key.starts_with("hidden:")));
+    // Hidden again, Reset order shows it too.
+    run(SideAction::Hide, cx);
+    hitechcloudmail.update(cx, |n, cx| {
+        n.labels_leaving.clear();
+        n.revealing.clear();
+        n.menu_labels = vec![n.labels[index].clone()];
+        n.run_side_action(menu, SideAction::ResetOrder, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(order(&hitechcloudmail, cx), ["Bank", "Notes", "Notes/Old"]);
+    // The folder Done files into is not listed (unless open): nothing to hide there.
+    let View::Label(bank) = label(&hitechcloudmail, cx, "Bank") else {
+        unreachable!()
+    };
+    let actions = hitechcloudmail.update(cx, |n, _| {
+        let (shown, id) = (n.account_id.clone(), n.labels[bank].id.clone());
+        let account = n.settings.accounts.iter_mut().find(|a| a.id == shown);
+        account.expect("the account").mailboxes.archive = Some(id);
+        n.side_actions(Menu::Label(bank))
+    });
+    assert!(!actions.contains(&SideAction::Hide));
+}
+
+#[test]
+fn an_accounts_page_folds_its_own_folders_to_hide_and_show() {
+    let mut app = gpui::TestAppContext::single();
+    let (ana, bo) = (Fake::new("ana@example.com"), Fake::new("bo@example.com"));
+    for name in ["Bank", "Notes", "Notes/Old"] {
+        mail::Client::create_label(&*ana, name).expect("a folder");
+    }
+    mail::Client::create_label(&*bo, "Travel").expect("a folder");
+    let (_one, ids, hitechcloudmail, cx) = launched_with(&mut app, &[ana.clone(), bo.clone()]);
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1300.)));
+    hitechcloudmail.update(cx, |n, cx| {
+        n.labels = mail::Client::labels(&*ana).expect("the folders");
+        let other = mail::Client::labels(&*bo).expect("the folders");
+        n.account_labels.insert(ids[1].clone(), other);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let shown = hitechcloudmail.read_with(cx, |n, _| n.account_id.clone());
+    hitechcloudmail.update(cx, |n, cx| n.open_account_page(shown.clone(), cx));
+    cx.run_until_parked();
+    let settings = hitechcloudmail
+        .read_with(cx, |n, _| n.settings_window)
+        .expect("Settings opens");
+    let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
+    screen_reader_on(&mut scx);
+    scx.simulate_resize(gpui::size(gpui::px(900.), gpui::px(6000.)));
+    scx.run_until_parked();
+    crate::app::a11y_tests::redraw(&mut scx);
+    // Folded at first, named for what the account has (folders), with how many.
+    let fold = A11yTree::of(&mut scx).expect("Button", &t!("sidebar-section-folders"));
+    assert_eq!(fold.expanded(), Some(false));
+    assert!(A11yTree::of(&mut scx).find("Switch", "Notes").is_none());
+    crate::app::a11y_tests::press(&mut scx, &fold);
+    scx.run_until_parked();
+    crate::app::a11y_tests::redraw(&mut scx);
+    // Only this account's, a folder's folders by their own names.
+    let tree = A11yTree::of(&mut scx);
+    assert!(tree.find("Switch", "Travel").is_none());
+    assert_eq!(tree.expect("Switch", "Old").toggled(), Some("True"));
+    // Notes off takes Old along: off, and not to be turned on alone.
+    crate::app::a11y_tests::press(&mut scx, &tree.expect("Switch", "Notes"));
+    scx.run_until_parked();
+    crate::app::a11y_tests::redraw(&mut scx);
+    let old = A11yTree::of(&mut scx).expect("Switch", "Old");
+    assert_eq!((old.toggled(), old.disabled()), (Some("False"), true));
+    let hidden = hitechcloudmail.read_with(cx, |n, _| {
+        let notes = n.labels.iter().find(|l| l.name == "Notes").expect("Notes");
+        n.label_hidden(&shown, &notes.id)
+    });
+    assert!(hidden);
+    // On again, Old is back as it was.
+    let notes = A11yTree::of(&mut scx).expect("Switch", "Notes");
+    crate::app::a11y_tests::press(&mut scx, &notes);
+    scx.run_until_parked();
+    crate::app::a11y_tests::redraw(&mut scx);
+    let old = A11yTree::of(&mut scx).expect("Switch", "Old");
+    assert_eq!((old.toggled(), old.disabled()), (Some("True"), false));
+    assert_eq!(folder_names(&ana), ["Bank", "Notes", "Notes/Old"]);
+}
+
+#[test]
 fn shift_f10_on_a_folder_opens_its_menu_with_move_up_and_down() {
     let mut app = gpui::TestAppContext::single();
     let fake = Fake::new("me@example.com");
@@ -220,6 +350,7 @@ fn shift_f10_on_a_folder_opens_its_menu_with_move_up_and_down() {
             t!("actions-menu-new-folder-inside"),
             t!("actions-menu-move-up"),
             t!("actions-menu-move-down"),
+            t!("actions-menu-hide-from-sidebar"),
             t!("actions-menu-reset-order", section = "folders"),
             t!("actions-menu-mute-notifications"),
             t!("actions-menu-delete-folder"),
@@ -681,11 +812,23 @@ fn the_composers_footer_is_a_tab_stop_whose_arrows_and_return_press_its_buttons(
     assert!(on(cx, 0), "→ goes to Attach");
     cx.simulate_keystrokes("right");
     cx.run_until_parked();
+    assert!(on(cx, 5), "→ goes to High importance");
+    let urgent = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        hitechcloudmail.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.urgent))
+    };
+    assert!(!urgent(cx));
+    press_return(cx);
+    assert!(urgent(cx), "Return marks the message");
+    press_return(cx);
+    assert!(!urgent(cx), "and takes the mark off");
+    cx.simulate_keystrokes("right");
+    cx.run_until_parked();
     assert!(on(cx, 1), "→ goes to Discard");
-    cx.simulate_keystrokes("left left left");
+    cx.simulate_keystrokes("left left left left");
     cx.run_until_parked();
     assert!(on(cx, 3), "← from the first goes round to Send");
-    cx.simulate_keystrokes("right right right");
+    cx.simulate_keystrokes("right right right right");
     cx.run_until_parked();
     // Return presses Discard, as a click does (on its release).
     cx.simulate_keystrokes("enter");

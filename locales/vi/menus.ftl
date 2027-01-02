@@ -90,7 +90,6 @@ palette-move-placeholder =
        *[other] Thư mục hoặc nhãn cho { $n } cuộc trò chuyện
     }
 palette-move-to = Chuyển đến…
-palette-label = Gắn nhãn…
 # Command palette: turns images in reader mode off, or on again (a setting, kept).
 palette-hide-images = Ẩn ảnh ở chế độ đọc
 palette-show-images = Hiện ảnh ở chế độ đọc
@@ -137,3 +136,28 @@ palette-count-a11y =
     { $n ->
        *[other] { $n } kết quả
     }
+
+palette-hint-shortcut = Đổi phím tắt
+palette-hint-remove = Bỏ phím tắt
+palette-across-moving = Đang chuyển vào { $folder } trong { $account }…
+palette-across-moved = Đã chuyển vào { $folder } trong { $account }. Hoàn tác chỉ khôi phục bản gốc.
+palette-across-copied = Đã sao chép vào { $folder } trong { $account }. { $n } cuộc trò chuyện đã thay đổi trong lúc đó nên bản gốc không được chuyển đi.
+palette-across-moved-away = Đã chuyển vào { $folder } trong { $account }. Bản gốc nằm trong Thùng rác.
+palette-across-failed = Chưa chuyển sang { $account }, bản gốc vẫn giữ nguyên: { $why }
+palette-across-some-there = Một số thư trong đó đã có sẵn trong { $account }.
+palette-across-not-connected = { $account } chưa kết nối.
+palette-across-copy-badge = Sao chép vào
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Thư mục ở tài khoản khác để sao chép vào
+       *[other] Thư mục ở tài khoản khác để sao chép { $n } cuộc trò chuyện vào
+    }
+palette-across-enter-copy = Sao chép
+palette-across-copying = Đang sao chép vào { $folder } trong { $account }…
+palette-across-copy-done = Đã sao chép vào { $folder } trong { $account }. Bản gốc vẫn ở chỗ cũ.
+palette-across-copy-failed = Chưa sao chép sang { $account }: { $why }
+palette-across-into-placeholder = Thư mục trong { $account }
+palette-across-menu-account = Sang { $account }…
+palette-across-has-draft = Cuộc trò chuyện này có thư nháp chưa gửi. Hãy gửi hoặc bỏ thư nháp trước, hoặc chọn sao chép cuộc trò chuyện.
+palette-across-nothing = Cuộc trò chuyện này không có thư nào để chuyển hoặc sao chép.
+palette-across-partly = { $n } cuộc trò chuyện đã sang { $account }, số còn lại vẫn giữ nguyên: { $why }

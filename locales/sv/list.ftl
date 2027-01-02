@@ -27,7 +27,8 @@ list-mark-done = Markera som klar
 list-move-to-inbox = Flytta till inkorgen
 list-read-or-unread = Läst eller oläst
 list-star = Stjärnmärk
-list-label = Etikett
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Mottaget
 list-move-to = Flytta till
 list-snooze = Snooza
 list-spam = Skräppost
@@ -132,7 +133,7 @@ list-section-rest = ALLT ANNAT
 
 ## Dragging threads
 
-list-drag-other-account = De konversationerna hör till ett annat konto.
+list-drag-other-account = De konversationerna hör till ett annat konto, och det här kan inte ta emot dem.
 list-drag-already-in-inbox = Redan i inkorgen.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Jag

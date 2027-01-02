@@ -39,6 +39,8 @@ accounts-signed-out-other = Se cerró la sesión de esa cuenta. Su correo se eli
 accounts-signed-out = Sesión cerrada. Se eliminó el correo guardado en este { -device }.
 accounts-picture-not-opened = HiTechCloud Mail no pudo abrir ese archivo. Elige otra imagen.
 accounts-picture-not-read = HiTechCloud Mail no pudo leer ese archivo. Elige otra imagen.
+accounts-site-not-reached = HiTechCloud Mail no pudo conectar con { $site }. Vuelve a intentarlo en un momento.
+accounts-site-no-icon = { $site } no tiene un icono que HiTechCloud Mail pueda usar. Haz clic en la imagen de la cuenta en Ajustes › Cuentas para elegir una.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

@@ -18,6 +18,9 @@ compose-body-placeholder = Scrivi il tuo messaggio…
 compose-cc-bcc = Cc Ccn
 compose-add-cc-bcc = Aggiungi Cc e Ccn
 compose-hide-cc-bcc = Nascondi Cc e Ccn
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Mostra i campi degli indirizzi
+compose-hide-addresses = Nascondi i campi degli indirizzi
 compose-moving-attachments = Spostamento degli allegati…
 
 # The formatting toolbar (tooltips).
@@ -179,6 +182,8 @@ compose-image-alt-edit = Modifica testo alternativo
 compose-image-alt-placeholder = Descrivi l’immagine per chi non può vederla
 compose-image-remove = Rimuovi
 compose-forgot-attachment = Hai scritto «{ $word }», ma non c’è nessun allegato. Volevi allegare dei file?
+compose-forgot-subject = Questo messaggio non ha un oggetto.
+compose-add-subject = Aggiungi un oggetto
 compose-send-anyway = Invia comunque
 compose-attachment-words = allegato, allegati, allegata, allego, in allegato, vedi allegato
 compose-answer-reply = Rispondi
@@ -207,6 +212,7 @@ compose-suggestion-address-a11y = { $address }, { $position } di { $count }
 compose-templates = Modelli
 compose-templates-search = Cerca modelli
 compose-templates-none = Nessun modello salvato
+compose-templates-none-yet = Ancora nessun modello. Creane uno con «Nuovo modello» in Impostazioni › Scrittura, o con «Salva come modello» mentre scrivi un messaggio.
 compose-templates-save = Salva come modello…
 compose-templates-manage = Gestisci modelli…
 compose-templates-save-title = Salva come modello

@@ -31,7 +31,8 @@ list-mark-done = Oznacz jako gotowe
 list-move-to-inbox = Przenieś do Odebranych
 list-read-or-unread = Przeczytane lub nie
 list-star = Gwiazdka
-list-label = Etykieta
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Odebrano
 list-move-to = Przenieś do
 list-snooze = Odłóż
 list-spam = Spam
@@ -142,7 +143,7 @@ list-section-rest = CAŁA RESZTA
 
 ## Dragging threads
 
-list-drag-other-account = Te wątki należą do innego konta.
+list-drag-other-account = Te wątki należą do innego konta, a to konto nie może ich przyjąć.
 list-drag-already-in-inbox = Już w Odebranych.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Ja

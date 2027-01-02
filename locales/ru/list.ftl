@@ -31,7 +31,8 @@ list-mark-done = Отметить готовым
 list-move-to-inbox = Переместить во входящие
 list-read-or-unread = Прочитано или нет
 list-star = Пометить
-list-label = Ярлык
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Получено
 list-move-to = Переместить
 list-snooze = Отложить
 list-spam = Спам
@@ -142,7 +143,7 @@ list-section-rest = ВСЁ ОСТАЛЬНОЕ
 
 ## Dragging threads
 
-list-drag-other-account = Эти цепочки принадлежат другому аккаунту.
+list-drag-other-account = Эти цепочки принадлежат другому аккаунту, а этот не может их принять.
 list-drag-already-in-inbox = Уже во входящих.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Я

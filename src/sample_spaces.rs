@@ -170,6 +170,7 @@ impl HiTechCloudMail {
         if !same {
             self.forget_undo();
             self.picked.clear();
+            self.let_go_read();
         }
         if self.mailbox == View::Inbox {
             self.select_first();
@@ -279,6 +280,7 @@ impl HiTechCloudMail {
             message_ids: Vec::new(),
             has_attachments: Some(false),
             has_invite: Some(false),
+            urgent: false,
             people: Vec::new(),
             shapes: Vec::new(),
         };

@@ -92,6 +92,88 @@ fn a_rows_menu_stars_it_with_the_arrow_keys_and_return() {
 }
 
 #[test]
+fn j_and_k_move_in_a_menu_as_the_arrows_do() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = right_click(&hitechcloudmail, cx, 0);
+    // Mark as unread, Star, back, then Star.
+    keys(menu, cx, "j j k j enter");
+    assert!(!menu_open(&hitechcloudmail, cx));
+    assert_eq!(asked_of(&work, "w1"), ["Star"]);
+}
+
+#[test]
+fn j_and_k_type_in_a_menu_with_a_search() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    let menu = toolbar(&hitechcloudmail, cx, Menu::MoveTo);
+    keys(menu, cx, "j k");
+    let typed = cx.update(|_, cx| {
+        let hitechcloudmail = hitechcloudmail.read(cx);
+        let popup = match (&hitechcloudmail.menu_window, &hitechcloudmail.menu_inline) {
+            (Some(handle), _) => handle.read(cx).expect("the menu's window"),
+            (None, Some((view, ..))) => view.read(cx),
+            (None, None) => panic!("the menu is open"),
+        };
+        let picker = popup.picker.as_ref().expect("Move to has a search");
+        picker.search.read(cx).text().to_string()
+    });
+    assert_eq!(typed, "jk");
+}
+
+#[test]
+fn j_and_k_work_in_writing_help_and_type_in_translate() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, inbox());
+    // Writing help's main menu has no search, so J and K move the highlight.
+    let menu = toolbar(
+        &hitechcloudmail,
+        cx,
+        Menu::Ai(super::ai_compose::AiPage::Compose),
+    );
+    keys(menu, cx, "j j k");
+    let active = cx.update(|_, cx| {
+        let hitechcloudmail = hitechcloudmail.read(cx);
+        let popup = match (&hitechcloudmail.menu_window, &hitechcloudmail.menu_inline) {
+            (Some(handle), _) => handle.read(cx).expect("the menu's window"),
+            (None, Some((view, ..))) => view.read(cx),
+            (None, None) => panic!("the menu is open"),
+        };
+        popup.active
+    });
+    assert_eq!(active, Some(0));
+    keys(menu, cx, "escape");
+
+    // Writing help's Translate submenu has a language search, so J and K type there.
+    let translate = toolbar(
+        &hitechcloudmail,
+        cx,
+        Menu::Ai(super::ai_compose::AiPage::Translate(
+            super::ai_compose::TranslateFor::Draft,
+        )),
+    );
+    keys(translate, cx, "j k");
+    let typed = cx.update(|_, cx| {
+        let hitechcloudmail = hitechcloudmail.read(cx);
+        let popup = match (&hitechcloudmail.menu_window, &hitechcloudmail.menu_inline) {
+            (Some(handle), _) => handle.read(cx).expect("the menu's window"),
+            (None, Some((view, ..))) => view.read(cx),
+            (None, None) => panic!("the menu is open"),
+        };
+        popup
+            .picker
+            .as_ref()
+            .expect("Translate has a search")
+            .search
+            .read(cx)
+            .text()
+            .to_string()
+    });
+    assert_eq!(typed, "jk");
+}
+
+#[test]
 fn escape_closes_a_menu_and_nothing_is_done() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
@@ -174,6 +256,173 @@ fn a_messages_own_menu_marks_it_unread_and_goes_back_to_the_list() {
     // A conversation of one message: the thread itself, as Mark as unread.
     assert_eq!(asked_of(&work, "w1"), ["MarkUnread"]);
     assert_eq!(rows(&hitechcloudmail, cx), ["w1*"]);
+}
+
+/// The ⋯ of the last message, low in the window: its Delete was past the window's end.
+#[test]
+fn a_message_menu_with_no_room_under_its_button_opens_over_it() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = Menu::Message(0);
+    // Its top and end with the button's bottom at `bottom`, in a window `tall` high.
+    let mut placed = |tall: f32, bottom: f32| {
+        cx.simulate_resize(gpui::size(px(1200.), to_screen(tall)));
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            let key = (window.window_handle().window_id(), menu);
+            hitechcloudmail.update(cx, |n, cx| {
+                let button = (898., bottom, 928.);
+                n.menu_anchors.borrow_mut().insert(key, button);
+                n.toggle_menu(menu, window, cx);
+                let (_, (_, top, _, height), _) = n.menu_inline.as_ref().expect("it opens");
+                let placed = (*top, top + height);
+                n.close_menu_window(cx);
+                n.menu_dismissed = None;
+                placed
+            })
+        })
+    };
+    // With room, under its button.
+    assert_eq!(placed(800., 100.).0, 104.);
+    // With none, over it, whole.
+    let (top, end) = placed(800., 760.);
+    assert!(top >= 8. && end <= 760. - 30., "{top} to {end}");
+    // With room neither under nor over it, as low as it fits.
+    assert_eq!(placed(380., 200.).1, 380. - 8.);
+}
+
+/// In a window of its own (a Mac's and Windows' way), from a main window that hangs below
+/// the screen: the screen's edges count, not the window's.
+#[test]
+fn a_message_menu_of_its_own_window_stays_on_the_screen() {
+    OWN_WINDOW.set(true);
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (screen, top) = cx.update(|window, cx| {
+        let display = window.display(cx).expect("a screen");
+        let screen = display.visible_bounds().bottom();
+        (screen, window.bounds().origin.y)
+    });
+    cx.simulate_resize(gpui::size(px(1200.), screen - top + px(400.)));
+    cx.run_until_parked();
+    let menu = Menu::Message(0);
+    cx.update(|window, cx| {
+        let key = (window.window_handle().window_id(), menu);
+        hitechcloudmail.update(cx, |n, cx| {
+            let button = (898., from_screen(screen - top) - 20., 928.);
+            n.menu_anchors.borrow_mut().insert(key, button);
+            n.toggle_menu(menu, window, cx);
+        })
+    });
+    let popup = hitechcloudmail.read_with(cx, |n, _| n.menu_window.expect("a window of its own"));
+    let bounds = cx.update_window(popup.into(), |_, window, _| window.bounds());
+    OWN_WINDOW.set(false);
+    // Its window keeps a margin around the menu.
+    let end = bounds.expect("open").bottom() - to_screen(MENU_MARGIN);
+    assert!(end <= screen, "{end} past {screen}");
+    // Little of the main window on the screen: over its top.
+    assert_eq!(drop_top(60., 30., 4., 320., (-850., 230.)), -294.);
+    // From a button past the screen's end: up to it.
+    assert_eq!(drop_top(1180., 30., 4., 320., (0., 1080.)), 752.);
+}
+
+/// On GNOME the app draws the window's frame, its content in from the surface's edges: the
+/// pointer and the buttons are placed from the surface's corner, so the menus opened 12
+/// points off and could end past the window.
+#[test]
+fn in_a_frame_of_the_apps_own_a_menu_is_drawn_where_it_was_opened() {
+    crate::csd::FRAMED.set(true);
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let area = cx.update(|window, _| crate::csd::content_area(window));
+    assert!(area.left() > px(0.) && area.bottom() < px(800.), "{area:?}");
+
+    // At the pointer.
+    let mut at_pointer = |x: f32, y: f32| {
+        let at = gpui::point(px(x), px(y));
+        cx.update(|window, cx| {
+            hitechcloudmail.update(cx, |n, cx| n.open_row_menu(0, at, window, cx))
+        });
+        cx.run_until_parked();
+        let drawn = cx.debug_bounds("menu-popup").expect("the row's menu");
+        hitechcloudmail.update(cx, |n, cx| n.close_menu_window(cx));
+        cx.run_until_parked();
+        drawn
+    };
+    let drawn = at_pointer(300., 100.);
+    assert_eq!(drawn.origin, gpui::point(px(300.), px(100.)));
+    // In the window's corner, back inside it.
+    let drawn = at_pointer(1180., 780.);
+    let corner = area.bottom_right() - gpui::point(to_screen(8.), to_screen(8.));
+    assert_eq!(drawn.bottom_right(), corner);
+
+    // Under its button, ending at its right.
+    open_the_top(cx);
+    toolbar(&hitechcloudmail, cx, Menu::More);
+    let drawn = cx.debug_bounds("menu-popup").expect("the ⋯ menu");
+    let (_, bottom, right) = cx.update(|window, cx| {
+        let key = (window.window_handle().window_id(), Menu::More);
+        hitechcloudmail.read(cx).menu_anchors.borrow()[&key]
+    });
+    let under = gpui::point(to_screen(right), to_screen(bottom + 4.));
+    assert_eq!(drawn.top_right(), under);
+    hitechcloudmail.update(cx, |n, cx| n.close_menu_window(cx));
+
+    // Home's, up from the pointer.
+    cx.run_until_parked();
+    let home = cx.debug_bounds("space-home").expect("the Space switcher");
+    let (right, none) = (gpui::MouseButton::Right, gpui::Modifiers::none());
+    cx.simulate_mouse_down(home.center(), right, none);
+    cx.run_until_parked();
+    let drawn = cx.debug_bounds("home-menu").expect("Home's menu");
+    crate::csd::FRAMED.set(false);
+    assert_eq!(drawn.left(), home.center().x);
+    // Its height leaves out its border.
+    let past = drawn.bottom() - home.center().y;
+    assert!((px(0.)..=px(2.)).contains(&past), "{past}");
+}
+
+/// The Text size card opens from a message's ⋯ menu, under the same button, and goes by the
+/// same room.
+#[test]
+fn the_text_size_card_with_no_room_under_its_button_opens_over_it() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    // Where the card is with its button ending at `bottom`, without its window's margin.
+    let mut card = |bottom: f32| {
+        cx.update(|window, cx| {
+            let key = (window.window_handle().window_id(), 0);
+            hitechcloudmail.update(cx, |n, cx| {
+                let button = (898., bottom, 928.);
+                n.text_size_anchors.borrow_mut().insert(key, button);
+                n.toggle_text_size(0, window, cx);
+            })
+        });
+        let popup = hitechcloudmail.read_with(cx, |n, _| n.text_size_window.expect("open"));
+        let bounds = cx.update_window(popup.into(), |_, window, _| window.bounds());
+        let bounds = bounds.expect("open");
+        // Closes it.
+        cx.update(|window, cx| {
+            hitechcloudmail.update(cx, |n, cx| n.toggle_text_size(0, window, cx))
+        });
+        cx.run_until_parked();
+        let margin = to_screen(MENU_MARGIN);
+        (
+            from_screen(bounds.top() + margin),
+            from_screen(bounds.bottom() - margin),
+        )
+    };
+    assert_eq!(card(100.).0, 106., "under it");
+    let (_, end) = card(760.);
+    assert_eq!(end, 760. - 30. - 6., "over it");
 }
 
 #[test]
@@ -636,6 +885,59 @@ fn a_rows_menu_labels_that_thread() {
 }
 
 #[test]
+fn ctrl_n_and_ctrl_p_move_in_a_menu_with_a_search() {
+    let fake = inbox();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    open_the_top(cx);
+    pick(&hitechcloudmail, cx, &[0]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::MoveTo);
+    // Work, the one under it, then Work again.
+    keys(menu, cx, "ctrl-n ctrl-n ctrl-p enter");
+    assert_eq!(
+        asked_of(&fake, "t1"),
+        ["relabel +[\"Label_9\"] -[]", "Archive"]
+    );
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(n.compose.is_none());
+        assert!(n.print_pending.is_none());
+    });
+}
+
+#[test]
+fn ctrl_n_and_ctrl_p_do_not_leak_in_empty_or_non_search_or_popup_window_menus() {
+    // 1. Empty search results (0 navigable rows) must still absorb Ctrl+N / Ctrl+P
+    //    rather than triggering Compose or Print on Linux/Windows.
+    {
+        let fake = inbox();
+        let mut app = gpui::TestAppContext::single();
+        let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+        open_the_top(cx);
+        let menu = toolbar(&hitechcloudmail, cx, Menu::FileSenders);
+        keys(menu, cx, "z z z z ctrl-n ctrl-p");
+        hitechcloudmail.read_with(cx, |n, _| {
+            assert!(n.compose.is_none());
+            assert!(n.print_pending.is_none());
+        });
+        keys(menu, cx, "escape");
+    }
+
+    // 2. Non-search MenuPopup and separate popup window (`OWN_WINDOW = true`).
+    {
+        let work = server_with("me@work.example", "w1");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+        OWN_WINDOW.set(true);
+        let menu = right_click(&hitechcloudmail, cx, 0);
+        keys(menu, cx, "ctrl-n ctrl-n ctrl-p ctrl-n enter");
+        OWN_WINDOW.set(false);
+        assert!(!menu_open(&hitechcloudmail, cx));
+        assert_eq!(asked_of(&work, "w1"), ["Star"]);
+        hitechcloudmail.read_with(cx, |n, _| assert!(n.compose.is_none()));
+    }
+}
+
+#[test]
 fn a_rows_menu_moves_another_thread_and_leaves_the_open_one_open() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
@@ -722,6 +1024,7 @@ fn gmail_over_imap_has_labels_and_a_row_keeps_its_place_with_one() {
         assert!(!n.shows_folders());
         assert!(!n.has_folders(&account));
         assert!(!n.only_folders(&account));
+        assert!(!n.rows_keep_tags(&[0]));
     });
     let menu = right_click(&hitechcloudmail, cx, 0);
     choose_row(&hitechcloudmail, cx, menu, RowAction::Label);
@@ -767,6 +1070,146 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
         ["relabel +[\"Label_9\"] -[\"INBOX\"]"]
     );
     assert_eq!(fake.labels_of("t1"), ["Label_9"]);
+}
+
+/// Two folders, Work (`Label_9`) and Old (`Label_8`), and a tag. In Work: t1 and t2, alone.
+fn two_folders() -> std::sync::Arc<Fake> {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", &["Label_9"], 2_000));
+    fake.add(Fake::thread("t2", &["Label_9"], 1_000));
+    let tag = mail::Label {
+        proton: Some(mail::Proton::Labels),
+        ..mail::Label::new("Tag", "Labels/Todo")
+    };
+    fake.labels.lock().unwrap().extend([
+        mail::Label::new("Label_9", "Work"),
+        mail::Label::new("Label_8", "Old"),
+        tag,
+    ]);
+    fake
+}
+
+fn move_into(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext, label: &str) {
+    hitechcloudmail.update(cx, |n, cx| {
+        n.move_selected(MoveTarget::Label(label.into()), cx)
+    });
+    cx.run_until_parked();
+}
+
+/// Moved from Work to Old: out of Work in the same change, off its list at once and after a
+/// check, and back in Work alone with Undo.
+fn moves_out_of_the_open_folder(
+    fake: &std::sync::Arc<Fake>,
+    hitechcloudmail: &Entity<HiTechCloudMail>,
+    cx: &mut VisualTestContext,
+) {
+    open_label_named(hitechcloudmail, cx, "Label_9");
+    assert_eq!(rows(hitechcloudmail, cx), ["t1", "t2"]);
+    hitechcloudmail.update(cx, |n, _| n.selected = 0);
+    move_into(hitechcloudmail, cx, "Label_8");
+    assert_eq!(
+        asked_of(fake, "t1"),
+        ["relabel +[\"Label_8\"] -[\"Label_9\"]"]
+    );
+    assert_eq!(rows(hitechcloudmail, cx), ["t2"]);
+    hitechcloudmail.update(cx, |n, cx| n.refresh(cx));
+    cx.run_until_parked();
+    assert_eq!(rows(hitechcloudmail, cx), ["t2"]);
+    undo(hitechcloudmail, cx);
+    assert_eq!(
+        asked_of(fake, "t1")[1..],
+        ["relabel +[\"Label_9\"] -[\"Label_8\"]"]
+    );
+    assert_eq!(rows(hitechcloudmail, cx), ["t1", "t2"]);
+    let on = fake.labels_of("t1");
+    assert!(on.contains(&"Label_9".into()) && !on.contains(&"Label_8".into()));
+}
+
+/// desktop#1708: it was put in Old and left in Work too.
+#[test]
+fn a_move_from_one_folder_to_another_leaves_the_first_on_imap() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    moves_out_of_the_open_folder(&fake, &hitechcloudmail, cx);
+}
+
+#[test]
+fn a_move_from_one_label_to_another_leaves_the_first_on_gmail() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    moves_out_of_the_open_folder(&fake, &hitechcloudmail, cx);
+}
+
+#[test]
+fn several_picked_leave_the_open_folder_together() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&hitechcloudmail, cx, "Label_9");
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    move_into(&hitechcloudmail, cx, "Label_8");
+    assert!(rows(&hitechcloudmail, cx).is_empty());
+    assert_eq!(fake.labels_of("t2"), ["Label_8"]);
+    undo(&hitechcloudmail, cx);
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2"]);
+    assert_eq!(fake.labels_of("t2"), ["Label_9"]);
+}
+
+/// A tag sits beside the folder: neither into one nor out of one does mail leave.
+#[test]
+fn a_move_to_or_from_a_tag_takes_nothing_off() {
+    let fake = two_folders();
+    fake.add(Fake::thread("t3", &["Tag", "Label_9"], 500));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&hitechcloudmail, cx, "Label_9");
+    hitechcloudmail.update(cx, |n, _| n.selected = 0);
+    move_into(&hitechcloudmail, cx, "Tag");
+    assert!(fake.labels_of("t1").contains(&"Label_9".into()));
+    open_label_named(&hitechcloudmail, cx, "Tag");
+    let row = hitechcloudmail
+        .read_with(cx, |n, _| n.row_of("t3", &n.account_id))
+        .expect("listed");
+    hitechcloudmail.update(cx, |n, _| n.selected = row);
+    move_into(&hitechcloudmail, cx, "Label_8");
+    assert!(fake.labels_of("t3").contains(&"Tag".into()));
+}
+
+/// Refused, it is back in the open folder, with nothing of the move left to undo.
+#[test]
+fn a_refused_move_is_back_in_the_open_folder() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&hitechcloudmail, cx, "Label_9");
+    hitechcloudmail.update(cx, |n, _| n.selected = 0);
+    // The server does not know it any more, so it refuses the folder.
+    fake.threads.lock().unwrap().retain(|t| t.id != "t1");
+    move_into(&hitechcloudmail, cx, "Label_8");
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1", "t2"]);
+    assert_eq!(on_row(&hitechcloudmail, cx, "t1"), ["Label_9"]);
+}
+
+/// One with a message in the other folder already: Undo puts all of it back in the open one
+/// and leaves that message where it was too.
+#[test]
+fn undo_of_a_move_between_folders_keeps_what_was_there_before() {
+    let fake = partly_filed(&[&["Label_9"], &["Label_8", "Label_9"]]);
+    fake.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("Label_8", "Old"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    open_label_named(&hitechcloudmail, cx, "Label_9");
+    assert_eq!(rows(&hitechcloudmail, cx), ["t1"]);
+    move_into(&hitechcloudmail, cx, "Label_8");
+    assert_eq!(each_of(&fake, "t1"), [["Label_8"]; 2]);
+    undo(&hitechcloudmail, cx);
+    let back: [&[&str]; 2] = [&["Label_9"], &["Label_8", "Label_9"]];
+    assert_eq!(each_of(&fake, "t1"), back);
 }
 
 #[test]
@@ -1342,6 +1785,32 @@ fn move_labels(
             })
             .collect()
     })
+}
+
+/// A shared mailbox's spam is not labelled `SPAM`, but with that mailbox's own Spam folder.
+#[test]
+fn nothing_is_fetched_for_a_picture_in_a_shared_mailboxs_spam() {
+    let fake = with_a_shared_mailbox();
+    fake.add(Fake::thread("s3", &[mail::SHARED, "S3"], 2_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let shows = |n: &HiTechCloudMail, m: &Mail| n.shows_file_pictures(m, &m.header);
+    let folder = |n: &HiTechCloudMail, id: &str| {
+        let at = n.labels.iter().position(|l| l.id == id);
+        View::Label(at.expect("the shared folder in the sidebar"))
+    };
+    hitechcloudmail.update(cx, |n, cx| n.select_mailbox(folder(n, "S3"), cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&hitechcloudmail, cx), ["s3"]);
+    let spam = hitechcloudmail.read_with(cx, |n, _| n.mails[0].clone());
+    assert!(!hitechcloudmail.read_with(cx, |n, _| shows(n, &spam)));
+    // Nor in a window of its own, the main one showing that mailbox's Inbox.
+    open_shared_inbox(&hitechcloudmail, cx);
+    assert_eq!(rows(&hitechcloudmail, cx), ["s1"]);
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(!shows(n, &spam));
+        assert!(shows(n, &n.mails[0]));
+    });
 }
 
 #[test]
@@ -1988,6 +2457,21 @@ fn on_an_imap_account_with_tags_label_lists_its_tags_and_move_to_its_folders() {
     pick(&hitechcloudmail, cx, &[0, 1]);
     let menu = toolbar(&hitechcloudmail, cx, Menu::Labels);
     assert_eq!(names(&hitechcloudmail, cx), ["Travel"]);
+    // Tags by that name, not labels.
+    hitechcloudmail.read_with(cx, |n, _| {
+        assert!(n.targets_keep_tags() && n.rows_keep_tags(&[0, 1]));
+    });
+    assert_eq!(Menu::Labels.a11y_name(true), t!("reading-tags"));
+    // On a Mac the menu's window draws as it opens, while the app is still being changed.
+    cx.update(|window, cx| {
+        hitechcloudmail.update(cx, |n, cx| {
+            if let Some((popup, ..)) = n.menu_inline.clone() {
+                popup.update(cx, |popup, cx| {
+                    drop(popup.render(window, cx));
+                });
+            }
+        })
+    });
     keys(menu, cx, "down enter");
     let tagged = ["relabel +[\"k74726176656c\"] -[]"];
     assert_eq!(asked_of(&fake, "w1"), tagged);
@@ -2571,4 +3055,120 @@ fn a_rows_menu_offers_categories_only_for_one_sender_on_a_sorted_inbox() {
         n.settings.inbox_categories.clear();
     });
     assert!(!offered(cx), "categories off");
+}
+
+/// An account with the labels Clients, Family and Trips (and Trips/Rome inside it), and two
+/// conversations, t0 of them about a client already.
+fn with_labels() -> Arc<Fake> {
+    let fake = Fake::new("me@example.com");
+    fake.labels.lock().unwrap().extend([
+        mail::Label::new("L1", "Clients"),
+        mail::Label::new("L2", "Family"),
+        mail::Label::new("L3", "Trips"),
+        mail::Label::new("L4", "Trips/Rome"),
+    ]);
+    fake.add(Fake::thread("t0", &["INBOX", "L1"], 2_000));
+    fake.add(Fake::thread("t1", &["INBOX"], 1_000));
+    fake
+}
+
+/// What the window's notice says.
+fn said(hitechcloudmail: &Entity<HiTechCloudMail>, cx: &mut VisualTestContext) -> String {
+    hitechcloudmail.read_with(cx, |n, _| n.notice.clone().unwrap_or_default().to_string())
+}
+
+#[test]
+fn a_number_puts_its_label_on_the_picked_threads_and_takes_it_off() {
+    let fake = with_labels();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    let press = |cx: &mut VisualTestContext, key: &str| {
+        cx.simulate_keystrokes(key);
+        cx.run_until_parked();
+    };
+    // Clients, on one of them already, goes on the other too; then off both.
+    press(cx, "1");
+    assert_eq!(asked_of(&fake, "t1"), ["relabel +[\"L1\"] -[]"]);
+    assert_eq!(
+        said(&hitechcloudmail, cx),
+        t!("labels-labelled", name = "Clients")
+    );
+    press(cx, "1");
+    for id in ["t0", "t1"] {
+        assert_eq!(asked_of(&fake, id).last().unwrap(), "relabel +[] -[\"L1\"]");
+        assert_eq!(fake.labels_of(id), ["INBOX"]);
+    }
+    assert_eq!(
+        said(&hitechcloudmail, cx),
+        t!("labels-taken-off", name = "Clients")
+    );
+    // Rome is inside Trips, the third and last with a number.
+    press(cx, "4");
+    press(cx, "9");
+    assert_eq!(fake.labels_of("t1"), ["INBOX"]);
+    // They follow the sidebar's own order.
+    hitechcloudmail.update(cx, |n, _| {
+        let order = vec!["L3".into(), "L1".into(), "L2".into()];
+        let key = format!("labels:{}", n.account_id);
+        n.settings.sidebar_order.insert(key, order);
+    });
+    press(cx, "1");
+    assert_eq!(fake.labels_of("t1"), ["INBOX", "L3"]);
+}
+
+#[test]
+fn a_number_types_in_a_field_and_gives_way_to_a_key_of_ones_own() {
+    let fake = with_labels();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[1]);
+    cx.update(|_, cx| cx.bind_keys([gpui::KeyBinding::new("1", ToggleStar, Some("Mail"))]));
+    cx.simulate_keystrokes("1");
+    cx.run_until_parked();
+    assert!(!fake.labels_of("t1").contains(&"L1".to_string()));
+    cx.simulate_keystrokes("/");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("2");
+    cx.run_until_parked();
+    assert!(!fake.labels_of("t1").contains(&"L2".to_string()));
+}
+
+#[test]
+fn the_label_menu_shows_the_numbers_and_takes_them() {
+    let fake = with_labels();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, hitechcloudmail, cx) = signed_in(&mut app, fake.clone());
+    pick(&hitechcloudmail, cx, &[1]);
+    let menu = toolbar(&hitechcloudmail, cx, Menu::Labels);
+    keys(menu, cx, "2");
+    assert!(menu_open(&hitechcloudmail, cx));
+    assert_eq!(fake.labels_of("t1"), ["INBOX", "L2"]);
+    // After something typed, a digit is typed too.
+    keys(menu, cx, "c 3");
+    assert_eq!(fake.labels_of("t1"), ["INBOX", "L2"]);
+}
+
+#[test]
+fn a_labels_number_is_left_to_the_search_when_a_name_has_it() {
+    let labels = [
+        mail::Label::new("L1", "2026"),
+        mail::Label::new("L2", "Family"),
+        mail::Label::new("L3", "Trips"),
+    ];
+    let tree = labels::pick_tree(&labels, "Inbox");
+    let numbers = labels::label_numbers(&tree, &[0, 1, 2], 4);
+    assert_eq!(numbers, ["1", "", "3", ""]);
+}
+
+#[test]
+fn a_number_does_nothing_where_a_label_would_move_the_mail() {
+    let fake = with_labels();
+    let mut app = gpui::TestAppContext::single();
+    // Over IMAP, which keeps folders.
+    let (_one, _, hitechcloudmail, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    pick(&hitechcloudmail, cx, &[0, 1]);
+    cx.simulate_keystrokes("1");
+    cx.run_until_parked();
+    assert!(asked_of(&fake, "t1").is_empty());
 }

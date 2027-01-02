@@ -111,3 +111,8 @@ sidebar-counting = Đang đếm thư
 sidebar-downloading-percent = { $percent }%
 sidebar-downloading-tip = Đang lưu thư trên máy tính này để mở và tìm kiếm mà không cần máy chủ
 sidebar-downloaded = Đã tải xong thư
+
+sidebar-account-folders-a11y = { $account }, thư mục
+sidebar-account-labels-a11y = { $account }, nhãn
+sidebar-new-folder-in = Thư mục mới trong { $account }
+sidebar-new-label-in = Nhãn mới trong { $account }

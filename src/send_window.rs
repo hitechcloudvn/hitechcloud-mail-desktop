@@ -1022,6 +1022,7 @@ pub(super) fn made_up(
         html: None,
         reply: None,
         protection: Default::default(),
+        urgent: false,
     };
     (said, draft)
 }

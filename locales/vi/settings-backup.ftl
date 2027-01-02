@@ -3,7 +3,7 @@
 settings-backup = Sao lưu
 settings-backup-title = Sao lưu cài đặt
 # Shown under the buttons until one is used.
-settings-backup-detail = Tuỳ chọn, tài khoản, chữ ký, mẫu thư, bộ lọc, địa chỉ, ghi chú, màu nhãn, quy tắc màu, phím tắt, thao tác nhanh và thao tác vuốt, gói trong một tệp. Quy tắc màu có chứa các địa chỉ và từ trong tiêu đề mà bạn đã nhập. Mật khẩu, thông tin đăng nhập và thư không nằm trong tệp. Tệp không được mã hoá.
+settings-backup-detail = Tuỳ chọn, tài khoản, chữ ký, mẫu thư, bộ lọc, địa chỉ, ghi chú, màu nhãn, quy tắc màu, hộp thư thông minh, phím tắt, thao tác nhanh và thao tác vuốt, gói trong một tệp. Quy tắc màu và hộp thư thông minh có chứa các địa chỉ và từ ngữ mà bạn đã nhập. Mật khẩu, thông tin đăng nhập và thư không nằm trong tệp. Tệp không được mã hoá.
 settings-backup-export = Xuất…
 settings-backup-import = Nhập…
 # The button of the system's Open dialog.
@@ -48,9 +48,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Thay cài đặt của bạn?
 settings-backup-replace = Thay
 # { $name } is the file's name.
-settings-backup-replace-detail = Tuỳ chọn, quy tắc màu, phím tắt, thao tác nhanh và thao tác vuốt của bạn sẽ được thay bằng nội dung trong “{ $name }”.
+settings-backup-replace-detail = Tuỳ chọn, quy tắc màu, hộp thư thông minh, phím tắt, thao tác nhanh và thao tác vuốt của bạn sẽ được thay bằng nội dung trong “{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Tuỳ chọn, quy tắc màu, phím tắt, thao tác nhanh và thao tác vuốt của bạn sẽ được thay bằng nội dung trong “{ $name }”, cùng với chữ ký, địa chỉ và màu nhãn của { $accounts }.
+settings-backup-replace-detail-accounts = Tuỳ chọn, quy tắc màu, hộp thư thông minh, phím tắt, thao tác nhanh và thao tác vuốt của bạn sẽ được thay bằng nội dung trong “{ $name }”, cùng với chữ ký, địa chỉ và màu nhãn của { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -70,3 +70,11 @@ settings-backup-replace-templates = Tệp sẽ thêm { $n } mẫu thư, các m�
 settings-backup-replace-filters = Tệp sẽ thêm { $n } bộ lọc, các bộ lọc sẵn có vẫn giữ nguyên.
 # Follows that sentence: { $n } is how many of the filters added move mail to Trash.
 settings-backup-replace-filters-trash = Trong đó, { $n } bộ lọc chuyển thư vào Thùng rác.
+
+settings-file-title = Tệp cài đặt
+settings-file-detail = Tuỳ chọn và phím tắt của bạn ở dạng JSON, để sửa hoặc giữ cùng các tệp cấu hình khác. Những gì bạn sửa có hiệu lực khi bạn quay lại HiTechCloud Mail. Tệp không chứa tài khoản.
+settings-file-open = Mở tệp
+settings-file-not-an-object = tệp không chứa cài đặt nào
+settings-file-not-read = Không đọc được tệp cài đặt, và chưa có gì thay đổi: { $error }
+settings-file-not-made = Không tạo được tệp cài đặt: { $error }
+settings-file-not-saved = Không lưu được tệp cài đặt, nên các thay đổi trong Cài đặt chưa có trong tệp: { $error }

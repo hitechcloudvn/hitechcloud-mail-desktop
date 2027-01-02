@@ -44,6 +44,41 @@ type StartFill = fn(Arc<mail::Client>, Arc<MailStore>, Pace) -> Backfill;
 /// A page of the store's rows asked for at once while scrolling.
 const KEPT_PAGE: usize = 50;
 
+/// How many rows to ask the store for with `listed` above them: more the further down the
+/// list is, so that a long mailbox is not hundreds of pages to scroll through.
+pub(super) fn kept_page(listed: usize) -> usize {
+    (listed / 2).clamp(KEPT_PAGE, MOST_AT_ONCE)
+}
+
+/// The page of a mailbox after `cursor`, and whether it is all from the mail kept here:
+/// then `most` rows, or all that are left. Past what is kept each conversation is a request
+/// to the server, so there it is `usual` rows (`page_of`). Blocking (network).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn page_after(
+    client: &mail::Client,
+    db: &MailStore,
+    view: View,
+    label_id: Option<&str>,
+    cursor: &str,
+    most: usize,
+    usual: usize,
+    messages: bool,
+) -> anyhow::Result<(mailstore::Page, bool)> {
+    let own = messages && client.lists_messages();
+    let kept = db.page_of(view, label_id, Some(cursor), most, own)?;
+    if kept.rows.len() == most || (kept.end && !kept.rows.is_empty()) {
+        let page = mailstore::Page {
+            rows: kept.rows,
+            more: !kept.end,
+            cursor: kept.cursor,
+            ..Default::default()
+        };
+        return Ok((page, true));
+    }
+    let page = page_of(client, db, view, label_id, Some(cursor), usual, messages)?;
+    Ok((page, false))
+}
+
 /// How often the sidebar and Settings are redrawn while a fill is under way.
 const FILL_TICK: Duration = Duration::from_secs(2);
 /// How long the sidebar says the download finished before it folds the note away.
@@ -266,6 +301,18 @@ pub(super) fn rows_down_to(
         }
         page.rows.extend(stored.rows);
         page.cursor = stored.cursor;
+    }
+    // As many rows as asked for, which may be all there are: a list scrolled to its end is
+    // read again just as deep, and would say there is more.
+    if page.more
+        && page.rows.len() >= count
+        && let Some(cursor) = page.cursor.as_deref()
+    {
+        let past = db.page_of(view, label_id, Some(cursor), 1, messages)?;
+        if past.end && past.rows.is_empty() {
+            page.more = false;
+            page.cursor = None;
+        }
     }
     Ok(page)
 }
@@ -1129,6 +1176,7 @@ impl HiTechCloudMail {
         error: anyhow::Error,
         cx: &mut Context<Self>,
     ) {
+        self.search_on_from_kept();
         // The fills waited for this first check: theirs may be other servers, and they wait
         // by themselves for one that does not answer.
         self.fill_ready = true;
@@ -1160,12 +1208,28 @@ impl HiTechCloudMail {
         self.fail(error, cx);
     }
 
+    /// The search on screen is still being looked for in the kept mail, whether or not the
+    /// servers have answered.
+    pub(super) fn searching_here(&self) -> bool {
+        self.search_here.is_some() && self.mailbox.base() == View::Search
+    }
+
+    /// Nothing could be loaded, and nothing is shown: says `why` in the list's place. A search
+    /// this computer is still looking for in the kept mail goes on loading: it is said only
+    /// once nothing is found there either (`search_kept_first`).
+    pub(super) fn load_failed(&mut self, why: SharedString) {
+        match &mut self.search_here {
+            Some((_, unanswered)) if self.mailbox.base() == View::Search => *unanswered = Some(why),
+            _ => self.status = Status::Failed(why),
+        }
+    }
+
     /// The server was too busy to search: said, with Try again, where the results would be, or
     /// over those this computer found.
     fn search_not_answered(&mut self) {
         let why = t!("errors-busy");
         if self.mails.is_empty() && self.status != Status::Ready {
-            self.status = Status::Failed(why);
+            self.load_failed(why);
         } else {
             self.notice_action = Some((why.clone(), NoticeAction::CheckAgain));
             self.say_load_failure(why);
@@ -1613,6 +1677,7 @@ impl HiTechCloudMail {
                     changed,
                 } = request.load(&*client, &db)?;
                 crate::notes::follow(&*client, &noted);
+                crate::reply_later::follow(&*client, &noted);
                 super::mailbox::screened_new(
                     &*client,
                     store.as_deref(),
@@ -1718,15 +1783,17 @@ impl HiTechCloudMail {
         let messages = self.messages_in(view);
         let generation = self.account_gen;
         let store = self.store.clone();
+        let most = kept_page(self.mails.len());
         cx.spawn(async move |this, cx| {
             let result = within(cx.background_executor(), move || {
-                let mut page = crate::checking::interactive_if(jmap, || {
-                    page_of(
+                let (mut page, here) = crate::checking::interactive_if(jmap, || {
+                    page_after(
                         &*client,
                         &db,
                         view,
                         label.as_deref(),
-                        Some(&cursor),
+                        &cursor,
+                        most,
                         KEPT_PAGE,
                         messages,
                     )
@@ -1744,7 +1811,7 @@ impl HiTechCloudMail {
                     .into_iter()
                     .map(|row| kept_mail(row, None))
                     .collect();
-                anyhow::Ok((rows, next_token(page.more, page.cursor), refills))
+                anyhow::Ok((rows, next_token(page.more, page.cursor), refills, here))
             })
             .await;
             this.update(cx, |this, cx| {
@@ -1753,7 +1820,7 @@ impl HiTechCloudMail {
                 }
                 this.loading_more = false;
                 let refilled = match &result {
-                    Ok((_, _, true)) => vec![this.account_id.clone()],
+                    Ok((_, _, true, _)) => vec![this.account_id.clone()],
                     _ => Vec::new(),
                 };
                 this.refill(&refilled, cx);
@@ -1766,13 +1833,14 @@ impl HiTechCloudMail {
                     return;
                 }
                 match result {
-                    Ok((rows, next, _)) => {
+                    Ok((rows, next, _, here)) => {
                         this.page_failures = 0;
+                        this.pages_here = here;
                         match next {
                             Some(next) => this.next_pages.insert(view, next),
                             None => this.next_pages.remove(&view),
                         };
-                        let known = this.loaded_ids();
+                        let known = this.loaded_among(rows.iter().filter_map(|m| m.id.as_deref()));
                         let fresh: Vec<Mail> = rows
                             .into_iter()
                             .filter(|m| m.id.as_ref().is_none_or(|id| !known.contains(id)))
@@ -1801,6 +1869,7 @@ impl HiTechCloudMail {
         let Some(request) = finder::read_query(&query) else {
             return false;
         };
+        let anywhere = request.has_place();
         let request = searchable(&request);
         let Some(asked) = cursors
             .iter()
@@ -1817,6 +1886,7 @@ impl HiTechCloudMail {
         let every = view.is_every();
         let shown = self.account_id.clone();
         let generation = self.account_gen;
+        let count = kept_page(self.mails.len()).max(listing::PAGE);
         self.loading_more = true;
         // Read from the store: no account's download waits for it.
         self.pause_fills(Vec::new());
@@ -1830,10 +1900,10 @@ impl HiTechCloudMail {
                         let label = |name: &str| labels.id(Some(&account), name);
                         let request = with_me(&request, &own, &account);
                         let rows = match &at {
-                            Some(last) => db.search_after(&request, listing::PAGE, label, last),
-                            None => db.search(&request, listing::PAGE, label),
+                            Some(last) => db.search_after(&request, count, label, last),
+                            None => db.search(&request, count, label),
                         }?;
-                        if rows.len() < listing::PAGE {
+                        if rows.len() < count {
                             ended.insert(account.clone());
                         }
                         let mark = (every || account != shown).then_some(account.as_str());
@@ -1841,8 +1911,8 @@ impl HiTechCloudMail {
                     }
                     mails.sort_by_key(|mail| std::cmp::Reverse(mail.timestamp_ms));
                     // Past the page: an account's rows not taken are asked for again next.
-                    let cut = mails.len() > listing::PAGE;
-                    mails.truncate(listing::PAGE);
+                    let cut = mails.len() > count;
+                    mails.truncate(count);
                     if cut {
                         ended.clear();
                     }
@@ -1863,6 +1933,7 @@ impl HiTechCloudMail {
                 }
                 match found {
                     Ok((mails, ended)) => {
+                        this.pages_here = true;
                         let next = cursors_after(
                             &cursors,
                             &mails,
@@ -1875,13 +1946,18 @@ impl HiTechCloudMail {
                         };
                         let known: HashSet<_> =
                             this.mails.iter().map(|m| this.thread_key(m)).collect();
-                        let fresh: Vec<Mail> = mails
+                        let mut fresh: Vec<Mail> = mails
                             .into_iter()
-                            .filter(|m| !known.contains(&this.thread_key(m)))
+                            .filter(|m| {
+                                found_by_search(&m.labels, anywhere)
+                                    && !known.contains(&this.thread_key(m))
+                            })
                             .collect();
+                        this.search_page_now(&mut fresh);
+                        let from = this.mails.len();
                         this.done.extend(std::iter::repeat_n(false, fresh.len()));
                         this.mails.extend(fresh);
-                        this.cache.insert(this.mailbox, this.listed_light());
+                        this.keep_page(from);
                     }
                     Err(error) => this.page_failed(view, error, cx),
                 }
@@ -2035,50 +2111,57 @@ impl HiTechCloudMail {
         let labels = self.label_ids();
         let generation = self.account_gen;
         let shown = self.account_id.clone();
+        let depths = self.kept_depths();
         cx.spawn(async move |this, cx| {
-            let mails = cx
-                .background_spawn(kept_search_rows(
-                    asked,
-                    own,
-                    request,
-                    labels,
+            for most in depths {
+                let rows = kept_search_rows(
+                    asked.clone(),
+                    own.clone(),
+                    request.clone(),
+                    labels.clone(),
                     view.is_every(),
-                    shown,
+                    shown.clone(),
                     false,
-                ))
-                .await;
-            this.update(cx, |this, cx| {
-                if this.account_gen != generation || this.mailbox != view || this.query != query {
-                    return;
-                }
-                let full = mails.len() >= listing::PAGE;
-                eprintln!(
-                    "hitechcloud-mail: Search from the kept mail alone ({} threads)",
-                    mails.len()
+                    *most,
                 );
-                // A full page goes on from the kept mail as the list is scrolled; its total
-                // is the servers' count until the last page is in (`search_total`).
-                let start: SearchCursors = ids.iter().map(|id| (id.clone(), None)).collect();
-                let cursors = cursors_after(
-                    &start,
-                    &mails,
-                    |m| this.account_of(m).to_string(),
-                    &HashSet::new(),
-                );
-                match kept_search_token(&cursors).filter(|_| full) {
-                    Some(token) => {
-                        this.next_pages.insert(view, token);
+                let mails = cx.background_spawn(rows).await;
+                let full = mails.len() >= *most;
+                this.update(cx, |this, cx| {
+                    if this.account_gen != generation || this.mailbox != view || this.query != query
+                    {
+                        return;
                     }
-                    None => {
-                        this.next_pages.remove(&view);
-                        this.search_total = Some((query, (mails.len(), true)));
+                    eprintln!(
+                        "hitechcloud-mail: Search from the kept mail alone ({} threads)",
+                        mails.len()
+                    );
+                    // A full page goes on from the kept mail as the list is scrolled; its total
+                    // is the servers' count until the last page is in (`search_total`).
+                    let start: SearchCursors = ids.iter().map(|id| (id.clone(), None)).collect();
+                    let cursors = cursors_after(
+                        &start,
+                        &mails,
+                        |m| this.account_of(m).to_string(),
+                        &HashSet::new(),
+                    );
+                    match kept_search_token(&cursors).filter(|_| full) {
+                        Some(token) => {
+                            this.next_pages.insert(view, token);
+                        }
+                        None => {
+                            this.next_pages.remove(&view);
+                            this.search_total = Some((query.clone(), (mails.len(), true)));
+                        }
                     }
+                    this.install(mails, cx);
+                    this.status = Status::Ready;
+                    cx.notify();
+                })
+                .ok();
+                if !full {
+                    break;
                 }
-                this.install(mails, cx);
-                this.status = Status::Ready;
-                cx.notify();
-            })
-            .ok();
+            }
         })
         .detach();
         true
@@ -2103,11 +2186,13 @@ impl HiTechCloudMail {
 
     /// How many conversations a search finds in all, counted in the kept mail when it
     /// answers the search whole (`kept_whole`): exact, where the servers can only estimate.
-    /// `None` when it does not, the servers counting instead (`count_search`).
+    /// `None` when it does not, the servers counting instead (`count_search`). Given up on once
+    /// `stop` is set.
     pub(super) fn kept_count(
         &self,
         query: &str,
         asked: &[(Option<String>, Arc<hitechcloud_mail_core::mail::Client>)],
+        stop: Arc<std::sync::atomic::AtomicBool>,
     ) -> Option<impl std::future::Future<Output = Option<(usize, bool)>> + use<>> {
         if self.messages_in(View::Search) {
             return None;
@@ -2125,9 +2210,11 @@ impl HiTechCloudMail {
             let mut total = 0;
             for (account, db) in asked {
                 let label = |name: &str| labels.id(Some(&account), name);
-                total += db
-                    .search_count(&with_me(&request, &own, &account), label)
-                    .ok()?;
+                let request = with_me(&request, &own, &account);
+                total += hitechcloud_mail_core::quota::unless(&stop, || {
+                    db.search_count(&request, label)
+                })
+                .ok()?;
             }
             Some((total, true))
         })
@@ -2142,6 +2229,7 @@ impl HiTechCloudMail {
     /// Only what the kept mail surely finds (`MailStore::search`).
     /// Nothing when no account searched keeps mail.
     pub(super) fn search_kept_first(&mut self, check: u64, cx: &mut Context<Self>) {
+        self.search_here = None;
         // A list of messages is answered with the messages kept one by one, never mixed
         // with conversations (`kept_messages`).
         let messages = self.kept_messages(self.mailbox);
@@ -2150,17 +2238,7 @@ impl HiTechCloudMail {
             return;
         };
         let view = self.mailbox;
-        let asked: Vec<(String, Arc<MailStore>)> = if view.is_every() {
-            self.every_accounts(view)
-                .into_iter()
-                .filter_map(|(id, _, _)| Some((id.clone(), self.db_of(&id)?)))
-                .collect()
-        } else {
-            self.db_of(&self.account_id)
-                .map(|db| (self.account_id.clone(), db))
-                .into_iter()
-                .collect()
-        };
+        let asked = self.kept_searched();
         if asked.is_empty() {
             return;
         }
@@ -2168,88 +2246,193 @@ impl HiTechCloudMail {
         let labels = self.label_ids();
         let generation = self.account_gen;
         let shown = self.account_id.clone();
+        self.search_here = Some((check, None));
+        let depths = self.kept_depths();
         cx.spawn(async move |this, cx| {
-            let mails = cx
-                .background_spawn(kept_search_rows(
-                    asked,
-                    own,
-                    request,
-                    labels,
+            for most in depths {
+                let rows = kept_search_rows(
+                    asked.clone(),
+                    own.clone(),
+                    request.clone(),
+                    labels.clone(),
                     view.is_every(),
-                    shown,
+                    shown.clone(),
                     messages,
-                ))
-                .await;
-            this.update(cx, |this, cx| {
-                // The search changed, or another check started since: not for it. A check
-                // over already had its servers' answer (or every account's, failed or out of
-                // time): the kept mail's hits go in beside it.
-                let current = this.checks.is_current(check, view, &query);
-                if this.account_gen != generation
-                    || this.mailbox != view
-                    || this.query != query
-                    || !this.checks.is_latest(check)
-                    || mails.is_empty()
-                {
-                    return;
-                }
-                this.search_found_here = Some((check, mails.clone()));
-                // Some servers have answered already: the hits go in at their dates, those of
-                // accounts still to answer until their servers do, those of the others
-                // beside their answers (as new as their last rows, while they have more).
-                if !current || (view.is_every() && this.status != Status::Loading) {
-                    let pages = if view.is_every() {
-                        this.all_next.get(&view)
-                    } else {
-                        None
-                    };
-                    let more = |id: &str| {
-                        if view.is_every() {
-                            this.search_heard_from(check, id)
-                                && pages.is_some_and(|pages| pages.contains_key(id))
-                        } else {
-                            this.next_pages.contains_key(&view)
-                        }
-                    };
-                    let mut list = this.listed();
-                    let before = list.len();
-                    crate::listing::with_found_here(
-                        &mut list,
-                        mails,
-                        |m| this.account_of(m).to_string(),
-                        |id| more(id),
-                        |m| this.thread_key(m),
-                        |m| m.timestamp_ms,
-                    );
-                    if list.len() > before {
-                        eprintln!(
-                            "hitechcloud-mail: Search from the kept mail, beside the servers' ({} threads)",
-                            list.len() - before
-                        );
-                        this.install_found_here(list, current, cx);
-                        // Every server failed, but this Mac has matches: they show, not the
-                        // error.
-                        if matches!(this.status, Status::Failed(_)) {
-                            this.status = Status::Ready;
-                        }
-                        cx.notify();
-                    }
-                    return;
-                }
-                // Count only; never the words searched for.
-                eprintln!(
-                    "hitechcloud-mail: Search from the kept mail ({} threads)",
-                    mails.len()
+                    *most,
                 );
-                this.install_found_here(mails, true, cx);
-                if this.status == Status::Loading {
-                    this.status = Status::Ready;
+                let mails = cx.background_spawn(rows).await;
+                let full = mails.len() >= *most;
+                this.update(cx, |this, cx| {
+                    // Why no server answered, if none did meanwhile.
+                    let unanswered = match &this.search_here {
+                        Some((of, _)) if *of == check => {
+                            // No longer looking (`searching_here`), whatever was found.
+                            cx.notify();
+                            this.search_here.take().and_then(|(_, why)| why)
+                        }
+                        _ => None,
+                    };
+                    // The search changed, or another check started since: not for it.
+                    if this.account_gen == generation
+                        && this.mailbox == view
+                        && this.query == query
+                        && this.checks.is_latest(check)
+                    {
+                        this.list_found_here(check, mails, unanswered, cx);
+                    }
+                })
+                .ok();
+                if !full {
+                    break;
                 }
-                cx.notify();
-            })
-            .ok();
+            }
         })
         .detach();
+    }
+
+    /// How many rows the kept mail is asked for, one after the other, while each is a full
+    /// answer: a page, and for a smart mailbox then all it has, as a mailbox lists its mail
+    /// however slow the servers are.
+    fn kept_depths(&self) -> &'static [usize] {
+        match self.smart_shown() {
+            Some(_) => &[listing::PAGE, MOST_AT_ONCE],
+            None => &[listing::PAGE],
+        }
+    }
+
+    /// Lists what the kept mail found for the search of `check` (`search_kept_first`).
+    /// `unanswered`: why no server answered it, if none did meanwhile.
+    fn list_found_here(
+        &mut self,
+        check: u64,
+        mails: Vec<Mail>,
+        unanswered: Option<SharedString>,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.mailbox;
+        // A check over already had its servers' answer (or every account's, failed or out of
+        // time): the kept mail's hits go in beside it.
+        let current = self.checks.is_current(check, view, &self.query);
+        if mails.is_empty() {
+            if let Some(why) = unanswered
+                && self.mails.is_empty()
+                && self.status == Status::Loading
+            {
+                self.status = Status::Failed(why);
+                cx.notify();
+            }
+            return;
+        }
+        self.search_found_here = Some((check, mails.clone()));
+        // Some servers have answered already: the hits go in at their dates, those of
+        // accounts still to answer until their servers do, those of the others
+        // beside their answers (as new as their last rows, while they have more).
+        if !current || (view.is_every() && self.status != Status::Loading) {
+            let pages = if view.is_every() {
+                self.all_next.get(&view)
+            } else {
+                None
+            };
+            let smart = self.smart_shown().is_some();
+            let more = |id: &str| {
+                if smart {
+                    false
+                } else if view.is_every() {
+                    self.search_heard_from(check, id)
+                        && pages.is_some_and(|pages| pages.contains_key(id))
+                } else {
+                    self.next_pages.contains_key(&view)
+                }
+            };
+            let mut list = self.listed();
+            let before = list.len();
+            crate::listing::with_found_here(
+                &mut list,
+                mails,
+                |m| self.account_of(m).to_string(),
+                |id| more(id),
+                |m| self.thread_key(m),
+                |m| m.timestamp_ms,
+            );
+            if list.len() > before {
+                eprintln!(
+                    "hitechcloud-mail: Search from the kept mail, beside the servers' ({} threads)",
+                    list.len() - before
+                );
+                self.install_found_here(list, current, cx);
+                // Every server failed, but this Mac has matches: they show, not the
+                // error.
+                if unanswered.is_some() || matches!(self.status, Status::Failed(_)) {
+                    self.status = Status::Ready;
+                    self.search_on_from_kept();
+                } else if (self.next_pages.get(&view))
+                    .is_some_and(|token| as_kept_search(token).is_some())
+                {
+                    // It went on from the kept mail already, after the rows before these.
+                    self.next_pages.remove(&view);
+                    self.search_on_from_kept();
+                }
+                cx.notify();
+            }
+            return;
+        }
+        // Count only; never the words searched for.
+        eprintln!(
+            "hitechcloud-mail: Search from the kept mail ({} threads)",
+            mails.len()
+        );
+        self.install_found_here(mails, true, cx);
+        if self.status == Status::Loading {
+            self.status = Status::Ready;
+        }
+        cx.notify();
+    }
+
+    /// The accounts the search shown looks in, with their kept mail.
+    fn kept_searched(&self) -> Vec<(String, Arc<MailStore>)> {
+        let ids: Vec<String> = if self.mailbox.is_every() {
+            let accounts = self.every_accounts(self.mailbox).into_iter();
+            accounts.map(|(id, ..)| id).collect()
+        } else {
+            vec![self.account_id.clone()]
+        };
+        ids.into_iter()
+            .filter_map(|id| Some((id.clone(), self.db_of(&id)?)))
+            .collect()
+    }
+
+    /// No server answered the search shown: it goes on from the kept mail, after what is
+    /// listed of it, as far back as this computer keeps mail (`load_more_kept_search`).
+    fn search_on_from_kept(&mut self) {
+        let view = self.mailbox;
+        if view.base() != View::Search
+            || self.kept_messages(view)
+            || self.next_pages.contains_key(&view)
+            || !finder::read_query(&self.query).is_some_and(|q| mailstore::can_search(&q))
+        {
+            return;
+        }
+        // None left of those found, all just deleted here: after them all the same.
+        let listed = match &self.search_found_here {
+            Some((of, found)) if self.mails.is_empty() && self.checks.is_latest(*of) => found,
+            _ => &self.mails,
+        };
+        if listed.is_empty() {
+            return;
+        }
+        let start = (self.kept_searched().into_iter())
+            .map(|(id, _)| (id, None))
+            .collect();
+        let cursors = cursors_after(
+            &start,
+            listed,
+            |m| self.account_of(m).to_string(),
+            &HashSet::new(),
+        );
+        if let Some(token) = kept_search_token(&cursors) {
+            self.more_failed.remove(&view);
+            self.next_pages.insert(view, token);
+        }
     }
 
     /// Lists the kept mail's hits for a search (`search_kept_first`). While the servers are
@@ -2268,6 +2451,7 @@ impl HiTechCloudMail {
 /// its messages kept one by one with `messages` (`MailStore::search_messages`),
 /// marked with their account's when `every` account is searched or it is not the one shown.
 /// Trash and Spam only when the search says to look there (`in:`), as the servers.
+#[allow(clippy::too_many_arguments)]
 async fn kept_search_rows(
     asked: Vec<(String, Arc<MailStore>)>,
     own: HashMap<String, Vec<String>>,
@@ -2276,6 +2460,7 @@ async fn kept_search_rows(
     every: bool,
     shown: String,
     messages: bool,
+    most: usize,
 ) -> Vec<Mail> {
     let anywhere = request.has_place();
     let request = searchable(&request);
@@ -2284,9 +2469,9 @@ async fn kept_search_rows(
         let label = |name: &str| labels.id(Some(&account), name);
         let request = with_me(&request, &own, &account);
         let rows = if messages {
-            db.search_messages(&request, listing::PAGE, label)
+            db.search_messages(&request, most, label)
         } else {
-            db.search(&request, listing::PAGE, label)
+            db.search(&request, most, label)
         }
         .unwrap_or_default();
         let mark = (every || account != shown).then_some(account.as_str());
@@ -2297,7 +2482,7 @@ async fn kept_search_rows(
         );
     }
     mails.sort_by_key(|mail| std::cmp::Reverse(mail.timestamp_ms));
-    mails.truncate(listing::PAGE);
+    mails.truncate(most);
     mails
 }
 
@@ -2353,6 +2538,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_page_of_the_kept_mail_grows_with_the_list() {
+        for (listed, page) in [(0, 50), (50, 50), (100, 50), (300, 150), (90_000, 500)] {
+            assert_eq!(kept_page(listed), page, "{listed} listed");
+        }
+    }
+
+    #[test]
     fn a_search_of_kept_mail_fills_its_page_past_newer_trash() {
         use hitechcloud_mail_core::testing::Fake;
         let fake = Fake::new("me@example.com");
@@ -2378,6 +2570,7 @@ mod tests {
                 false,
                 "a".into(),
                 false,
+                listing::PAGE,
             ))
         };
         let rows = found("subject");
@@ -2791,6 +2984,7 @@ mod tests {
             message_ids: Vec::new(),
             has_attachments: None,
             has_invite: None,
+            urgent: false,
             people: Vec::new(),
             shapes: Vec::new(),
         });

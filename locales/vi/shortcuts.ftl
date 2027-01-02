@@ -37,7 +37,7 @@ shortcuts-action-mark-unread = Đã đọc hoặc chưa đọc
 shortcuts-action-toggle-star = Gắn sao
 shortcuts-action-snooze = Tạm ẩn
 shortcuts-action-move-to = Chuyển đến
-shortcuts-action-label = Thêm nhãn
+shortcuts-action-label = Nhãn
 shortcuts-action-note = Thêm hoặc sửa ghi chú
 shortcuts-action-trash = Chuyển vào thùng rác
 shortcuts-action-report-spam = Báo cáo thư rác
@@ -128,3 +128,9 @@ shortcuts-sheet-press-after = bất cứ lúc nào để mở cửa sổ này.
 # The table's column headings, shown in capitals.
 shortcuts-sheet-key = PHÍM
 shortcuts-sheet-action = THAO TÁC
+
+shortcuts-action-find-in-message = Tìm trong cuộc trò chuyện
+shortcuts-action-find-next = Kết quả sau
+shortcuts-action-find-prev = Kết quả trước
+shortcuts-action-reply-later = Trả lời sau
+shortcuts-action-reply-with = Trả lời bằng mẫu thư

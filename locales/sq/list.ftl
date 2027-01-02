@@ -27,7 +27,8 @@ list-mark-done = Shëno si të kryer
 list-move-to-inbox = Zhvendos te kutia hyrëse
 list-read-or-unread = E lexuar ose e palexuar
 list-star = Yll
-list-label = Etiketë
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Marrë më
 list-move-to = Zhvendos te
 list-snooze = Shtyj
 list-spam = Spam
@@ -132,7 +133,7 @@ list-section-rest = GJITHÇKA TJETËR
 
 ## Dragging threads
 
-list-drag-other-account = Ato biseda i përkasin një llogarie tjetër.
+list-drag-other-account = Ato biseda i përkasin një llogarie tjetër, dhe kjo nuk mund t’i pranojë.
 list-drag-already-in-inbox = Është tashmë në kutinë hyrëse.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Unë

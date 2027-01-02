@@ -807,6 +807,7 @@ const ONE_LANGUAGE: &[&str] = &[
     "mute_label",
     "move_to",
     "note",
+    "palette_key",
     "schedule_cancelled",
     "schedule_changed",
     "schedule_due",
@@ -1630,6 +1631,32 @@ impl Flow {
         self.step("The inbox has categories".into(), from);
     }
 
+    /// Every account's inbox is sorted into categories: what is unread is from people, and
+    /// the rest automated.
+    fn all_sorted(&mut self) {
+        let from = Instant::now();
+        for server in &self.servers {
+            for thread in server.threads.lock().unwrap().iter_mut() {
+                let unread = thread.labels.iter().any(|label| label == "UNREAD");
+                let category = if unread { "PERSONAL" } else { "UPDATES" };
+                thread.labels.push(format!("CATEGORY_{category}"));
+            }
+        }
+        let hitechcloudmail = self.hitechcloudmail.upgrade().expect("the app");
+        hitechcloudmail.update(&mut self.cx, |hitechcloudmail, cx| {
+            let style = hitechcloud_mail_core::settings::CategoryStyle::Categories;
+            for account in hitechcloudmail.settings.accounts.clone() {
+                hitechcloudmail
+                    .settings
+                    .inbox_categories
+                    .insert(account.id, style);
+            }
+            hitechcloudmail.reload(cx);
+        });
+        wait(&mut self.cx, Duration::from_secs(1));
+        self.step("Every inbox has categories".into(), from);
+    }
+
     /// Its server stops answering.
     fn offline(&mut self) {
         let from = Instant::now();
@@ -1914,6 +1941,7 @@ flows! {
 
     gatekeeper on [Imap];
     sender_category on [Imap];
+    every_category on [Two];
     filter on [Imap];
     mute_label on [Gmail];
     spaces on [Spaces];
@@ -1922,6 +1950,7 @@ flows! {
     message_window on [Imap];
     settings_scrolled on [Imap];
     settings_changed on [Imap];
+    palette_key on [Gmail];
     signed_out on [Imap, Two];
     nothing on [Empty];
     first_load on [Down];

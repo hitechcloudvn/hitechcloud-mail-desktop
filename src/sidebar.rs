@@ -42,7 +42,8 @@ impl HiTechCloudMail {
     /// the same Space and account came in since (made here, or on the server) and grows
     /// into its place (`label_arriving`). Not the first list drawn there, nor a Space's
     /// page beside the one shown while it slides, nor with Reduce Motion.
-    fn see_labels(&self) {
+    /// Labels hidden from the sidebar are not drawn: one shown again comes in too.
+    fn see_labels(&self, bar: &keyboard::Sidebar) {
         if self.sidebar_preview {
             return;
         }
@@ -52,14 +53,13 @@ impl HiTechCloudMail {
             self.settings.active_space_id(),
             if every { "" } else { self.account_id.as_str() }
         );
-        let rows: HashSet<String> = if every {
-            self.every_labels
-                .iter()
-                .map(|l| l.name.to_lowercase())
-                .collect()
-        } else {
-            self.labels.iter().map(|l| l.id.clone()).collect()
-        };
+        let rows: HashSet<String> = (bar.label_tree().into_iter())
+            .filter_map(|label| match label.view.base() {
+                View::Label(index) if every => self.every_labels.get(index).map(every_label_key),
+                View::Label(index) => self.labels.get(index).map(|l| l.id.clone()),
+                _ => None,
+            })
+            .collect();
         let mut seen = self.labels_seen.borrow_mut();
         let seen = &mut *seen;
         seen.arriving.retain(|_, (at, _)| at.elapsed() < FOLD);
@@ -74,8 +74,8 @@ impl HiTechCloudMail {
         seen.rows = rows;
     }
 
-    /// The number of a label row's growing in (`see_labels`), by its key (its id, or its
-    /// name under every account's mailboxes), while it does.
+    /// The number of a label row's growing in (`see_labels`), by its key (its id, or
+    /// `every_label_key` under every account's mailboxes), while it does.
     pub(super) fn label_arriving(&self, key: &str) -> Option<usize> {
         self.labels_seen
             .borrow()
@@ -185,7 +185,7 @@ impl HiTechCloudMail {
         t: &Theme,
         id: &'static str,
         tooltip: SharedString,
-        open: fn(&mut Self, &mut Context<Self>),
+        open: impl Fn(&mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let hover = t.hover;
@@ -218,6 +218,21 @@ impl HiTechCloudMail {
         cursor: &Option<SidebarRow>,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
+        self.section_toggle_of(t, key, None, label.clone(), label, cursor, cx)
+    }
+
+    /// `section_toggle`, its title drawn as `shown` after `face`, an account's picture.
+    #[allow(clippy::too_many_arguments)]
+    fn section_toggle_of(
+        &self,
+        t: &Theme,
+        key: &'static str,
+        face: Option<AnyElement>,
+        shown: SharedString,
+        label: SharedString,
+        cursor: &Option<SidebarRow>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let open = self.section_open(key);
         let bright = t.text2;
         let row = div()
@@ -225,7 +240,7 @@ impl HiTechCloudMail {
             // For a screen reader, the top of its part of the sidebar's tree: its rows are a
             // level in, and it says whether they show.
             .role(gpui::Role::TreeItem)
-            .aria_label(label.clone())
+            .aria_label(label)
             .aria_level(1)
             .aria_selected(false)
             .aria_expanded(open)
@@ -252,8 +267,9 @@ impl HiTechCloudMail {
                             self.sidebar_tops.clone(),
                             self.sidebar_scroll.clone(),
                         ))
+                        .children(face.map(|face| div().flex_none().mr(dp(2.)).child(face)))
                         .child(
-                            overline(label, t.text3)
+                            overline(shown, t.text3)
                                 .group_hover("section", move |s| s.text_color(bright)),
                         )
                         .child(fold_chevron(
@@ -274,6 +290,73 @@ impl HiTechCloudMail {
         // in focus.
         let row = self.keyed_row(row, cursor, &SidebarRow::Section(key));
         fold_actions(row, open, cx, move |this, cx| this.toggle_fold(key, cx))
+    }
+
+    /// An account's name as the title of its labels under All inboxes: cut with "…" to the
+    /// room beside its picture, the arrow and the "+".
+    fn account_labels_name(
+        &self,
+        account: &hitechcloud_mail_core::settings::AccountRef,
+        cx: &App,
+    ) -> SharedString {
+        let room = self.side_w() - 2. * SIDEBAR_INSET - 10. - TITLE_FACE - 6. - 15. - 34.;
+        let width = |s: &str| text_width_in(s, 10., crate::theme::MONO, FontWeight::MEDIUM, cx);
+        fit_by(&account.shown_name().to_uppercase(), room, width).into()
+    }
+
+    /// The title of the labels of `account` under All inboxes: its picture and its name, and
+    /// the "+" that makes one there.
+    fn account_labels_title(
+        &self,
+        t: &Theme,
+        account: &hitechcloud_mail_core::settings::AccountRef,
+        section: &'static str,
+        cursor: &Option<SidebarRow>,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let face = super::menus::ringed_face(
+            &crate::data::account_initials(account),
+            &account.email,
+            self.photos.get(&account.id),
+            TITLE_FACE,
+            self.account_ring(&account.id),
+        );
+        let shown = self.account_labels_name(account, cx);
+        let account_name = account.shown_name();
+        let folders = self.has_folders(&account.id);
+        let name = if folders {
+            t!("sidebar-account-folders-a11y", account = account_name)
+        } else {
+            t!("sidebar-account-labels-a11y", account = account_name)
+        };
+        let toggle = self.section_toggle_of(t, section, Some(face), shown, name, cursor, cx);
+        // A nested label dropped on the title goes back to the top.
+        let toggle = self.unnest_on(toggle, section, t.hover, cx);
+        let connected = self.client_for(Some(&account.id)).is_some();
+        let menu_id = account.id.clone();
+        let toggle = if connected {
+            super::keyboard_menus::on_show_menu(toggle, cx, move |this, _, cx| {
+                this.open_new_label_for(menu_id.clone(), cx)
+            })
+        } else {
+            toggle
+        };
+        let id = account.id.clone();
+        div()
+            .flex()
+            .items_center()
+            .child(toggle.flex_1().min_w(dp(0.)))
+            .when(connected, |d| {
+                let tip = if folders {
+                    t!("sidebar-new-folder-in", account = account_name)
+                } else {
+                    t!("sidebar-new-label-in", account = account_name)
+                };
+                let open = move |this: &mut Self, cx: &mut Context<Self>| {
+                    this.open_new_label_for(id.clone(), cx)
+                };
+                d.child(self.new_label_button(t, section, tip, open, cx))
+            })
     }
 
     /// The title of the labels' `section`, taking one of them dropped there back to the top.
@@ -333,13 +416,7 @@ impl HiTechCloudMail {
         let sum: u32 = self
             .settings
             .space_accounts()
-            .filter(|a| {
-                hitechcloud_mail_core::listing::takes_part(
-                    view,
-                    a.kind() != AccountKind::Gmail,
-                    self.settings.has_split(a),
-                )
-            })
+            .filter(|a| super::mailbox::takes_part(&self.settings, view, a))
             .map(|a| match (a.id == self.account_id, id == "INBOX") {
                 (_, true) => self.inbox_unread_of(&a.id),
                 (true, false) => of(Some(&self.counts)).saturating_sub(screened(&a.id)),
@@ -395,8 +472,8 @@ impl HiTechCloudMail {
         !self.is_demo() && self.settings.space_accounts().count() >= 2 && self.mailbox.is_every()
     }
 
-    /// The sidebar's labels are folders: the shown account's, or under All inboxes every
-    /// account's (not when any has labels). Sample data has labels.
+    /// The labels here are folders: the shown account's, or under All inboxes every account's
+    /// (not when any has labels; `is_folder_view` says so of one). Sample data has labels.
     pub(super) fn shows_folders(&self) -> bool {
         if self.every_mode() {
             self.settings
@@ -435,9 +512,8 @@ impl HiTechCloudMail {
                 self.labels.len()
             },
             label_ids: if every {
-                self.every_labels
-                    .iter()
-                    .map(|l| l.name.to_lowercase())
+                (self.every_labels.iter())
+                    .map(|l| l.ids.first().map(|(_, id)| id.clone()).unwrap_or_default())
                     .collect()
             } else {
                 self.labels.iter().map(|l| l.id.clone()).collect()
@@ -447,16 +523,39 @@ impl HiTechCloudMail {
             } else {
                 self.labels.iter().map(|l| l.name.clone()).collect()
             },
-            // Under All inboxes, Gmail's labels and the IMAP tags are listed together.
             label_tags: if every {
-                Vec::new()
+                (0..self.every_labels.len())
+                    .map(|index| self.every_label(index).is_some_and(|(_, l)| l.is_tag()))
+                    .collect()
             } else {
                 self.labels.iter().map(mail::Label::is_tag).collect()
+            },
+            by_account: if every {
+                (self.settings.space_accounts())
+                    .map(|a| keyboard::AccountLabels {
+                        section: keyboard::account_section(&a.id),
+                        proton: keyboard::on_bridge(self.labels_of(&a.id)),
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
+            label_sections: if every {
+                (self.every_labels.iter())
+                    .filter_map(|l| l.ids.first())
+                    .map(|(account, _)| keyboard::account_section(account))
+                    .collect()
+            } else {
+                Vec::new()
             },
             collapsed: &self.settings.collapsed,
             order: &self.settings.sidebar_order,
             hidden: &self.settings.sidebar_hidden,
             revealing: &self.revealing,
+            leaving: (self.labels_leaving.iter())
+                .filter(|(_, (at, _))| at.elapsed() < FOLD)
+                .map(|(entry, (_, n))| (entry.clone(), *n))
+                .collect(),
             scheduled: self.waiting_count() > 0,
             screener: self.screened_count() > 0,
             subscriptions: !self.in_empty_space(),
@@ -470,19 +569,27 @@ impl HiTechCloudMail {
             spaces: self.spaces_shown(),
             keeps_tags: !every && self.keeps_tags(&self.account_id),
             archive_labels: self.archive_labels(every),
+            smart: (crate::smart_mailboxes::all().into_iter())
+                .map(|m| m.id)
+                .collect(),
+            smart_open: self.smart_shown().map(|m| m.id.clone()),
+            later: self.later_shown() || self.later_count() > 0,
+            later_open: self.later_shown(),
         }
     }
 
     /// The labels chosen for Done to file into (`keyboard::Sidebar::archive_labels`), by
-    /// index among the labels shown. Under All inboxes, the names every account that has
-    /// them chose for Archive: one that is also another account's own label stays.
+    /// index among the labels shown.
     fn archive_labels(&self, every: bool) -> Vec<usize> {
         let archive = |account: &str| {
             let entry = self.settings.accounts.iter().find(|a| a.id == account)?;
             entry.mailboxes.archive.clone()
         };
         if every {
-            chosen_by_all(&self.every_labels, archive)
+            (self.every_labels.iter().enumerate())
+                .filter(|(_, l)| l.ids.iter().any(|(a, id)| archive(a).as_ref() == Some(id)))
+                .map(|(index, _)| index)
+                .collect()
         } else {
             let id = archive(&self.account_id);
             (self.labels.iter().position(|l| Some(&l.id) == id.as_ref()))
@@ -511,7 +618,8 @@ impl HiTechCloudMail {
         below: bool,
         cx: &mut Context<Self>,
     ) {
-        self.arrange_sidebar("labels", dragged.into(), onto.into(), Some(below), cx);
+        let section = self.sidebar_now().label_list_of(onto);
+        self.arrange_sidebar(section, dragged.into(), onto.into(), Some(below), cx);
     }
 
     /// Moves `dragged` in its section's order: to the place of `onto`, or just above or
@@ -535,7 +643,7 @@ impl HiTechCloudMail {
         let mut rows = bar.arranged(section);
         let label = |view: View| match (view.is_every(), view.base()) {
             (true, View::Label(index)) => {
-                self.every_labels.get(index).map(|l| l.name.to_lowercase())
+                (self.every_labels.get(index)?.ids.first()).map(|(_, id)| id.clone())
             }
             (false, View::Label(index)) => self.labels.get(index).map(|l| l.id.clone()),
             _ => None,
@@ -555,7 +663,19 @@ impl HiTechCloudMail {
             Some(below) => to - usize::from(from < to) + usize::from(below),
         };
         rows.insert(to, row);
-        let order: Vec<String> = rows.into_iter().filter_map(name).collect();
+        let mut order: Vec<String> = rows.into_iter().filter_map(name).collect();
+        // All inboxes lists the categories without the inbox: it keeps its place among each
+        // account's own (first, unless it was moved).
+        if section == "split" && self.every_mode() {
+            let inbox = self
+                .settings
+                .sidebar_order
+                .get(&key)
+                .and_then(|order| order.iter().position(|name| name == "inbox"))
+                .unwrap_or(0)
+                .min(order.len());
+            order.insert(inbox, "inbox".to_string());
+        }
         self.settings.sidebar_order.insert(key, order);
         self.save_settings(cx);
         cx.notify();
@@ -640,13 +760,31 @@ impl HiTechCloudMail {
         self.mark_hidden(row, hidden);
         self.save_settings(cx);
         cx.notify();
+        // A label hidden shrinks away (`labels_leaving`); then its row leaves the keys' too.
+        if !self.labels_leaving.is_empty() {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(FOLD).await;
+                this.update(cx, |_, cx| cx.notify()).ok();
+            })
+            .detach();
+        }
     }
 
     /// `set_hidden` without saving (Settings saves once it is done). The inbox only while
     /// it can be (`keyboard::Sidebar::can_hide`).
     pub(super) fn mark_hidden(&mut self, row: impl Into<Listed>, hidden: bool) {
         let row = row.into();
-        if !self.sidebar_now().can_hide(row) {
+        let (can, label) = {
+            let bar = self.sidebar_now();
+            let label = row.view().and_then(|view| bar.label_hide_entry(view));
+            (bar.can_hide(row), label)
+        };
+        if !can {
+            return;
+        }
+        // A label among its account's own, by id (`keyboard::Sidebar::hidden_key`).
+        if let Some((key, id)) = label {
+            self.mark_label_hidden(key, &id, hidden);
             return;
         }
         // Every account's is hidden with each account's own.
@@ -656,6 +794,36 @@ impl HiTechCloudMail {
         self.settings.sidebar_hidden.retain(|h| h != name);
         if hidden {
             self.settings.sidebar_hidden.push(name.to_string());
+        }
+    }
+
+    /// Whether `account`'s label `id` is hidden from the sidebar.
+    pub(super) fn label_hidden(&self, account: &str, id: &str) -> bool {
+        (self
+            .settings
+            .sidebar_order
+            .get(&keyboard::hidden_labels_key(account)))
+        .is_some_and(|ids| ids.iter().any(|h| h == id))
+    }
+
+    /// Hides the label `id` among those kept under `key` (`keyboard::hidden_labels_key`),
+    /// or shows it again, without saving (as `mark_hidden`).
+    pub(super) fn mark_label_hidden(&mut self, key: String, id: &str, hidden: bool) {
+        self.labels_leaving.retain(|_, (at, _)| at.elapsed() < FOLD);
+        let entry = (key.clone(), id.to_string());
+        if hidden && !crate::system::reduces_motion() {
+            self.fold_gen += 1;
+            (self.labels_leaving).insert(entry, (std::time::Instant::now(), self.fold_gen));
+        } else {
+            self.labels_leaving.remove(&entry);
+        }
+        let ids = self.settings.sidebar_order.entry(key.clone()).or_default();
+        ids.retain(|h| h != id);
+        if hidden {
+            ids.push(id.to_string());
+        }
+        if ids.is_empty() {
+            self.settings.sidebar_order.remove(&key);
         }
     }
 
@@ -684,10 +852,14 @@ impl HiTechCloudMail {
     pub(super) fn reset_sidebar_section(&mut self, section: &'static str, cx: &mut Context<Self>) {
         let bar = self.sidebar_now();
         let key = bar.order_key(section);
+        let hidden = bar.hidden_key(section);
         let all: Vec<&'static str> = (bar.arranged(section).into_iter())
             .filter_map(Listed::name)
             .collect();
         self.settings.sidebar_order.remove(&key);
+        if keyboard::lists_labels(section) {
+            self.settings.sidebar_order.remove(&hidden);
+        }
         self.settings
             .sidebar_hidden
             .retain(|h| !all.contains(&h.as_str()));
@@ -760,6 +932,8 @@ impl HiTechCloudMail {
             SidebarRow::AllInboxes => self.select_mailbox(View::ALL_INBOXES, cx),
             SidebarRow::Mailbox(view) => self.select_mailbox(view, cx),
             SidebarRow::Subscriptions => self.show_subscriptions(cx),
+            SidebarRow::Smart(id) => self.open_smart(&id, cx),
+            SidebarRow::ReplyLater => self.open_later(cx),
             SidebarRow::Account(id) => self.show_account(id, cx),
             SidebarRow::Spaces => self.open_band_item(cx),
             SidebarRow::Settings => self.open_shown_account_settings(cx),
@@ -858,6 +1032,7 @@ impl HiTechCloudMail {
             || self.new_label.is_some()
             || self.space_sheet_here()
             || self.rule_sheet_here()
+            || self.smart_sheet_here()
             || self.space_menu.is_some()
             || self.home_menu.is_some()
             || self.account_sheet_over_main()
@@ -1059,7 +1234,7 @@ impl HiTechCloudMail {
                     .cursor_pointer()
                     .hover(move |s| s.bg(hover))
                     .on_click(cx.listener(|this, _, _, cx| this.reload(cx)))
-                    .child(if self.shows_checking() {
+                    .child(if self.shows_checking() || self.searching_here() {
                         // Keeps turning for as long as a mailbox request is in flight.
                         crate::ui::spinning(
                             icon("reload", 17., t.violet),
@@ -1211,7 +1386,7 @@ impl HiTechCloudMail {
 
     /// The sidebar's labels to draw of `rows` (`label_rows`, or a shared mailbox's):
     /// those that show, and those folding or unfolding now, each with how it moves, its
-    /// index, and its id (none under All inboxes, where a label is every account's by name).
+    /// index, and its id (none under All inboxes, where it is one of `every_labels`).
     fn label_lines(&self, rows: Vec<keyboard::LabelRow>) -> Vec<LabelLine> {
         rows.into_iter()
             .filter_map(|row| {
@@ -1321,6 +1496,7 @@ impl HiTechCloudMail {
             || cx.has_active_drag()
             || self.folding.values().any(|(at, _)| folds(at))
             || self.label_folding.values().any(|(at, _)| folds(at))
+            || self.labels_leaving.values().any(|(at, _)| folds(at))
             || self
                 .labels_seen
                 .borrow()
@@ -1462,9 +1638,9 @@ impl HiTechCloudMail {
                 .into_any_element()
             })
         };
-        // Among labels, another can be dropped beside it or in it (`drag_labels`). Proton
-        // Mail Bridge's labels do not nest, nor is a shared mailbox's folder moved.
-        let nests = !matches!(section, "tags" | "shared");
+        // Among labels, another can be dropped beside it or in it (`drag_labels`). IMAP tags,
+        // Proton Mail Bridge's labels, and shared mailboxes' folders do not nest.
+        let nests = !matches!(section, "tags" | "shared") && !label.tag;
         let (open, place) = (
             label.parent && !label.folded,
             std::rc::Rc::new(std::cell::Cell::new(gpui::Bounds::default())),
@@ -1475,8 +1651,14 @@ impl HiTechCloudMail {
             said = Some(crate::a11y::spoken_join(said.into_iter().chain([quiet])).into());
         }
         let after = muted_after(t, fold, muted);
+        // Hidden from the sidebar, but shown for now (its section's "2 hidden") or open:
+        // faded, as a hidden mailbox is.
+        let hidden = (selected || !self.revealing.is_empty())
+            && role.is_none()
+            && self.sidebar_now().is_hidden(view);
         let row = nav_in(t, icon_name, &shown, count, selected, tint, indent, after)
             .when(unread, bold)
+            .when(hidden, |d| d.opacity(0.5))
             .id(("mailbox", view_key(view)))
             .debug_selector(move || format!("sidebar-label-{}", view_key(view)))
             // Its whole name, as deep in the tree as it is drawn in (`level` at the top of its
@@ -1506,6 +1688,9 @@ impl HiTechCloudMail {
             // (`Label::fixed`), nor a shared mailbox's own Inbox or Sent.
             .map(|d| self.menu_row(d, view, cursor, cx))
             .press(t);
+        // Under All inboxes, whose label it is: it takes that account's conversations.
+        let account = (self.every_labels.get(index).filter(|_| !own))
+            .and_then(|l| Some(l.ids.first()?.0.clone()));
         let row = draggable(
             row,
             DraggedView {
@@ -1522,6 +1707,7 @@ impl HiTechCloudMail {
                 .filter(|_| own)
                 .and_then(|l| l.shared.as_ref())
                 .map(|shared| shared.group.clone()),
+            account,
             t.hover,
             cx,
         )
@@ -1538,9 +1724,22 @@ impl HiTechCloudMail {
             .into_any_element();
         let key = match &id {
             Some(id) => Some(id.clone()),
-            None => self.every_labels.get(index).map(|l| l.name.to_lowercase()),
+            None => self.every_labels.get(index).map(every_label_key),
         };
         let arriving = key.and_then(|key| self.label_arriving(&key));
+        // Just hidden (or inside one that was): it shrinks away, the rows below gliding up.
+        let leaving = (self.labels_leaving.values())
+            .any(|(at, _)| at.elapsed() < FOLD)
+            .then(|| self.sidebar_now().leaving(view))
+            .flatten();
+        if let Some(n) = leaving {
+            let id = (
+                "label-leave-row",
+                n.wrapping_mul(1_000_003) ^ view_key(view),
+            );
+            let row = folding_row(row, id, false, NAV_ROW);
+            return self.fold_row(section, kept, view_key(view), row);
+        }
         let row = match (moving, arriving) {
             (Some((open, n)), _) => folding_row(
                 row,
@@ -1668,7 +1867,9 @@ impl HiTechCloudMail {
         // row: `cursor_on`), mint while a search is on and you are elsewhere. Neither while
         // the finder is open over it: that shows where you are.
         let shown = !self.finder_open;
-        let on = shown && self.mailbox.base() == View::Search;
+        // A smart mailbox's search is its own, as Reply later's: the field stays free for another.
+        let searching = !self.query.is_empty() && !self.named_list();
+        let on = shown && self.mailbox.base() == View::Search && searching;
         let focused = shown && cursor == Some(&SidebarRow::Search);
         let key = crate::shortcuts::label("focus-search");
         crate::ui::search_frame(t, on, focused)
@@ -1682,7 +1883,7 @@ impl HiTechCloudMail {
             .when(!key.is_empty(), |d| {
                 d.aria_keyshortcuts(crate::shortcuts::shown(&key))
             })
-            .when(!self.query.is_empty(), |d| d.aria_value(self.typed_query()))
+            .when(searching, |d| d.aria_value(self.typed_query()))
             .when_some(cursor.filter(|_| self.sidebar_claims_focus()), |d, row| {
                 d.when(*row == SidebarRow::Search, |d| d.aria_active_descendant())
             })
@@ -1707,19 +1908,15 @@ impl HiTechCloudMail {
                     .min_w(dp(0.))
                     .whitespace_nowrap()
                     .overflow_hidden()
-                    .text_color(if self.query.is_empty() {
-                        t.text3
-                    } else {
-                        t.text
-                    })
-                    .child(if self.query.is_empty() {
+                    .text_color(if !searching { t.text3 } else { t.text })
+                    .child(if !searching {
                         t!("sidebar-search")
                     } else {
                         short(&self.typed_query(), 24)
                     }),
             )
             // A search is on: ✕ ends it (back to where it started), in place of /.
-            .child(if self.query.is_empty() {
+            .child(if !searching {
                 div()
                     .when(!key.is_empty(), |d| d.child(kbd(t, &key)))
                     .into_any_element()
@@ -1748,9 +1945,9 @@ impl HiTechCloudMail {
     ) -> (AnyElement, Option<SidebarRow>) {
         let tinted = self.sidebar_tinted(t);
         let t = &tinted;
-        self.see_labels();
         // Once a draw: it copies every label's id and name.
         let bar = self.sidebar_now();
+        self.see_labels(&bar);
         let cursor = (self.pane == Pane::Sidebar)
             .then(|| {
                 let rows = bar.rows();
@@ -1780,9 +1977,8 @@ impl HiTechCloudMail {
             .map(|n| n.to_string());
         let split_toggle =
             self.section_toggle(t, "split", t!("sidebar-section-split"), &cursor, cx);
-        // Titled only where it is not every account's inbox already (All inboxes), and not
-        // for an account without inbox categories, whose inbox heads MAILBOX
-        // (`keyboard::Sidebar::titled`).
+        // Not titled for an account without inbox categories, whose inbox heads MAILBOX, nor
+        // under All inboxes when no account has them (`keyboard::Sidebar::titled`).
         let split_titled = bar.titled("split");
         // How deep a section's rows are in the sidebar's tree, for a screen reader: a level
         // in from its title, or at the top where it has none (Split Inbox's, at times).
@@ -1808,13 +2004,16 @@ impl HiTechCloudMail {
         let accounts_toggle = many.then(|| {
             self.section_toggle(t, "accounts", t!("sidebar-section-accounts"), &cursor, cx)
         });
+        // A smart mailbox is marked itself, not the accounts it looks in.
+        let smart = self.named_list();
+        let every_shown = self.mailbox.is_every() && !smart;
         let account_rows: Vec<AnyElement> = if many {
             self.settings
                 .space_accounts()
                 .enumerate()
                 .filter_map(|(i, account)| {
                     // Not under every account's mailboxes: All inboxes is the one highlighted then.
-                    let shown = account.id == self.account_id && !self.mailbox.is_every();
+                    let shown = account.id == self.account_id && !self.mailbox.is_every() && !smart;
                     let id = account.id.clone();
                     // Its nickname, if it has one, else its address.
                     let shown_name = account.shown_name().to_string();
@@ -1993,6 +2192,48 @@ impl HiTechCloudMail {
         };
         let mailbox_toggle =
             self.section_toggle(t, "mailbox", t!("sidebar-section-mailbox"), &cursor, cx);
+        let smart_toggle =
+            self.section_toggle(t, "smart", t!("sidebar-section-smart"), &cursor, cx);
+        let new_smart = |id: &'static str, cx: &mut Context<Self>| {
+            let open = |this: &mut Self, cx: &mut Context<Self>| this.open_smart_sheet(None, cx);
+            self.new_label_button(t, id, t!("smart-new"), open, cx)
+        };
+        let smart_rows: Vec<AnyElement> = (crate::smart_mailboxes::all().into_iter().enumerate())
+            .filter_map(|(at, mailbox)| {
+                let open = bar.smart_open.as_ref() == Some(&mailbox.id);
+                let unread = self.smart_counts.get(&mailbox.id).copied().unwrap_or(0);
+                let count = (unread > 0).then(|| unread.to_string());
+                let said = count_said(count.as_deref(), true);
+                let of = SidebarRow::Smart(mailbox.id.clone());
+                let name: SharedString = mailbox.name.into();
+                let id = mailbox.id;
+                let row = nav(t, "funnel", &name, count, open, None)
+                    .when(unread > 0, bold)
+                    .id(("sidebar-smart", at))
+                    .map(|d| tree_item(d, name, 2, open, said))
+                    .map(|d| self.keyed_row(d, &cursor, &of))
+                    .press(t)
+                    .when(cursor.as_ref() == Some(&of), |d| {
+                        d.relative().child(super::keyboard_menus::keyed_place(
+                            super::keyboard_menus::Keyed::Smart(at),
+                        ))
+                    })
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                            this.open_smart_menu(at, event.position, window, cx);
+                        }),
+                    )
+                    .map(|d| {
+                        super::keyboard_menus::on_show_menu(d, cx, move |this, window, cx| {
+                            this.open_smart_menu_by_keys(at, window, cx)
+                        })
+                    })
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_smart(&id, cx)));
+                let row = self.cursor_on(row, t, &cursor, of, open, NAV_RADIUS);
+                self.fold_row("smart", open, 2000 + at, row.into_any_element())
+            })
+            .collect();
         let say_folder = self.shows_folders();
         let labels_toggle = self.section_toggle(
             t,
@@ -2008,8 +2249,8 @@ impl HiTechCloudMail {
         // Labels kept inside the inbox ("INBOX/Work"): under the Inbox row of this section,
         // or (with no Inbox row) first in the Labels, under a row of the inbox's own.
         let holds = if demo { None } else { bar.inbox_holds() };
-        let inbox_key = bar.inbox_fold_key();
-        let inbox_folded = bar.inbox_folded();
+        let inbox_key = bar.inbox_fold_key("labels");
+        let inbox_folded = bar.inbox_folded("labels");
         let (inbox_lines, label_lines): (Vec<LabelLine>, Vec<LabelLine>) = if demo {
             Default::default()
         } else {
@@ -2024,7 +2265,8 @@ impl HiTechCloudMail {
         let proton = !demo && bar.proton();
         let (label_lines, tag_lines): (Vec<LabelLine>, Vec<LabelLine>) = label_lines
             .into_iter()
-            .partition(|(row, ..)| !row.label.tag);
+            // Under All inboxes, they stay with their account's folders.
+            .partition(|(row, ..)| bar.every || !row.label.tag);
         // An IMAP account that keeps tags has the section with none yet, to make the first
         // (`keyboard::Sidebar::titled`).
         let tags_toggle = bar.titled("tags").then(|| {
@@ -2047,11 +2289,17 @@ impl HiTechCloudMail {
             .then(|| self.section_toggle(t, "shared", t!("sidebar-section-shared"), &cursor, cx));
         // An open label inside the inbox keeps the Inbox row with it in a folded section.
         let inbox_kept = inbox_lines.iter().any(|(row, ..)| row.kept);
-        let inbox_head = (!demo && holds.is_none() && bar.inbox_has_labels()).then(|| {
-            let key = inbox_key.clone();
-            let kept = label_lines
-                .iter()
-                .any(|(row, ..)| row.label.inbox && row.kept);
+        let inbox_head = |at: usize,
+                          section: &'static str,
+                          lines: &[LabelLine],
+                          say_folder: bool,
+                          cx: &mut Context<Self>|
+         -> Option<AnyElement> {
+            if demo || holds.is_some() || !bar.inbox_has_labels(section) {
+                return None;
+            }
+            let (key, inbox_folded) = (bar.inbox_fold_key(section), bar.inbox_folded(section));
+            let kept = lines.iter().any(|(row, ..)| row.label.inbox && row.kept);
             let row = nav_in(
                 t,
                 "inbox",
@@ -2062,14 +2310,14 @@ impl HiTechCloudMail {
                 0.,
                 Some(self.fold_arrow(
                     t,
-                    ("inbox-fold", 0),
-                    &inbox_key,
+                    ("inbox-fold", 2 + at),
+                    &key,
                     inbox_folded,
                     say_folder,
                     cx,
                 )),
             )
-            .id("inbox-labels")
+            .id(("inbox-labels", at))
             // The labels inside the inbox are a level in from it.
             .map(|d| tree_item(d, self.title(View::Inbox), 2, false, None))
             .aria_expanded(!inbox_folded)
@@ -2082,8 +2330,107 @@ impl HiTechCloudMail {
                 this.toggle_label_fold(&key, cx)
             })
             .into_any_element();
-            self.fold_row("labels", kept, 930, row)
-        });
+            self.fold_row(section, kept, 3000 + at, row)
+        };
+        // Under All inboxes, each account's labels in a section of their own, under its name.
+        let (every_lines, label_lines) = if bar.every {
+            (label_lines, Vec::new())
+        } else {
+            (Vec::new(), label_lines)
+        };
+        // "2 hidden": shows the section's hidden mailboxes (or labels) for now, or hides them again.
+        let hidden_row = |key: &'static str, cx: &Context<Self>| -> Option<AnyElement> {
+            let count = bar.hidden_rows(key).len();
+            // Settings › Appearance › Sidebar can leave it out.
+            if count == 0 || !self.section_open(key) || !self.sidebar_prefs.hidden_row {
+                return None;
+            }
+            let showing = self.revealing.contains(&key);
+            Some(
+                // Drawn as a mailbox row is, so it is the same size as those around it.
+                nav(
+                    t,
+                    "eye",
+                    &if showing {
+                        t!("sidebar-hide-again").to_string()
+                    } else {
+                        t!("sidebar-hidden", n = count).to_string()
+                    },
+                    None,
+                    false,
+                    Some(if showing { t.text3 } else { t.text2 }),
+                )
+                .id(("sidebar-hidden", view_key_for_section(key)))
+                // Its words, and whether the hidden mailboxes show for now.
+                .role(gpui::Role::Button)
+                .aria_label(if showing {
+                    t!("sidebar-hide-again")
+                } else {
+                    t!("sidebar-hidden", n = count)
+                })
+                .aria_expanded(showing)
+                // Right-click: show one of them again, or them all, or Settings.
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                        this.menu_at =
+                            (from_screen(event.position.x), from_screen(event.position.y));
+                        this.menu_dismissed = None;
+                        this.toggle_menu(Menu::Hidden(key), window, cx);
+                    }),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if this.revealing.contains(&key) {
+                        this.revealing.retain(|s| *s != key);
+                    } else {
+                        this.revealing.push(key);
+                    }
+                    cx.notify();
+                }))
+                .into_any_element(),
+            )
+        };
+        let of_accounts: Vec<AnyElement> = if bar.every {
+            let accounts: Vec<hitechcloud_mail_core::settings::AccountRef> =
+                self.settings.space_accounts().cloned().collect();
+            (accounts.iter().enumerate())
+                .map(|(at, account)| {
+                    let section = keyboard::account_section(&account.id);
+                    let lines: Vec<LabelLine> = (every_lines.iter())
+                        .filter(|(row, ..)| bar.label_list_of(row.label.view) == section)
+                        .cloned()
+                        .collect();
+                    let folders = self.has_folders(&account.id);
+                    let head = inbox_head(at, section, &lines, folders, cx);
+                    let title = self.account_labels_title(t, account, section, &cursor, cx);
+                    let rows: Vec<AnyElement> = (lines.into_iter())
+                        .filter_map(|line| {
+                            let folder = folders && !line.0.label.tag;
+                            self.label_in_view(t, line, false, folder, &cursor, section, 2, cx)
+                        })
+                        .collect();
+                    // Conversations of another account are dragged: none of it takes them.
+                    let refuses = cx.has_active_drag()
+                        && (self.dragged_from.as_ref())
+                            .is_some_and(|from| from.iter().any(|a| *a != account.id));
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_none()
+                        .when(refuses, |d| d.opacity(REFUSES))
+                        .child(title)
+                        .children(head)
+                        .children(rows)
+                        .children(hidden_row(section, cx))
+                        .into_any_element()
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let own_head = (!bar.every)
+            .then(|| inbox_head(0, "labels", &label_lines, say_folder, cx))
+            .flatten();
         let mailbox = |view: View, icon_name: &'static str, count: Option<String>| {
             // A folded section still shows the mailbox that is open.
             let section: &'static str = match view.base() {
@@ -2097,7 +2444,7 @@ impl HiTechCloudMail {
             let title = self.title(view);
             // The Subscriptions page is over it: that one's row is lit.
             let selected = self.mailbox == view && !bar.subscriptions_open;
-            // Its count is its unread (not Drafts' or Scheduled's total). Spam keeps
+            // Its count is its unread (not Drafts', Scheduled's or Reminders' total). Spam keeps
             // its count but not the bold: unread there is almost always junk.
             let unread = count.is_some() && super::mailbox::in_split(view.base());
             let look: crate::glide::Look = {
@@ -2164,6 +2511,7 @@ impl HiTechCloudMail {
                 holds != Some(section),
                 None,
                 None,
+                None,
                 hover,
                 cx,
             );
@@ -2197,7 +2545,7 @@ impl HiTechCloudMail {
                             .map(|n| n.to_string()),
                     )
                 }
-                View::Starred => ("star", None),
+                View::Starred => (crate::flags::icon("star"), None),
                 View::Important => ("pulse", None),
                 View::Snoozed => ("clock", fake("3")),
                 View::Reminders => ("bell", fake("2")),
@@ -2228,6 +2576,10 @@ impl HiTechCloudMail {
                     "clock-arrow-up",
                     crate::scheduled_box::count(self.waiting_listed(view.is_every()).len()),
                 );
+            }
+            // What waits there, every account's in both.
+            if view.base() == View::Reminders && !demo {
+                return ("bell", crate::scheduled_box::count(self.reminder_count()));
             }
             if view.is_every() && !matches!(view.base(), View::Done | View::Files) {
                 let (icon_name, _) = look_own(view.base());
@@ -2266,6 +2618,7 @@ impl HiTechCloudMail {
                 holds != Some("mailbox"),
                 None,
                 None,
+                None,
                 t.hover,
                 cx,
             );
@@ -2293,62 +2646,33 @@ impl HiTechCloudMail {
             }
             rows
         };
-        // "2 hidden": shows the section's hidden mailboxes for now, or hides them again.
-        let hidden_row = |key: &'static str, cx: &Context<Self>| -> Option<AnyElement> {
-            let count = bar.hidden_rows(key).len();
-            // Settings › Appearance › Sidebar can leave it out.
-            if count == 0 || !self.section_open(key) || !self.sidebar_prefs.hidden_row {
-                return None;
-            }
-            let showing = self.revealing.contains(&key);
-            Some(
-                // Drawn as a mailbox row is, so it is the same size as those around it.
-                nav(
-                    t,
-                    "eye",
-                    &if showing {
-                        t!("sidebar-hide-again").to_string()
-                    } else {
-                        t!("sidebar-hidden", n = count).to_string()
-                    },
-                    None,
-                    false,
-                    Some(if showing { t.text3 } else { t.text2 }),
-                )
-                .id(("sidebar-hidden", view_key_for_section(key)))
-                // Its words, and whether the hidden mailboxes show for now.
-                .role(gpui::Role::Button)
-                .aria_label(if showing {
-                    t!("sidebar-hide-again")
-                } else {
-                    t!("sidebar-hidden", n = count)
-                })
-                .aria_expanded(showing)
-                // Right-click: show one of them again, or them all, or Settings.
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
-                        this.menu_at =
-                            (from_screen(event.position.x), from_screen(event.position.y));
-                        this.menu_dismissed = None;
-                        this.toggle_menu(Menu::Hidden(key), window, cx);
-                    }),
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    if this.revealing.contains(&key) {
-                        this.revealing.retain(|s| *s != key);
-                    } else {
-                        this.revealing.push(key);
-                    }
-                    cx.notify();
-                }))
-                .into_any_element(),
-            )
-        };
         let split_rows = section_rows("split");
-        let mailbox_rows = section_rows("mailbox");
+        // Reply later, first among the mailboxes while anything is on the pile.
+        let later_row = bar.later.then(|| {
+            let (title, open) = (t!("reply-later-title"), bar.later_open);
+            let waiting = self.later_count();
+            let count = (waiting > 0).then(|| waiting.to_string());
+            let said = count_said(count.as_deref(), false);
+            let row = nav(t, "reply", &title, count, open, None)
+                .id("sidebar-reply-later")
+                .debug_selector(|| "sidebar-reply-later".into())
+                .map(|d| tree_item(d, title, level("mailbox"), open, said))
+                .map(|d| self.keyed_row(d, &cursor, &SidebarRow::ReplyLater))
+                .press(t)
+                .on_click(cx.listener(|this, _, _, cx| this.open_later(cx)));
+            let row = self
+                .cursor_on(row, t, &cursor, SidebarRow::ReplyLater, open, NAV_RADIUS)
+                .into_any_element();
+            self.fold_row("mailbox", open, 932, row)
+        });
+        let mailbox_rows: Vec<AnyElement> = (later_row.flatten().into_iter())
+            .chain(section_rows("mailbox"))
+            .collect();
         let split_hidden = hidden_row("split", cx);
         let mailbox_hidden = hidden_row("mailbox", cx);
+        let mut labels_hidden = (!bar.every && !demo)
+            .then(|| hidden_row("labels", cx))
+            .flatten();
 
         // The sample mail's own rows (screenshots), as a mailbox's are drawn and named.
         let demo_row = |id: usize,
@@ -2381,7 +2705,7 @@ impl HiTechCloudMail {
                         "inbox",
                         &t!("sidebar-all-inboxes"),
                         Some(all_unread).filter(|n| *n > 0).map(|n| n.to_string()),
-                        self.mailbox.is_every(),
+                        every_shown,
                         None,
                     )
                     .when(all_unread > 0, bold)
@@ -2390,13 +2714,7 @@ impl HiTechCloudMail {
                     .map(|d| {
                         let said = (all_unread > 0)
                             .then(|| t!("system-taskbar-unread", n = all_unread as u64));
-                        tree_item(
-                            d,
-                            t!("sidebar-all-inboxes"),
-                            1,
-                            self.mailbox.is_every(),
-                            said,
-                        )
+                        tree_item(d, t!("sidebar-all-inboxes"), 1, every_shown, said)
                     })
                     .map(|d| self.keyed_row(d, &cursor, &SidebarRow::AllInboxes))
                     .press(t)
@@ -2424,7 +2742,7 @@ impl HiTechCloudMail {
                             t,
                             &cursor,
                             SidebarRow::AllInboxes,
-                            self.mailbox.is_every(),
+                            every_shown,
                             NAV_RADIUS,
                         )
                     }),
@@ -2469,28 +2787,52 @@ impl HiTechCloudMail {
                 ))
             })
             .children(split_hidden)
-            .child(mailbox_toggle)
-            .children(mailbox_rows)
-            .children(mailbox_hidden)
+            // The first smart mailbox is made here; then they have a section, with its own +.
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .child(labels_toggle.flex_1())
-                    .when(!demo && self.connection.is_some(), |d| {
-                        d.child(self.new_label_button(
-                            t,
-                            "new-label-sidebar",
-                            if say_folder {
-                                t!("sidebar-new-folder")
-                            } else {
-                                t!("sidebar-new-label")
-                            },
-                            |this, cx| this.open_label_sheet(LabelSheet::New { apply: false }, cx),
-                            cx,
-                        ))
+                    .child(mailbox_toggle.flex_1())
+                    .when(bar.smart.is_empty(), |d| {
+                        d.child(new_smart("new-smart-first", cx))
                     }),
             )
+            .children(mailbox_rows)
+            .children(mailbox_hidden)
+            .when(!bar.smart.is_empty(), |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .child(smart_toggle.flex_1())
+                        .child(new_smart("new-smart-sidebar", cx)),
+                )
+            })
+            .children(smart_rows)
+            .children(of_accounts)
+            .when(!bar.every, |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .child(labels_toggle.flex_1())
+                        .when(!demo && self.connection.is_some(), |d| {
+                            d.child(self.new_label_button(
+                                t,
+                                "new-label-sidebar",
+                                if say_folder {
+                                    t!("sidebar-new-folder")
+                                } else {
+                                    t!("sidebar-new-label")
+                                },
+                                |this, cx| {
+                                    this.open_label_sheet(LabelSheet::New { apply: false }, cx)
+                                },
+                                cx,
+                            ))
+                        }),
+                )
+            })
             .when(demo, |d| {
                 d.children(demo_row(
                     920,
@@ -2526,17 +2868,18 @@ impl HiTechCloudMail {
                 ))
             })
             .when(!demo, |d| {
-                // In the order dragged (each account its own). Under All inboxes, every
-                // account's labels by name, with no count and nothing to rename.
+                // In the order dragged (each account its own).
                 // As a tree: nested labels under theirs, in their colour, folding away.
                 // Those inside the inbox are under the Inbox row; with none to be under,
                 // they come first, under a row of the inbox's own that folds them.
                 // One dragged past them can go inside them too, so they do not make room for it:
                 // a line, or the row lit, says where it goes (`drag_labels`).
-                d.children(inbox_head.flatten())
+                d.children(own_head)
                     .children(label_lines.into_iter().filter_map(|line| {
                         self.label_in_view(t, line, false, say_folder, &cursor, "labels", 2, cx)
                     }))
+                    // Folders and tags hidden are both the labels': after the tags, if any.
+                    .when(!bar.titled("tags"), |d| d.children(labels_hidden.take()))
             })
             // Proton Mail Bridge's labels: a section of their own, under its folders.
             .when_some(tags_toggle, |d, toggle| {
@@ -2573,6 +2916,7 @@ impl HiTechCloudMail {
                 .children(tag_lines.into_iter().filter_map(|line| {
                     self.label_in_view(t, line, flat, false, &cursor, "tags", 2, cx)
                 }))
+                .children(labels_hidden.take())
             })
             // The shared mailboxes: each one's row, then its folders.
             .when_some(shared_toggle, |d, toggle| {
@@ -2618,7 +2962,12 @@ impl HiTechCloudMail {
                     "tags" if !proton => t!("sidebar-section-tags"),
                     "labels" | "tags" => t!("sidebar-section-labels"),
                     "shared" => t!("sidebar-section-shared"),
-                    _ => t!("sidebar-section-mailbox"),
+                    "smart" => t!("sidebar-section-smart"),
+                    _ => (self.settings.space_accounts())
+                        .find(|a| keyboard::account_section(&a.id) == key)
+                        .map_or(t!("sidebar-section-mailbox"), |account| {
+                            self.account_labels_name(account, cx)
+                        }),
                 };
                 (key, title)
             })
@@ -3287,6 +3636,13 @@ pub(super) struct LabelsSeen {
     count: usize,
 }
 
+impl LabelsSeen {
+    /// Labels are renamed, and may have new ids: none of the rows drawn next has come in.
+    pub(super) fn renamed(&mut self) {
+        self.rows.clear();
+    }
+}
+
 /// The height of a sidebar row (folding animates rows to and from it).
 pub(super) const NAV_ROW: f32 = 30.;
 
@@ -3376,20 +3732,24 @@ fn lifted_row(
     crate::glide::lifted(row.into_any_element(), size, NAV_RADIUS, lift, &t)
 }
 
-/// Every account's labels (`listing::labels_by_name`) that each account having them chose
-/// for Archive (`archive`, by account id), by index.
-fn chosen_by_all(
-    labels: &[hitechcloud_mail_core::listing::NamedLabel],
-    archive: impl Fn(&str) -> Option<String>,
-) -> Vec<usize> {
-    (labels.iter().enumerate())
-        .filter(|(_, label)| {
-            !label.ids.is_empty()
-                && (label.ids.iter())
-                    .all(|(account, id)| archive(account).as_deref() == Some(id.as_str()))
-        })
-        .map(|(index, _)| index)
-        .collect()
+/// An account's picture in the title of its labels under All inboxes.
+const TITLE_FACE: f32 = 14.;
+
+/// How the labels of an account look while conversations they do not take are dragged.
+const REFUSES: f32 = 0.35;
+
+/// What tells one of `every_labels` from the others: its account, and its id there.
+pub(super) fn every_label_key(label: &hitechcloud_mail_core::listing::NamedLabel) -> String {
+    (label.ids.first()).map_or_else(String::new, |(account, id)| format!("{account}\n{id}"))
+}
+
+/// Whether `label` is the one kept as `key` (`every_label_key`), or by its name alone, as
+/// kept before each account's were listed apart.
+pub(super) fn is_every_label(
+    label: &hitechcloud_mail_core::listing::NamedLabel,
+    key: &str,
+) -> bool {
+    every_label_key(label) == key || label.name.eq_ignore_ascii_case(key)
 }
 
 /// The list a label drawn in `section` moves in (`glide::slot`): Proton Mail Bridge's labels
@@ -3397,6 +3757,8 @@ fn chosen_by_all(
 fn label_list(section: &'static str) -> &'static str {
     match section {
         "tags" | "shared" => section,
+        // An account's under All inboxes: among its own.
+        _ if keyboard::lists_labels(section) => section,
         _ => "labels",
     }
 }
@@ -3407,7 +3769,8 @@ fn label_list(section: &'static str) -> &'static str {
 /// mailbox's folders (section "shared") keep its order: they are not dragged, only dropped
 /// on, by conversations of that mailbox (`shared`, `drag_threads::accepts`). With `nests`, a
 /// label, where another goes depends on where it is let go on the row (`drag_labels`):
-/// whether its own labels show under it, and where the row is.
+/// whether its own labels show under it, and where the row is. A label under All inboxes
+/// (`account`, whose it is) takes conversations of its own account only.
 #[allow(clippy::too_many_arguments)]
 fn draggable(
     row: Stateful<Div>,
@@ -3418,6 +3781,7 @@ fn draggable(
         std::rc::Rc<std::cell::Cell<gpui::Bounds<gpui::Pixels>>>,
     )>,
     shared: Option<String>,
+    account: Option<String>,
     hover: Hsla,
     cx: &Context<HiTechCloudMail>,
 ) -> Stateful<Div> {
@@ -3439,6 +3803,7 @@ fn draggable(
                 .zip(onto.view())
                 .is_some_and(|(d, onto)| {
                     drag_threads::accepts(onto, shared.as_deref(), d.shared.as_deref())
+                        && account.as_deref().is_none_or(|account| d.all_of(account))
                         && (!d.drafts || drag_threads::takes_drafts(onto))
                 })
     })
@@ -3484,8 +3849,11 @@ pub(super) fn view_key_for_section(key: &str) -> usize {
         "tags" => 4,
         // The shared mailboxes, after both.
         "shared" => 5,
+        "smart" => 6,
         // Its own: shared with Labels, a click on either title went astray.
-        _ => 3,
+        "accounts" => 3,
+        // An account's labels, under All inboxes.
+        _ => crate::glide::key_of(key) as usize,
     }
 }
 
@@ -3868,7 +4236,7 @@ mod window_tests;
 
 #[cfg(test)]
 mod tests {
-    use super::{chosen_by_all, every_label_unread, fit_by};
+    use super::{every_label_unread, fit_by};
     use hitechcloud_mail_core::listing::NamedLabel;
     use std::collections::HashMap;
 
@@ -3916,29 +4284,6 @@ mod tests {
         assert_eq!(fit_by(name, 10., width), "Health +…");
         assert_eq!(fit_by(name, 20., width), "Health + Fitness/Gr…");
         assert_eq!(fit_by(name, 40., width), name);
-    }
-
-    #[test]
-    fn under_all_inboxes_a_label_is_left_out_only_where_every_account_chose_it_for_archive() {
-        let named = |name: &str, ids: &[(&str, &str)]| NamedLabel {
-            name: name.into(),
-            ids: ids
-                .iter()
-                .map(|(a, l)| (a.to_string(), l.to_string()))
-                .collect(),
-        };
-        let labels = [
-            named("Google Archive", &[("gmail", "Label_7")]),
-            named("Archive", &[("gmail", "Label_9"), ("work", "Archive")]),
-            named("Notes", &[("gmail", "Label_1")]),
-        ];
-        let chosen = |account: &str| match account {
-            "gmail" => Some("Label_7".to_string()),
-            "work" => Some("Archive".to_string()),
-            _ => None,
-        };
-        // "Archive" is the work account's choice but the Gmail account's own label.
-        assert_eq!(chosen_by_all(&labels, chosen), [0]);
     }
 }
 

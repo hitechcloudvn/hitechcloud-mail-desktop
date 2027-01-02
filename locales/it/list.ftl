@@ -27,7 +27,8 @@ list-mark-done = Segna come fatto
 list-move-to-inbox = Sposta in Posta in arrivo
 list-read-or-unread = Letto o da leggere
 list-star = Speciale
-list-label = Etichetta
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Ricevuto
 list-move-to = Sposta in
 list-snooze = Posticipa
 list-spam = Spam
@@ -132,7 +133,7 @@ list-section-rest = TUTTO IL RESTO
 
 ## Dragging threads
 
-list-drag-other-account = Quelle conversazioni appartengono a un altro account.
+list-drag-other-account = Quelle conversazioni appartengono a un altro account, e questo non può riceverle.
 list-drag-already-in-inbox = Già in Posta in arrivo.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Io
