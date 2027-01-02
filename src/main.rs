@@ -232,6 +232,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "minus",
     "square",
     "detach",
+    "tab",
     "attach",
     "pop-out",
     "dock",

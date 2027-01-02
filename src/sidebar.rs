@@ -1749,39 +1749,41 @@ impl HiTechCloudMail {
         let hidden = (selected || !self.revealing.is_empty())
             && role.is_none()
             && self.sidebar_now().is_hidden(view);
-        let row = nav_in(rail, t, icon_name, &shown, count, selected, tint, indent, after)
-            .when(unread, bold)
-            .when(hidden, |d| d.opacity(0.5))
-            .id(("mailbox", view_key(view)))
-            .debug_selector(move || format!("sidebar-label-{}", view_key(view)))
-            // Its whole name, as deep in the tree as it is drawn in (`level` at the top of its
-            // section), and whether those under it show.
-            .map(|d| {
-                self.tree_item(
-                    t,
-                    d,
-                    name.clone(),
-                    level + label.depth + under as usize,
-                    selected,
-                    said,
-                )
-            })
-            .map(|d| self.keyed_row(d, cursor, &SidebarRow::Mailbox(view)))
-            .when(label.parent, |d| {
-                let key = label.fold_key.clone();
-                fold_actions(
-                    d.aria_expanded(!label.folded),
-                    !label.folded,
-                    cx,
-                    move |this, cx| this.toggle_label_fold(&key, cx),
-                )
-            })
-            .on_click(cx.listener(move |this, _, _, cx| this.select_mailbox(view, cx)))
-            // Right-click (or Shift+F10 on it): rename, move or delete the label; under All
-            // inboxes, delete it from the accounts picked. Not one the server keeps
-            // (`Label::fixed`), nor a shared mailbox's own Inbox or Sent.
-            .map(|d| self.menu_row(d, view, cursor, cx))
-            .press(t);
+        let row = nav_in(
+            rail, t, icon_name, &shown, count, selected, tint, indent, after,
+        )
+        .when(unread, bold)
+        .when(hidden, |d| d.opacity(0.5))
+        .id(("mailbox", view_key(view)))
+        .debug_selector(move || format!("sidebar-label-{}", view_key(view)))
+        // Its whole name, as deep in the tree as it is drawn in (`level` at the top of its
+        // section), and whether those under it show.
+        .map(|d| {
+            self.tree_item(
+                t,
+                d,
+                name.clone(),
+                level + label.depth + under as usize,
+                selected,
+                said,
+            )
+        })
+        .map(|d| self.keyed_row(d, cursor, &SidebarRow::Mailbox(view)))
+        .when(label.parent, |d| {
+            let key = label.fold_key.clone();
+            fold_actions(
+                d.aria_expanded(!label.folded),
+                !label.folded,
+                cx,
+                move |this, cx| this.toggle_label_fold(&key, cx),
+            )
+        })
+        .on_click(cx.listener(move |this, _, _, cx| this.select_mailbox(view, cx)))
+        // Right-click (or Shift+F10 on it): rename, move or delete the label; under All
+        // inboxes, delete it from the accounts picked. Not one the server keeps
+        // (`Label::fixed`), nor a shared mailbox's own Inbox or Sent.
+        .map(|d| self.menu_row(d, view, cursor, cx))
+        .press(t);
         // Under All inboxes, whose label it is: it takes that account's conversations.
         let account = (self.every_labels.get(index).filter(|_| !own))
             .and_then(|l| Some(l.ids.first()?.0.clone()));

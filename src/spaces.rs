@@ -348,7 +348,7 @@ impl HiTechCloudMail {
 
     /// Opens a Space's landing: its account (switched to as a click on its row does), then
     /// its mailbox.
-    fn land(&mut self, landing: Landing, cx: &mut Context<Self>) {
+    pub(super) fn land(&mut self, landing: Landing, cx: &mut Context<Self>) {
         let switching = landing.account != self.account_id;
         if switching {
             self.switch_account(landing.account.clone(), cx);

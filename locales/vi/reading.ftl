@@ -18,6 +18,9 @@ reading-back-to-list = Về danh sách
 reading-toggle-list = Hiện hoặc ẩn danh sách thư
 reading-edit-draft = Sửa thư nháp
 reading-edit-draft-tip = Mở thư nháp này để soạn tiếp
+# The conversations kept open over the reading pane.
+reading-tabs = Thẻ
+reading-tab-close = Đóng thẻ
 reading-previous-thread = Cuộc trò chuyện trước
 reading-next-thread = Cuộc trò chuyện sau
 
