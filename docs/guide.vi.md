@@ -32,6 +32,8 @@ Chi tiết từng loại tài khoản: [Connecting your mail](accounts.md) (ti�
 - `J` và `K` chuyển giữa các cuộc trò chuyện, `Enter` mở.
 - Mỗi thư gập lại một dòng; bấm để mở. Menu ở góc phải mỗi thư có trả lời, chuyển tiếp và xem chi tiết.
 - Thư hiện đúng định dạng gốc. Muốn chặn ảnh từ xa, tắt **Cài đặt › Đọc thư › Tải ảnh từ xa**. Thư trong Thư rác luôn chờ bạn đồng ý mới tải ảnh.
+- `⇧O`, bấm chuột giữa hoặc `⌥`-bấm vào một cuộc trò chuyện để mở trong **thẻ** ở trên khung đọc. `⌘W` đóng thẻ đang xem.
+- `⌥⌘F` tìm chữ trong cuộc trò chuyện đang mở.
 - **Nhóm hộp thư đến** tách Cá nhân, Thông báo, Bản tin, hoặc Quan trọng và Khác. Bật ở trang của tài khoản trong **Cài đặt › Tài khoản**.
 
 ## Sắp xếp
@@ -54,6 +56,9 @@ Không nhớ phím nào? Bấm `⌘K` rồi gõ tên việc cần làm.
 
 - **Bộ lọc** (Cài đặt › Bộ lọc) xử lý thư mới ngay khi đến: bỏ qua hộp thư đến, đánh dấu đã đọc, gắn sao, gắn nhãn, chuyển hoặc xoá.
 - **Người gác cổng** (Cài đặt › Quyền riêng tư và bảo mật) giữ thư đầu tiên từ người lạ ở ngoài, không thông báo, cho đến khi bạn nhận hoặc chặn.
+- **Trả lời sau** (`⇧R`) gom những thư cần trả lời vào một mục ở đầu thanh bên. Mở mục đó rồi chọn **Trả lời lần lượt**.
+- **Hộp thư thông minh** giữ một tìm kiếm ở thanh bên. Bấm `+` cạnh mục hộp thư để tạo; thư vẫn nằm ở chỗ cũ.
+- `V` chuyển được thư sang thư mục của tài khoản khác trong cùng không gian.
 - **Đăng ký nhận thư** liệt kê mọi bản tin bạn nhận, để huỷ từng cái hoặc nhiều cái cùng lúc.
 
 ![Danh sách đăng ký nhận thư](../.github/assets/screens/vi-subscriptions-light.png)
@@ -75,6 +80,7 @@ Bấm `/`. Kết quả từ thư trên máy hiện ngay khi gõ, kết quả t�
 - `C` viết thư mới, `R` trả lời, `A` trả lời tất cả, `F` chuyển tiếp.
 - Thư nháp tự lưu. Kéo tệp vào cửa sổ để đính kèm (tối đa 25 MB).
 - Sau khi bấm **Gửi** bạn có vài giây để hoàn tác.
+- `T` rồi `1` đến `9` trả lời bằng mẫu thư. Mẫu thư tự điền tên và ngày với các biến như `{{to_first_name}}`.
 - **Gửi sau** hẹn giờ gửi. Máy của bạn gửi thư khi đến giờ, nên ứng dụng cần đang mở; nếu không, thư được gửi khi bạn mở lại.
 - Nút ổ khoá ký số hoặc mã hoá thư bằng S/MIME hay OpenPGP, khi tài khoản đã có chứng chỉ hoặc khoá.
 
@@ -100,9 +106,15 @@ Cả ba đều tắt cho đến khi bạn bật.
 
 ## Giao diện
 
-**Cài đặt › Giao diện** có mười bộ màu, mỗi bộ có bản sáng và tối, cỡ chữ, cỡ giao diện và mật độ danh sách. Ngôn ngữ đổi ở **Cài đặt › Chung › Ngôn ngữ**.
+**Cài đặt › Giao diện** có mười bộ màu, mỗi bộ có bản sáng và tối, cỡ chữ, cỡ giao diện và mật độ danh sách. **Bố cục có sẵn** xếp ứng dụng gần giống Gmail, Apple Mail hoặc Outlook.
+
+Kéo mép phải của thanh bên vào trong, hoặc bấm `⌥⌘B`, để thu thanh bên còn biểu tượng. Làm lại lần nữa để hiện tên. Ngôn ngữ đổi ở **Cài đặt › Chung › Ngôn ngữ**.
 
 ![Cài đặt giao diện](../.github/assets/screens/vi-appearance-light.png)
+
+## Cài cho nhiều máy
+
+Người quản trị xem [Triển khai cho tổ chức](vi/TRIEN-KHAI.md).
 
 ## Cần giúp?
 

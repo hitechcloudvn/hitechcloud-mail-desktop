@@ -230,8 +230,10 @@ signs it, so no certificate is needed. It can't be installed as it is.
 
 - `identity.json` holds the app's name and publisher from Partner Center (Product management ›
   Product identity). They are not secret, and must match to the letter.
-- The Store wants `x.y.z.0` and no leading 0: `0.1.91-hitechcloud.4` is `1.1.9104.0` there
-  (`pack.ps1`).
+- The Store wants `x.y.z.0` and no leading 0: `1.1.0` is `2.1.0.0` there, and the
+  next `1.1.1` is `2.1.100.0` (`version.ps1`). The first number is always one more: the Store
+  already had `0.1.91-hitechcloud.5` as `1.1.9105.0`, and takes only higher ones.
+  `version-tests.ps1` tries this on each run.
 - `src/store_windows.rs` says what the program does differently in a package: its files are in
   `%LOCALAPPDATA%\Packages\<family>\LocalState`, apart from an installer's copy, which it does
   not take accounts over from (use Settings › Backup); links, `.eml` files, toasts and opening at login

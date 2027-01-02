@@ -1,6 +1,6 @@
 # Giới thiệu HiTechCloud Mail cho máy tính
 
-Tài liệu này nói HiTechCloud Mail là gì, dành cho ai, làm được gì và chưa làm được gì. Nội dung ứng với phiên bản 0.1.91-hitechcloud.4.
+Tài liệu này nói HiTechCloud Mail là gì, dành cho ai, làm được gì và chưa làm được gì. Nội dung ứng với phiên bản 1.1.0.
 
 ## HiTechCloud Mail là gì
 
@@ -40,19 +40,19 @@ Mã nguồn công khai tại [github.com/hitechcloudvn/hitechcloud-mail-desktop]
 
 ## Các nhóm tính năng
 
-**Đọc thư.** Thư trao đổi qua lại được gộp thành cuộc trò chuyện. Thư hiện đúng định dạng gốc, hoặc ở chế độ đọc đơn giản. Ảnh từ xa có thể tắt.
+**Đọc thư.** Thư trao đổi qua lại được gộp thành cuộc trò chuyện. Thư hiện đúng định dạng gốc, hoặc ở chế độ đọc đơn giản. Ảnh từ xa có thể tắt. Có thể giữ vài cuộc trò chuyện trong thẻ để đọc qua lại.
 
-**Sắp xếp.** Mỗi thao tác thường dùng có một phím: `E` đánh dấu xong, `H` tạm ẩn, `V` chuyển, `L` gắn nhãn. Có bộ lọc, thao tác nhanh, quy tắc màu, ghi chú riêng và gộp thư theo người gửi.
+**Sắp xếp.** Mỗi thao tác thường dùng có một phím: `E` đánh dấu xong, `H` tạm ẩn, `V` chuyển, `L` gắn nhãn. Có bộ lọc, thao tác nhanh, quy tắc màu, ghi chú riêng, gộp thư theo người gửi, hộp thư thông minh, và chuyển hoặc chép thư giữa các tài khoản trong cùng không gian.
 
 **Tìm kiếm.** Kết quả từ thư trên máy hiện khi bạn đang gõ, kết quả từ máy chủ hiện sau. Có thể dùng toán tử như `from:`, `has:attachment`, `newer_than:`.
 
-**Soạn và gửi.** Hoàn tác gửi, gửi sau, mẫu thư, chữ ký, địa chỉ gửi khác, ký số và mã hoá bằng S/MIME hoặc OpenPGP.
+**Soạn và gửi.** Hoàn tác gửi, gửi sau, Trả lời sau, mẫu thư tự điền tên và ngày, đánh dấu mức quan trọng cao, chữ ký, địa chỉ gửi khác, ký số và mã hoá bằng S/MIME hoặc OpenPGP.
 
 **An toàn.** Dấu người gửi đã xác minh, kiểm tra chữ ký số, cảnh báo lừa đảo, Người gác cổng giữ thư của người lạ.
 
 **Trợ giúp và kết nối.** Trợ giúp viết, trợ lý MCP và REST API. Cả ba đều tắt cho đến khi bạn bật.
 
-**Giao diện.** 10 bộ màu có sẵn, bản sáng và tối, 26 ngôn ngữ. Bản tiếng Việt dịch đủ 3.488 trên 3.488 dòng chữ.
+**Giao diện.** 10 bộ màu có sẵn, bản sáng và tối, bố cục gần giống Gmail, Apple Mail và Outlook, thanh bên thu gọn còn biểu tượng, 26 ngôn ngữ. Bản tiếng Việt dịch đủ 3.738 trên 3.738 dòng chữ.
 
 ## Loại tài khoản dùng được
 
@@ -68,8 +68,9 @@ Mã nguồn công khai tại [github.com/hitechcloudvn/hitechcloud-mail-desktop]
 
 ## Giới hạn hiện nay
 
-- Đây là **bản alpha**. Có thể còn lỗi, nên hãy giữ đường vào webmail.
+- Ứng dụng **còn đang phát triển**. Có thể còn lỗi, nên hãy giữ đường vào webmail.
 - Bản dựng **chưa được Apple hay Microsoft ký**. Bản Mac chỉ ký tạm trên máy dựng và chưa qua khâu kiểm duyệt của Apple. Hệ điều hành có thể cảnh báo khi mở lần đầu.
+- **Chưa có chính sách quản trị tập trung**: người quản trị không khoá được cài đặt trên máy người dùng. Xem [Triển khai](TRIEN-KHAI.md).
 - Ứng dụng **chưa tự cập nhật**. Bạn tải bản mới ở trang phát hành; trên Mac có thể dùng Homebrew.
 - **Không hỗ trợ POP3**, và không hỗ trợ Exchange qua EWS hoặc ActiveSync.
 - **Gửi sau** chạy trên máy của bạn. Ứng dụng phải đang mở khi đến giờ gửi.

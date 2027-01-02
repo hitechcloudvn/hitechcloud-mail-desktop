@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng HiTechCloud Mail
 
-Hướng dẫn này dành cho người dùng bản Mac, Windows và Linux, phiên bản 0.1.91-hitechcloud.4. Tên nút và tên mục được ghi đúng như trong giao diện tiếng Việt của ứng dụng.
+Hướng dẫn này dành cho người dùng bản Mac, Windows và Linux, phiên bản 1.1.0. Tên nút và tên mục được ghi đúng như trong giao diện tiếng Việt của ứng dụng.
 
 Phím trong tài liệu viết theo bàn phím Mac. Trên Windows và Linux, dùng `Ctrl` thay cho `⌘` và `Alt` thay cho `⌥`. Trong ứng dụng, bấm `?` để xem mọi phím tắt.
 
@@ -22,7 +22,7 @@ Tải tệp cài ở [trang phát hành](https://github.com/hitechcloudvn/hitech
 | Windows, bản mang theo | Windows 10 hoặc 11, 64 bit | `HiTechCloudMail-Portable-<bản>.zip` |
 | Ubuntu, Debian | Ubuntu 24.04 trở lên | `hitechcloud_mail_<bản>_<kiến trúc>.deb` |
 | Fedora, openSUSE | Fedora 40 trở lên, openSUSE Tumbleweed | `hitechcloud-mail-<bản>-1.<kiến trúc>.rpm` |
-| Linux khác | glibc 2.35 trở lên | Tệp AppImage hoặc tarball |
+| Linux khác | glibc 2.35 trở lên cho AppImage, 2.39 cho tarball | Tệp AppImage hoặc tarball |
 
 ### Trên Mac
 
@@ -65,6 +65,8 @@ gh attestation verify <tệp> --repo hitechcloudvn/hitechcloud-mail-desktop
 ```
 
 ### Cập nhật và gỡ cài đặt
+
+Từ bản 1.1.0, số phiên bản không còn đuôi `-hitechcloud.N`. Người quản trị cài cho nhiều máy thì xem [Triển khai](TRIEN-KHAI.md).
 
 Ứng dụng chưa tự cập nhật. Tải bản mới rồi cài đè lên bản cũ; thư và cài đặt được giữ nguyên. Nếu đã cài bằng Homebrew, chạy `brew upgrade`.
 
@@ -122,6 +124,16 @@ Màn hình chính có ba phần:
 
 Bấm chuột phải vào bất kỳ mục nào để xem các thao tác dùng được. Kéo mép danh sách để đổi độ rộng.
 
+### Thu thanh bên còn biểu tượng
+
+Kéo mép phải của thanh bên vào trong cho tới khi chữ biến mất, hoặc bấm `⌥⌘B` (`Ctrl+Alt+B` trên Windows và Linux). Mỗi mục còn một biểu tượng, số thư chưa đọc nằm cạnh biểu tượng; trỏ chuột để xem tên. Nhãn và thư mục có thêm chữ cái đầu.
+
+Để hiện lại tên, kéo mép ra, bấm đúp vào mép, hoặc bấm nút ở đầu thanh bên. Ứng dụng nhớ lựa chọn này cho lần mở sau.
+
+### Ẩn bớt nhãn và thư mục
+
+Bấm chuột phải vào một nhãn, thẻ hoặc thư mục ở thanh bên để ẩn. Mục đã ẩn vẫn còn trên máy chủ. Dòng **… mục đang ẩn** ở cuối phần đó cho phép hiện lại.
+
 ### Bảng lệnh
 
 ![Bảng lệnh](../../.github/assets/screens/vi-palette-dark.png)
@@ -137,6 +149,19 @@ Bấm `⌘K`, gõ tên việc cần làm rồi bấm Enter. Bảng lệnh cũng 
 - `O` mở cuộc trò chuyện trong cửa sổ riêng.
 - `⌘P` in cuộc trò chuyện.
 - `⌘[` và `⌘]`, hoặc nút bên của chuột, quay lại và tiến tới các cuộc trò chuyện đã mở.
+
+- `⌥⌘F` tìm chữ trong cuộc trò chuyện đang mở.
+- **Cài đặt › Giao diện › Khung đọc** đặt khung đọc bên phải, **Bên dưới danh sách**, hoặc bỏ hẳn khung đọc.
+
+### Đọc nhiều cuộc trò chuyện trong thẻ
+
+Giữ một cuộc trò chuyện trong thẻ để quay lại sau khi đọc thư khác.
+
+1. Bấm chuột giữa, `⌥`-bấm, hoặc bấm `⇧O` trên một cuộc trò chuyện. Cũng có thể bấm chuột phải rồi chọn **Mở trong thẻ mới**.
+2. Thẻ nằm ở trên khung đọc. Thư trong thẻ vẫn là chưa đọc cho đến khi bạn mở thẻ.
+3. `⇧⌘]` và `⇧⌘[` chuyển thẻ. `⌘W`, nút × hoặc bấm chuột giữa đóng thẻ.
+
+Thẻ đóng lại khi bạn đánh dấu xong hoặc xoá thư trong đó. Thẻ không được giữ sau khi thoát ứng dụng.
 
 ### Ảnh từ xa
 
@@ -193,9 +218,29 @@ Bộ lọc xử lý thư mới ngay khi đến: đánh dấu xong, đánh dấu 
 
 Bộ lọc chạy trên máy của bạn. Thư đến khi ứng dụng đang đóng được xử lý ở lần mở sau.
 
+### Hộp thư thông minh
+
+Hộp thư thông minh giữ một tìm kiếm ở thanh bên dưới tên do bạn đặt. Thư vẫn nằm ở chỗ cũ.
+
+1. Bấm `+` cạnh mục hộp thư ở thanh bên rồi chọn **Hộp thư thông minh mới**.
+2. Đặt tên và chọn điều kiện: người gửi, người nhận, tiêu đề, ngày, tệp đính kèm. Chọn khớp tất cả hoặc khớp bất kỳ.
+3. Sửa hoặc xoá bằng chuột phải, hoặc ở **Cài đặt › Hộp thư thông minh**.
+
+### Trả lời sau
+
+1. Bấm `⇧R` trên những thư cần trả lời. Thư vẫn nằm trong hộp thư đến và máy chủ thư không biết việc này.
+2. Mở **Trả lời sau** ở đầu thanh bên.
+3. Chọn **Trả lời lần lượt**. Gửi xong một thư, ứng dụng mở thư kế tiếp. **Bỏ qua** giữ lại thư nháp, **Dừng** kết thúc lượt.
+
+### Chuyển thư sang tài khoản khác
+
+Bấm `V`. Danh sách có thư mục của các tài khoản khác trong cùng không gian. Ứng dụng chép từng thư sang trước, rồi mới đưa bản gốc vào Thùng rác. Bấm `Tab` trong danh sách đó để chép thay vì chuyển.
+
+Từ bản 1.1.0, thư tìm thấy bằng tìm kiếm cũng rời khỏi chỗ cũ khi bạn chuyển đi, thay vì chỉ được gắn thêm nhãn.
+
 ### Thao tác nhanh
 
-Thao tác nhanh làm nhiều bước bằng một phím, ví dụ đánh dấu đã đọc, gắn nhãn rồi chuyển. Tạo ở **Cài đặt › Phím tắt › Thao tác nhanh**. Bước **Lưu tệp đính kèm vào** lưu tệp của cuộc trò chuyện vào một thư mục trước khi chuyển thư đi.
+Thao tác nhanh làm nhiều bước bằng một phím, ví dụ đánh dấu đã đọc, gắn nhãn rồi chuyển. Tạo ở **Cài đặt › Phím tắt › Thao tác nhanh**. Bước **Lưu tệp đính kèm vào** lưu tệp của cuộc trò chuyện vào một thư mục trước khi chuyển thư đi. Có thể chỉ lưu một loại tệp, hoặc chỉ tệp của thư mới nhất.
 
 ### Quy tắc màu và ghi chú
 
@@ -271,7 +316,8 @@ Chọn **Gửi sau** rồi chọn thời điểm. Thư nằm ở mục **Đã h�
 ### Chữ ký, mẫu thư và địa chỉ gửi khác
 
 - **Chữ ký**: tạo và chọn chữ ký mặc định ở **Cài đặt › Soạn thư**. Có thể đặt chữ ký theo từng địa chỉ.
-- **Mẫu thư**: lưu nội dung hay dùng, rồi chèn khi soạn.
+- **Mẫu thư**: lưu nội dung hay dùng ở **Cài đặt › Soạn thư**, rồi chèn khi soạn. Mẫu thư điền được tên và ngày, ví dụ `{{to_first_name}}`, và điền sẵn người nhận. Khi đọc thư, bấm `T` rồi số của mẫu để trả lời.
+- **Mức quan trọng cao**: đánh dấu thư gửi đi là quan trọng. Thư đến có dấu này hiện dấu “!” màu đỏ.
 - **Địa chỉ gửi khác**: thêm ở **Cài đặt › Soạn thư**, khi máy chủ thư cho phép gửi bằng địa chỉ đó.
 
 ### Ký số và mã hoá
@@ -360,12 +406,13 @@ Mở bằng `⌘,`.
 | Chung | Ngôn ngữ, mở khi đăng nhập máy, chạy nền, sao lưu cài đặt |
 | Tài khoản | Thêm, tắt, đăng xuất; tuỳ chọn riêng của từng tài khoản |
 | Không gian | Tạo và sắp xếp không gian |
-| Giao diện | Bộ màu, sáng tối, mật độ, cỡ giao diện, ảnh hồ sơ, quy tắc màu |
+| Giao diện | Bố cục có sẵn, bộ màu, sáng tối, khung đọc, mật độ, cỡ giao diện, ảnh hồ sơ, quy tắc màu |
 | Đọc thư | Ảnh từ xa, cỡ chữ, cách mở thư |
 | Soạn thư | Hoàn tác gửi, chữ ký, mẫu thư |
 | Thông báo | Nơi báo thư mới, các ngoại lệ, số trên biểu tượng |
 | Quyền riêng tư và bảo mật | Thời gian giữ thư, Người gác cổng, DNS mã hoá |
 | Bộ lọc | Danh sách bộ lọc của từng tài khoản |
+| Hộp thư thông minh | Tạo, sửa, xoá hộp thư thông minh |
 | AI | Trợ giúp viết |
 | Trợ lý MCP | Trợ lý và REST API |
 | Phím tắt | Đổi phím, chọn bộ phím giống Gmail hoặc Outlook, thao tác nhanh |
@@ -375,6 +422,10 @@ Mở bằng `⌘,`.
 ### Sao lưu cài đặt
 
 **Cài đặt › Chung › Sao lưu** xuất tuỳ chọn, tài khoản, chữ ký, mẫu thư, bộ lọc, ghi chú và phím tắt ra một tệp. Sau khi nhập tệp trên máy khác, bạn cần đăng nhập lại các tài khoản. Tệp có thông tin riêng, hãy cất ở nơi an toàn.
+
+### Tệp cài đặt
+
+**Cài đặt › Chung › Sao lưu › Tệp cài đặt** mở `preferences.json`, gồm tuỳ chọn, phím tắt và thao tác nhanh. Sửa tệp rồi quay lại ứng dụng thì thay đổi có hiệu lực. Tài khoản, chữ ký, mẫu thư và mật khẩu không nằm trong tệp này.
 
 ![Cài đặt quyền riêng tư và bảo mật](../../.github/assets/screens/vi-privacy-light.png)
 

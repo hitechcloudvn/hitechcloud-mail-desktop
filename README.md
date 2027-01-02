@@ -8,7 +8,7 @@ A desktop mail client written in Rust and drawn on the GPU with [GPUI](https://w
 
 **Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-en.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-en.pdf)
 
-**In Vietnamese**: [guides](docs/vi/README.md) · **Full deck**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](docs/presentation/hitechcloud-mail-desktop-catalog-vi.pdf) · [Handbook](docs/presentation/hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf)
+**In Vietnamese**: [guides](docs/vi/README.md), [deployment for organisations](docs/vi/TRIEN-KHAI.md) · **Full deck**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](docs/presentation/hitechcloud-mail-desktop-catalog-vi.pdf) · [Handbook](docs/presentation/hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf)
 
 <p align="center"><img src="docs/presentation/images/features-en.png" alt="What it brings: One key per action; Spaces; Snooze and send later; Verified senders; AI writing help; MCP and REST API"></p>
 
@@ -41,6 +41,9 @@ Other languages: [Español](docs/readme/README.es.md) · [Deutsch](docs/readme/R
 - **[Spaces](https://hitechcloud.vn/).** Work, Personal and more, each with its own inbox.
 - **Inbox categories.** People, Notifications and Newsletters, or Important and Other, each with a count, per account.
 - **Snooze, reminders,** undo send and send later.
+- **Reply later,** to answer what waits in a row, and templates that fill in names and dates.
+- **Smart mailboxes,** a search kept in the sidebar.
+- **Your layout.** Presets close to Gmail, Apple Mail and Outlook, a sidebar that shrinks to icons, conversations in tabs.
 - **Verified brands.** The sender's BIMI logo with a check when its certificate says so, and S/MIME and OpenPGP signatures checked.
 - **Private.** Your mail stays on your computer, encrypted, offline too.
 - **[AI writing help](docs/ai.md).** With the model you choose, off until you want it.
@@ -67,7 +70,7 @@ New mail arrives at once where the server supports it (IMAP IDLE, JMAP push), an
 ## Install
 
 - **Mac** (macOS 12+): [`HiTechCloudMail.dmg`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), or `brew install --cask hitechcloudvn/tap/hitechcloud-mail`
-- **Windows** (10 and 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows may warn about an unknown publisher: choose **More info**, then **Run anyway**.
+- **Windows** (10 and 11): [`HiTechCloudMail-Setup-<version>.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows may warn about an unknown publisher: choose **More info**, then **Run anyway**.
 - **Linux** (Ubuntu 24.04+, Debian; x86_64 and arm64): `sudo apt install ./hitechcloud_mail_<version>_<arch>.deb`
 - **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<version>-1.<arch>.rpm` (`zypper install` on openSUSE)
 - **Any distribution, nothing to install:** the release's AppImage (`hitechcloud-mail-<version>-linux-<arch>.AppImage`, WPE WebKit inside): `chmod +x` it and run it. Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and later).

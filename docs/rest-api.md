@@ -52,7 +52,7 @@ All start with `http://127.0.0.1:47823`. **Level** is what the account must allo
 | `GET /v1/accounts/{account}/threads/{thread_id}/messages/{message_id}/attachments/{attachment_id}` | Read | A file's content |
 | `GET /v1/search` | Read | `query`, with the operators of the app's search; `account` (every one that allows it when left out), `limit` |
 | `GET /v1/accounts/{account}/filters` | Read | The account's filters |
-| `POST /v1/accounts/{account}/threads/change` | Triage | `thread_ids`, `change`: archive, unarchive, trash, untrash, star, unstar, mark_read, mark_unread |
+| `POST /v1/accounts/{account}/threads/change` | Triage | `thread_ids`, `change`: archive, unarchive, trash, untrash, spam, not_spam, star, unstar, mark_read, mark_unread |
 | `POST /v1/accounts/{account}/threads/label` | Triage | `thread_ids`, `label_id`, `change`: add or remove |
 | `POST /v1/accounts/{account}/threads/snooze` | Triage | `thread_ids`, `until` (RFC 3339); without `until`, cancels the snooze |
 | `POST /v1/accounts/{account}/threads/{thread_id}/messages/change` | Triage | `message_ids`, `change`: trash, untrash, star, unstar, mark_read, mark_unread |
@@ -70,6 +70,9 @@ curl -X POST -H "Authorization: Bearer $HITECHCLOUD_MAIL_KEY" \
        "attachments": [{"name": "report.csv", "text": "month,total\n2026-12,42\n"}]}' \
   http://127.0.0.1:47823/v1/accounts/me@example.com/drafts
 ```
+
+`spam` reports whole conversations as spam and `not_spam` puts them back in the inbox; single
+messages (`messages/change`) have neither.
 
 A message's `body` is plain text, and its links name only their site. The API can change,
 delete and send only the drafts it wrote itself.

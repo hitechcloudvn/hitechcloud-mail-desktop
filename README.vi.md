@@ -8,7 +8,7 @@
 
 **Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-vi.pdf)
 
-**Tài liệu tiếng Việt**: [mục lục](docs/vi/README.md) · **Bài trình bày đầy đủ**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](docs/presentation/hitechcloud-mail-desktop-catalog-vi.pdf) · [Sổ tay kỹ thuật](docs/presentation/hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf)
+**Tài liệu tiếng Việt**: [mục lục](docs/vi/README.md), [triển khai cho tổ chức](docs/vi/TRIEN-KHAI.md) · **Bài trình bày đầy đủ**: [PowerPoint](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-desktop-day-du-vi.pdf) · [Catalog](docs/presentation/hitechcloud-mail-desktop-catalog-vi.pdf) · [Sổ tay kỹ thuật](docs/presentation/hitechcloud-mail-desktop-so-tay-ky-thuat-vi.pdf)
 
 <p align="center"><img src="docs/presentation/images/features-vi.png" alt="Ứng dụng có gì: Mỗi việc một phím; Không gian; Tạm ẩn, gửi sau; Người gửi xác minh; AI giúp viết thư; MCP và REST API"></p>
 
@@ -41,6 +41,9 @@ Ngôn ngữ khác: [Español](docs/readme/README.es.md) · [Deutsch](docs/readme
 - **Không gian.** Công việc, Cá nhân và nhiều hơn nữa, mỗi không gian một hộp thư đến riêng.
 - **Hộp thư đến chia nhóm.** Cá nhân, Thông báo và Bản tin, hoặc Quan trọng và Khác, có số đếm cho từng nhóm.
 - **Tạm ẩn, nhắc lại,** hoàn tác gửi và gửi sau.
+- **Trả lời sau,** gom thư cần trả lời rồi trả lời lần lượt; mẫu thư tự điền tên và ngày.
+- **Hộp thư thông minh,** giữ một tìm kiếm ngay ở thanh bên.
+- **Bố cục theo ý bạn.** Bố cục có sẵn gần giống Gmail, Apple Mail, Outlook; thanh bên thu gọn còn biểu tượng; mở cuộc trò chuyện trong thẻ.
 - **Thương hiệu đã xác minh.** Logo BIMI của người gửi kèm dấu xác minh khi có chứng chỉ, và kiểm tra chữ ký S/MIME, OpenPGP.
 - **Riêng tư.** Thư nằm trên máy của bạn, được mã hoá, đọc được cả khi ngoại tuyến.
 - **[Trợ giúp viết bằng AI](docs/ai.md).** Dùng mô hình bạn chọn, tắt cho đến khi bạn cần.
@@ -65,7 +68,7 @@ Thư mới đến ngay khi máy chủ hỗ trợ (IMAP IDLE, JMAP push), và ch�
 ## Cài đặt
 
 - **Mac** (macOS 12 trở lên): [`HiTechCloudMail.dmg`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), hoặc `brew install --cask hitechcloudvn/tap/hitechcloud-mail`
-- **Windows** (10 và 11): [`HiTechCloudMail-Setup.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows có thể cảnh báo nhà phát hành không xác định: chọn **More info**, rồi **Run anyway**.
+- **Windows** (10 và 11): [`HiTechCloudMail-Setup-<phiên bản>.exe`](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest). Windows có thể cảnh báo nhà phát hành không xác định: chọn **More info**, rồi **Run anyway**.
 - **Linux** (Ubuntu 24.04 trở lên, Debian; x86_64 và arm64): `sudo apt install ./hitechcloud_mail_<phiên bản>_<kiến trúc>.deb`
 - **Fedora 40 trở lên, openSUSE Tumbleweed:** `sudo dnf install ./hitechcloud-mail-<phiên bản>-1.<kiến trúc>.rpm` (openSUSE dùng `zypper install`)
 - **Bản phân phối bất kỳ, không cần cài:** tệp AppImage của bản phát hành, `chmod +x` rồi chạy. Cần glibc 2.35 trở lên.
